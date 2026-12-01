@@ -45,6 +45,8 @@ export function deployMissingKeys(env: NodeJS.ProcessEnv): string[] {
     'DATABASE_URL_SYSTEM',
     'PUBLIC_BASE_DOMAIN',
     'SYSTEM_TOKEN_WORKER',
+    // U4: provider-key encryption keys (api and migrate).
+    'AI_KEY_ENCRYPTION_KEYS',
     'MAIL_PROVIDER',
     'MAIL_FROM_ADDRESS',
     ...(env.MAIL_PROVIDER === 'resend' ? ['MAIL_PROVIDER_API_KEY'] : []),

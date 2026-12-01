@@ -66,6 +66,8 @@ services:
       BETTER_AUTH_OPERATOR_SECRET: ${BETTER_AUTH_OPERATOR_SECRET:-}
       ORGANISATION_ADDRESS: ${ORGANISATION_ADDRESS:-}
       ORGANISATION_NAME: ${ORGANISATION_NAME:-}
+      # U4: checks that the stored provider keys open (migrate and --check), and the reseal.
+      AI_KEY_ENCRYPTION_KEYS: ${AI_KEY_ENCRYPTION_KEYS:?}
     depends_on:
       postgres: { condition: service_healthy }
     restart: 'no'
@@ -93,6 +95,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      # U4: seals and opens provider keys; api refuses to start without it.
+      AI_KEY_ENCRYPTION_KEYS: ${AI_KEY_ENCRYPTION_KEYS:?}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

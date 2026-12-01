@@ -84,6 +84,8 @@ export type ProblemCode = keyof typeof PROBLEMS;
 export interface FieldError {
   field: string;
   message: string;
+  /** U4: a fixed reason code for the field (`invalid-endpoint`, `address-not-allowed`). */
+  code?: string;
 }
 
 /** Fixed `detail` texts that replace a code's default for one situation (never request content). */

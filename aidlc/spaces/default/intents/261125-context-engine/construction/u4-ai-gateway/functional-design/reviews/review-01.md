@@ -1,0 +1,30 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-01T11:27:45Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md > Additive changes to contract C5 | The shared C5 contract says "provider keys come from the secret store", and its diagram shows the worker reaching the model itself. This design keeps keys encrypted in the database (BR2.2) and sends all worker calls through an `api` route (BR3.8). Neither change is listed as additive; the list names only a reason code, `usage`, task-to-tier and an extra C1 route. Callers and later Units reading C5 would be told something false. | Add both changes to the C5 changes list, and state that the contract text (key storage, worker path) is superseded. Or restate them as clarifications the contract owner must accept. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md > W1 step 5 and Errors table; rules.md > BR1.3, BR1.4, BR1.5, BR4.1 | AC6.6.2 says an invalid endpoint is saved and the connection test fails with a reason. W1 step 5 says "an invalid endpoint therefore saves but comes back failing". Yet BR1.3 refuses a malformed address, and BR1.4 refuses a private address on the hosted service, both with `validation-failed` before any test runs. The test codes `invalid-endpoint` and `address-not-allowed` can therefore never come from a save. The spec contradicts itself, and a developer cannot tell which invalid endpoints are refused and which reach the test. | Decide exactly which invalid endpoints are refused at save and which are saved and tested. Align W1, BR1.3, BR1.4, BR4.1 and the test codes. Where AC6.6.2 is met by a refusal instead of a failed test, say so and name the reason shown. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md > BR1.6; functional-spec.md > W5 | BR1.6 and W5 write to "the organisation's activity record". No component, entity or contract in `components.md` or `contract-summary.md` defines such a record or an interface to write to it. The only log C1 names is the hosted-only support access log. The write cannot be built as described, and the owning Unit is unnamed. | Name the store and the Unit that owns it and the call U4 makes. Or drop the claim and record only `updatedBy` and `updatedAt` on `ModelConfig`. If a new record is needed, list it as a cross-Unit dependency. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md > BR1.3, BR1.4 | "The supported list" of providers is never defined. Only examples are given. "Hosted service" versus self-hosted is used as a switch in BR1.4 and BR5.1, but no entity, setting or contract names where U4 reads the install mode from. | List the supported provider values. Name the source of the install-mode flag, for example the U2 Tenancy setting. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md > BR1.4 | The per-call "address actually connected to" check is required. Nothing says what happens on HTTP redirects to an internal address, or on IPv4-mapped IPv6 addresses. It is also not shown that the chosen multi-provider library lets the connection be pinned to the checked address. Without that the check can be bypassed by DNS rebinding or a redirect. | State that redirects are refused or re-checked. Say the call must connect to the validated address. Record whether the library supports that or a custom fetch is needed. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md > ModelConfig; rules.md > BR2.3 | The settings read shape is undefined. BR2.3 says the screen shows "key needs to be entered again", yet no attribute holds that state and a plain read would have to attempt decryption. Key status ("set, and when") is also not part of any entity. | Define the GET response shape with per-tier key status (set, set at, needs re-entry). Say whether re-entry is detected on read or on the last call. | New |
+| R-07 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md > W4, W6 | The worker client's HTTP timeout is not stated. It must exceed the 30-second call limit or healthy calls will return `unavailable/connection`. The rotation command and the environment format for holding several encryption key versions are not specified, nor how an operator learns that no key uses the old version. | Set the client timeout above 30 seconds, for example 35. Specify the multi-version environment format and the command's report of keys per version. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| aidlc engine sensor-traceability (read-only run) | Not run; the brief forbade the write option and no read-only form was confirmed | Checked by hand instead |
+| traceability.json against rules.md and US6.6 | AC6.6.1 to AC6.6.3 each map to existing rule IDs. All 13 reverse entries name real rules. Rules BR3.1 and BR4.1 are not in `reverse` because they are covered by AC entries. | Coverage is structurally sound. The AC6.6.2 mapping holds only once the contradiction in the second finding is resolved. |
+
+### Summary
+
+The design is coherent and covers the three acceptance criteria, but three Major gaps block it. It silently contradicts the shared C5 contract on key storage and the worker path. It contradicts itself on whether an invalid endpoint saves and fails the test, or is refused. It writes to an activity record that does not exist anywhere in the shared contracts.

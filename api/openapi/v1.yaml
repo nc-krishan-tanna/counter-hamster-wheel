@@ -85,6 +85,14 @@
       "get": { "tags": ["settings"], "operationId": "getOrgSettings", "summary": "Settings; members see branding and the review period only (BR5.7).", "responses": { "200": { "description": "The settings." }, "default": { "$ref": "#/components/responses/Problem" } } },
       "put": { "tags": ["settings"], "operationId": "putOrgSettings", "summary": "Update settings (Admin); a preset fills its settings; refuses a brand colour that fails contrast (BR5.1, BR5.5).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "privacyPreset": { "type": "string", "enum": ["none", "gdpr", "uk-gdpr"] }, "securityClassifications": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } }, "sensitiveContentPolicy": { "type": "string", "enum": ["keep-raw-admin-only", "discard-raw-keep-excerpt"] }, "rawContentRetentionDays": { "type": ["integer", "null"], "minimum": 1 }, "personalDataRequests": { "type": "boolean" }, "defaultReviewPeriodDays": { "type": "integer", "minimum": 1, "maximum": 3650 }, "logoRef": { "type": ["string", "null"], "maxLength": 500 }, "primaryColour": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" } } } } } }, "responses": { "200": { "description": "The saved settings." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
+    "/settings/ai-model": {
+      "get": { "tags": ["settings"], "operationId": "getModelConfig", "summary": "Owner U4. The AI model settings (Admin): ModelSettingsView, { configured: false, notice } when none; per tier the choice and key status (set, setAt, needsReentry), never the key (BR2.1).", "responses": { "200": { "description": "ModelSettingsView." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["settings"], "operationId": "putModelConfig", "summary": "Owner U4. Save the main model and optional light model (Admin), then run the connection test (BR1.5). Keys are write-only; a tier keeps its stored key while its provider or endpoint is unchanged. 422 validation-failed names the field, with code invalid-endpoint or address-not-allowed for an endpoint (BR1.3, BR1.4).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["main"], "properties": { "main": { "$ref": "#/components/schemas/AiModelChoice" }, "light": { "oneOf": [{ "$ref": "#/components/schemas/AiModelChoice" }, { "type": "null" }] } } } } } }, "responses": { "200": { "description": "ModelSettingsView with the test result." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "delete": { "tags": ["settings"], "operationId": "deleteModelConfig", "summary": "Owner U4. Remove the settings and their keys (Admin, BR2.4); calls then return unavailable/not-configured.", "responses": { "204": { "description": "Removed." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/ai-model/test": {
+      "post": { "tags": ["settings"], "operationId": "testModel", "summary": "Owner U4. Rerun the connection test (Admin, BR4.1); 404 when not configured; 429 past 10 tests or saves per minute (NFR5.7).", "responses": { "200": { "description": "ModelSettingsView with the test result." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
     "/items": {
       "get": {
         "tags": ["items"],
@@ -305,7 +313,20 @@
             "type": "string",
             "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved"]
           },
-          "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" } } } }
+          "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" }, "code": { "type": "string", "description": "U4: a fixed reason for the field, such as invalid-endpoint or address-not-allowed." } } } }
+        }
+      },
+      "AiModelChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["connection", "model"],
+        "description": "U4 ModelChoice: a hosted provider (key required, or already stored) or an OpenAI-compatible endpoint (key optional).",
+        "properties": {
+          "connection": { "type": "string", "enum": ["provider", "openai-compatible"] },
+          "provider": { "type": "string", "enum": ["anthropic", "openai", "google", "mistral"] },
+          "endpoint": { "type": "string", "maxLength": 2048 },
+          "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "key": { "type": "string", "minLength": 1, "maxLength": 1000, "writeOnly": true }
         }
       },
       "Role": { "type": "string", "enum": ["Reader", "Contributor", "Approver", "Admin"] },

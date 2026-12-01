@@ -10392,3 +10392,3328 @@
 **Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-11-27T11:42:18Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 9a152d69
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-11-27T11:42:41Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a9a976195e8ba76d8
+**Message**: trim the plan for the small library units
+
+---
+
+## Human Turn
+**Timestamp**: 2026-11-30T10:03:00Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 213f3d6f
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-11-30T10:03:13Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a5474e04350a44662
+**Message**: please continue
+
+---
+
+## Session Compacted
+**Timestamp**: 2026-11-30T10:57:06Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: functional-design
+**State Validity**: valid
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-11-30T10:57:56Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aac541da6d9a124cf
+**Message**: <analysis>\nThe session ran the AI-DLC workflow (/aidlc "please continue") for the "context engine" project, intent 261125-context-engine, scope mvp, in <project-dir> on branch aidlc/u1-
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T10:28:39Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: a23f233c
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T10:28:59Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa1874cf60617aa6e
+**Message**: what's on Krishan's feat/u1-u2 branch?
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:03:23Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: ba90620c
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:03:40Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8d023ed2ae0ca465
+**Message**: check which review fixes Krishan already covered
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:05:09Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: d8154595
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:05:20Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a41ea251b47c1e8f1
+**Message**: /aidlc please continue
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:05:34Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 80b6d643
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:06:00Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a573baccad6d6b3b8
+**Message**: no, carry on as it is
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:06:27Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Reply**: command
+**Message Id**: 7e9b2cde
+**Open Questions**: cf65d29e, 22f3af37
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"91a4b0de0d05ec73"}}
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:08:17Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md
+**Context**: construction > u4-ai-gateway > functional-design > functional-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:08:22Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Q1 hosted default model; Q2 hosted providers; Q3 model per task; Q4 result when no model is set up
+**Options**: Q1 A Bring your own,Q1 B Default we pay,Q1 C Default with a limit,Q2 A Anthropic only,Q2 B Anthropic and OpenAI,Q2 C Anthropic plus OpenAI-compatible,Q3 A One model,Q3 B Main plus cheaper,Q3 C Per task,Q4 A Unavailable not-configured,Q4 B Separate result kind
+**Unit**: u4-ai-gateway
+**Question Id**: 0cd60ec7
+**Question Type**: stage-question
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:cc270458b821e678f84401f47858ba706d9248041af85c895928033b47143f2c
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:11:54Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]"]
+**Message Id**: af9c9dc0
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:11:54Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] Which model does a new organisation on the hosted service use? Self-hosted installs always bring their own. On the hosted service this decides who pays for AI use, and whether a new organisation works before its Admin finds an API key.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Bring your own","Default we pay for","Default with a limit"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:11:54Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] Which hosted AI providers does the first release support? (Self-run models already use any OpenAI-compatible endpoint.) Each extra provider is another adapter to build and test.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Anthropic only","Anthropic and OpenAI","Anthropic + OpenAI-compatible"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:11:54Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] One model for every task, or a choice per task? The engine uses the model to extract, answer, summarise, check contradictions, run scenarios and draft changes. Some of these are light and frequent, others need the strongest model.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["One model","Main plus cheaper","Per task"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:11:54Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] What do callers get when no model has been set up yet (the Admin skipped that setup step)? Callers already degrade on 'unavailable': assessment says the contradiction check is unavailable, the assistant says it can't answer, and extraction waits.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Unavailable: not configured","Separate result kind"]
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:11:55Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 45bc9b8e
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:12:27Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ab22f3a78383e9c73
+**Message**: add the LiteLLM option to Q2
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:13:50Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: fbc0fdfa
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:14:06Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a9d4aac0820e503e9
+**Message**: ask me the U4 questions again
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:16:29Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: adacf8db
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:18:57Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Bring your own","all + open source","Main plus cheaper","Unavailable: not configured"]
+**Message Id**: 0141fd21
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:18:57Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] Which model does a new organisation on the hosted service use? Self-hosted installs always bring their own. On the hosted service this decides who pays for AI use, and whether a new organisation works before its Admin finds an API key.
+**Reply**: Bring your own
+**Options**: ["Bring your own","Default we pay for","Default with a limit"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:18:57Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] Which hosted AI providers does the first release support? Self-run models already use any OpenAI-compatible endpoint. Each extra provider is another adapter to build and test.
+**Reply**: all + open source
+**Options**: ["Anthropic only","Anthropic and OpenAI","Anthropic + OpenAI-compatible"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:18:57Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] One model for every task, or a choice per task? The engine uses the model to extract, answer, summarise, check contradictions, run scenarios and draft changes. Some of these are light and frequent, others need the strongest model.
+**Reply**: Main plus cheaper
+**Options**: ["One model","Main plus cheaper","Per task"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:18:57Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Product] What do callers get when no model has been set up yet (the Admin skipped that setup step)? Callers already degrade on 'unavailable': assessment says the contradiction check is unavailable, the assistant says it can't answer, and extraction waits.
+**Reply**: Unavailable: not configured
+**Options**: ["Unavailable: not configured","Separate result kind"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-01T11:19:02Z
+**Event**: QUESTION_ANSWERED
+**Stage**: functional-design
+**Details**: Q1: Bring your own; Q2: all + open source; Q3: Main plus cheaper; Q4: Unavailable: not configured
+**Unit**: u4-ai-gateway
+**Person Reply**: can you tell me what branches there are ?\ncan you pull down main ?\nplease can you pull down main ?\nwhat unit are we on as part of the aidlc?\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\nwhat if we integrated with platforms vs creating a bunch of connectors ourselves ? do you have any recommendations around this ?\nokay so build your own connectors\ncan we continue with the questions\nBring your own\nall + open source\nMain plus cheaper\nUnavailable: not configured
+**Message Id**: 0141fd21
+**Message Ids**: a23f233c,ba90620c,d8154595,80b6d643,af9c9dc0,45bc9b8e,fbc0fdfa,adacf8db,0141fd21
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:19:11Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md
+**Context**: construction > u4-ai-gateway > functional-design > functional-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:19:14Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Q5 where provider keys are kept; Q6 allowed self-run addresses; Q7 how the worker reaches settings; Q8 how to support all providers plus open source
+**Options**: Q5 A Encrypted in database,Q5 B External secret manager,Q5 C Environment only,Q6 A Public HTTPS only on hosted,Q6 B No self-run on hosted,Q6 C Any address,Q7 A Worker fetches from api,Q7 B Calls go through api,Q7 C Direct database grant,Q8 A Multi-provider library,Q8 B LiteLLM container,Q8 C Our own adapters
+**Unit**: u4-ai-gateway
+**Question Id**: 785f6d66
+**Question Type**: stage-question
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:3c2e6a896b5cb9424e737e613e54c7b5b0dbc13afc72ea429f20779f54cbfb91
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:20:50Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]","[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]"]
+**Message Id**: 3a51b65e
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2","Q8":"f374bb91836f3f34"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:20:50Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Security] Where are each organisation's AI provider keys kept? Until now the 'secret store' has meant secrets set in the server's environment. An Admin's key is typed into the web app and differs per organisation, so on the hosted service it can't live in the environment.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Encrypted in database (Recommended)","External secret manager","Environment only"]
+**Recommended**: ["Encrypted in database"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:20:50Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Security] Which self-run endpoint addresses are allowed? The server sends requests to whatever address the Admin types in. On the hosted service, an address inside our network (the database host, a cloud metadata address) would let one organisation probe our infrastructure.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Public HTTPS on hosted (Recommended)","No self-run on hosted","Any address"]
+**Recommended**: ["Public HTTPS on hosted"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:20:50Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Developer] How does the worker reach an organisation's model settings and key? The AI gateway runs in both api and worker, but the worker only touches the database for the job queue and reads everything else through api.
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Worker fetches from api","Calls go through api (Recommended)","Direct database grant"]
+**Recommended**: ["Calls go through api"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:20:50Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Developer] Follow-up to your Q2 answer, 'all + open source': building every provider one by one is a lot of code to keep current, so how do we support them?
+**Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]
+**Options**: ["Multi-provider library (Recommended)","LiteLLM container","Our own adapters"]
+**Recommended**: ["Multi-provider library"]
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:20:51Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: ecd7db45
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2","Q8":"f374bb91836f3f34"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:21:18Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ac25a7686c2572446
+**Message**: go with the recommended
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:24:04Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 14f59fa5
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2","Q8":"f374bb91836f3f34"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:24:20Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: afd8ee15ef10494f3
+**Message**: go with the recommended options
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:24:32Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 9b8c50f6
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2","Q8":"f374bb91836f3f34"}}
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-01T11:24:36Z
+**Event**: QUESTION_ANSWERED
+**Stage**: functional-design
+**Details**: Q5: Encrypted in database; Q6: Public HTTPS on hosted; Q7: Calls go through api; Q8: Multi-provider library
+**Unit**: u4-ai-gateway
+**Message Id**: 9b8c50f6
+**Person Reply**: go with the recommended options
+**Answer Source**: chosen by the agent, reading their message
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:24:47Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md
+**Unit**: u4-ai-gateway
+**Question Id**: 93eacf40
+**Question Type**: summary-confirmation
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:05e01af9d5016266526d39a719e30a0de14adb5a7d9a5617fe0e91209297484c
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:25:10Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Looks correct"]
+**Message Id**: 9456dd41
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, 93eacf40
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md","entries":{"Q1":"21df427dcaa3fefc","Q2":"b7e1903d40166f5f","Q3":"670b47ff2bb485b2","Q4":"c50f05f291999b6d","Q5":"c72dfd8f468aeff6","Q6":"9d42b15b8f0efd24","Q7":"ceec6ab0d50210f2","Q8":"f374bb91836f3f34","Consolidated Summary Confirmation":"d293f470578fc088"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:25:10Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Does this all look correct before I generate the artifact?\n\n- Hosted service: each organisation brings its own model; nothing AI-based runs until its Admin sets one up (Q1)\n- Any major hosted provider plus open-source models, through a multi-provider library (Vercel AI SDK) inside the gateway, with any OpenAI-compatible endpoint for open-source runtimes (Q2, Q8)\n- One main model plus an optional cheaper model for light tasks (summaries and drafting) (Q3)\n- No model set up: 'unavailable' with the new reason 'not configured' (Q4)\n- Provider keys encrypted in the database with a key from the server's environment; write-only (Q5)\n- Hosted service allows only public HTTPS endpoints, checked when saved and on every call; self-hosted allows any address (Q6)\n- The worker sends model calls through an internal api route, so keys never leave api (Q7)
+**Reply**: Looks correct
+**Options**: ["Looks correct","Request changes"]
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-01T11:25:14Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: functional-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-design-questions.md
+**Questions SHA-256**: 674b83a55b9ad7d83d0dab2f60a050cf85142a1d9d85ad912296311c8425a2a1
+**Hash Scope**: confirmed-content-v2
+**Unit**: u4-ai-gateway
+**Message Id**: 9456dd41
+**Message Ids**: 3a51b65e,ecd7db45,14f59fa5,9456dd41
+**Person Reply**: [User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\n[User did not answer this question — they sent a message instead. Treat that message as their response; do not re-ask.]\nwhat are the implications of going with the recommended option here ?\nis there a cost for the vercel one ? how does it work with the self hosted ?\nLooks correct
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+**Git Name**: Tom Legg
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:26:02Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md
+**Context**: construction > u4-ai-gateway > functional-design > entities.md
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:26:40Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md
+**Context**: construction > u4-ai-gateway > functional-design > rules.md
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:27:15Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md
+**Context**: construction > u4-ai-gateway > functional-design > functional-spec.md
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:27:25Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/traceability.json
+**Context**: construction > u4-ai-gateway > functional-design > traceability.json
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:27:29Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/memory.md
+**Context**: construction > u4-ai-gateway > functional-design > memory.md
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:27:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/memory.md
+**Context**: construction > u4-ai-gateway > functional-design > memory.md
+**Summary Authorization Id**: b7dc8c881186b0131a57a4ab6a968426fc45655b778d3c0d679a3841a5ee1f01
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:44Z
+**Event**: SENSOR_FIRED
+**Fire id**: 1daeaccb
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:44Z
+**Event**: SENSOR_PASSED
+**Fire id**: 1daeaccb
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md
+**Duration ms**: 142
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:44Z
+**Event**: SENSOR_FIRED
+**Fire id**: 96cc888c
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:44Z
+**Event**: SENSOR_PASSED
+**Fire id**: 96cc888c
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/rules.md
+**Duration ms**: 121
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:44Z
+**Event**: SENSOR_FIRED
+**Fire id**: e3af15f4
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_PASSED
+**Fire id**: e3af15f4
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md
+**Duration ms**: 113
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5b5a66cb
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5b5a66cb
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/traceability.json
+**Duration ms**: 111
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_FIRED
+**Fire id**: b38f1af1
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_PASSED
+**Fire id**: b38f1af1
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/entities.md
+**Duration ms**: 113
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_FIRED
+**Fire id**: a1703982
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: SENSOR_PASSED
+**Fire id**: a1703982
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/traceability.json
+**Duration ms**: 122
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:45aaef89b35f77cfeb88249d5ebb6164979c0912f47f3528962f7f8ddb30d528
+**Current**: (review text not on this machine)
+**Details**: The written review for Functional Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:462b16929a491ca51be10c5c11c7dd84d7b269f27d222b1949845a742c2d93a4
+**Current**: (review text not on this machine)
+**Details**: The written review for Functional Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:6ee0686206b80e7a33feabc8ab34df3557bfb2803793349621892b69bd079371
+**Current**: (review text not on this machine)
+**Details**: The written review for Functional Design (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:e80826f28a60c430999b707f72637eedaa87a960cb0f178192052a1ee75d3da2
+**Current**: (review text not on this machine)
+**Details**: The written review for Functional Design (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:27:45Z
+**Event**: REVIEW_REQUESTED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:9b847a1d8a99ceccf4ee0f33e6592054419627699d968198b9429be3d28552fb
+**Request Id**: review:763bf7cab60dcf924a56e82db6db1fb1
+**Review File**: .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/1.763bf7cab60dcf924a56e82db6db1fb1.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:27:53Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:28:06Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:28:18Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa69687016a7ae53e
+**Message**: push what I have so far
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:29:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/1.763bf7cab60dcf924a56e82db6db1fb1.review.md
+**Context**: .aidlc-engine > reviews > functional-design > units > u4-ai-gateway > a0b6081b119e92c3 > 1.763bf7cab60dcf924a56e82db6db1fb1.review.md
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:29:06Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:29:06Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a05a6e7dcb6e27ad8
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/1.763bf7cab60dcf924a56e82db6db1fb1.review.md=4def9179d61ad2f50711807f8ced4454860cbbbedc27f407ea995d1465dfa857
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:29:11Z
+**Event**: REVIEW_COMPLETED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Verdict**: NOT-READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:9b847a1d8a99ceccf4ee0f33e6592054419627699d968198b9429be3d28552fb
+**Artifact Fingerprint**: sha256:9b847a1d8a99ceccf4ee0f33e6592054419627699d968198b9429be3d28552fb
+**Request Id**: review:763bf7cab60dcf924a56e82db6db1fb1
+**Review Record**: .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/1.json
+**Review Record Digest**: sha256:163b30551894b4bc1784ee4b41d4a3c1ba1ccc1a97942c542752e04db8bfc7f6
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:30:31Z
+**Event**: REVIEW_REQUESTED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Artifact Fingerprint**: sha256:1388955756fdedeb8d7bb5056d123c7d9a47949c561735a7e47c47447826dbf6
+**Request Id**: review:3a3a0cbe5f1be76097de35821cf5a9cb
+**Review File**: .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.3a3a0cbe5f1be76097de35821cf5a9cb.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:30:52Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:31:05Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a6ec566bfe9cdb424
+**Message**: okay let me know when it's done
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:31:16Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.3a3a0cbe5f1be76097de35821cf5a9cb.review.md
+**Context**: .aidlc-engine > reviews > functional-design > units > u4-ai-gateway > a0b6081b119e92c3 > 2.3a3a0cbe5f1be76097de35821cf5a9cb.review.md
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:31:22Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:31:22Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ab929a9070caae11d
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.3a3a0cbe5f1be76097de35821cf5a9cb.review.md=5f3d2afaca7e8b793862d80633cad186e4217b8c8aee2e538f7658732fdeecdd
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:31:24Z
+**Event**: REVIEW_COMPLETED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:1388955756fdedeb8d7bb5056d123c7d9a47949c561735a7e47c47447826dbf6
+**Artifact Fingerprint**: sha256:1388955756fdedeb8d7bb5056d123c7d9a47949c561735a7e47c47447826dbf6
+**Request Id**: review:3a3a0cbe5f1be76097de35821cf5a9cb
+**Review Record**: .aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json
+**Review Record Digest**: sha256:7c8c8be1ffbf6fb1a2789a924dd6a7abeed676e35f5170ca9427bdbffd4a1ef5
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-01T11:31:42Z
+**Event**: UNIT_STARTED
+**Stage**: functional-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-01T11:31:42Z
+**Event**: UNIT_COMPLETED
+**Stage**: functional-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:32:39Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/nfr-requirements-questions.md
+**Context**: construction > u4-ai-gateway > nfr-requirements > nfr-requirements-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:32:41Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-requirements
+**Decision**: Q1 where content may go; Q2 per-organisation limits; Q3 light model fallback
+**Options**: Q1 A Organisation choice with notice,Q1 B Notice plus data-location page,Q1 C In-region providers only on hosted,Q2 A Calls and tests limited,Q2 B Test limit only,Q2 C No limits,Q3 A No fallback,Q3 B Try main once
+**Unit**: u4-ai-gateway
+**Question Id**: efdebeb1
+**Question Type**: stage-question
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:9eaeecdc6ef4d24ddcdfc60f08f6b89ef956860064556b0800b3043b1f7d0bc4
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:35:48Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Their choice + notice","Limit calls and tests (Recommended)","No fallback (Recommended)"]
+**Message Id**: 79ab07b6
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/nfr-requirements-questions.md","entries":{"Q1":"167ff4a3189349d8","Q2":"0d2b7befffc96467","Q3":"38e335530a43b8a3"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:35:48Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Compliance] Where may content go when it's sent to the AI model? The hosted service promises all data is stored in one named region (NFR15). But an AI call sends item and source content to whichever provider the Admin chose, which may process it elsewhere.
+**Reply**: Their choice + notice
+**Options**: ["Their choice + notice","Notice + public page (Recommended)","In-region only on hosted"]
+**Recommended**: ["Notice + public page"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:35:48Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Security] Should one organisation's model calls be limited so they can't slow down everyone else? Every call runs in api and can take up to 30 seconds. The connection test can also be used to make the server contact any public address.
+**Reply**: Limit calls and tests (Recommended)
+**Options**: ["Limit calls and tests (Recommended)","Test limit only","No limits yet"]
+**Recommended**: ["Limit calls and tests"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:35:48Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Developer] If the light model is unavailable, should the call try the main model instead? Summaries and drafting use the light model when one is set; today a failure returns 'unavailable' and the caller degrades.
+**Reply**: No fallback (Recommended)
+**Options**: ["No fallback (Recommended)","Try main once"]
+**Recommended**: ["No fallback"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-01T11:35:56Z
+**Event**: QUESTION_ANSWERED
+**Stage**: nfr-requirements
+**Details**: Q1: Their choice + notice; Q2: Limit calls and tests (Recommended); Q3: No fallback (Recommended)
+**Unit**: u4-ai-gateway
+**Person Reply**: Their choice + notice\nLimit calls and tests (Recommended)\nNo fallback (Recommended)
+**Message Id**: 79ab07b6
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:35:56Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-requirements
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/nfr-requirements-questions.md
+**Unit**: u4-ai-gateway
+**Question Id**: 2407d938
+**Question Type**: summary-confirmation
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:180aaeefa510cae8282d4c1310f99cd82eceb0bc5c08bb568751bc6400d08cb9
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:36:56Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Looks correct"]
+**Message Id**: 18dc68ac
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 2407d938
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/nfr-requirements-questions.md","entries":{"Q1":"167ff4a3189349d8","Q2":"0d2b7befffc96467","Q3":"38e335530a43b8a3","Consolidated Summary Confirmation":"2913588bb1557140"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:36:57Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Does this all look correct before I generate the artifact?\n\n- Content sent to the AI model goes to whichever provider the organisation chose; the settings screen says plainly that it's processed under that provider's terms and regions; nothing else is restricted (Q1)\n- Per organisation: at most 4 model calls at once, with extra calls getting 'unavailable, rate-limited' straight away; at most 10 connection tests a minute (Q2)\n- No fallback from the light model to the main model; a failure returns 'unavailable' (Q3)\n- Carried over: 30-second call limit, no content in logs, keys encrypted at rest, isolation tests, and the Vercel AI SDK as the multi-provider library
+**Reply**: Looks correct
+**Options**: ["Looks correct","Request changes"]
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-01T11:37:01Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: nfr-requirements
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/nfr-requirements-questions.md
+**Questions SHA-256**: 4f024fdddef2389961504e6324a7212e951730a2054f3978498e87746eb4d21d
+**Hash Scope**: confirmed-content-v2
+**Unit**: u4-ai-gateway
+**Message Id**: 18dc68ac
+**Person Reply**: Looks correct
+**Summary Authorization Id**: 4d49b552d5304c93ed1a1c3d3b6b2d8962e34c8d4cbfb3799cc6e72a7c0afca1
+**Git Name**: Tom Legg
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:37:41Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md
+**Context**: construction > u4-ai-gateway > nfr-requirements > security-requirements.md
+**Summary Authorization Id**: 4d49b552d5304c93ed1a1c3d3b6b2d8962e34c8d4cbfb3799cc6e72a7c0afca1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:37:57Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/tech-stack-decisions.md
+**Context**: construction > u4-ai-gateway > nfr-requirements > tech-stack-decisions.md
+**Summary Authorization Id**: 4d49b552d5304c93ed1a1c3d3b6b2d8962e34c8d4cbfb3799cc6e72a7c0afca1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:38:04Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/traceability.json
+**Context**: construction > u4-ai-gateway > nfr-requirements > traceability.json
+**Summary Authorization Id**: 4d49b552d5304c93ed1a1c3d3b6b2d8962e34c8d4cbfb3799cc6e72a7c0afca1
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_FIRED
+**Fire id**: 02b33f67
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_PASSED
+**Fire id**: 02b33f67
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md
+**Duration ms**: 92
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_FIRED
+**Fire id**: 577e7dd5
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/tech-stack-decisions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_PASSED
+**Fire id**: 577e7dd5
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/tech-stack-decisions.md
+**Duration ms**: 98
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_FIRED
+**Fire id**: b88ea83c
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_PASSED
+**Fire id**: b88ea83c
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/traceability.json
+**Duration ms**: 88
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_FIRED
+**Fire id**: e1cc62a4
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:38:08Z
+**Event**: SENSOR_PASSED
+**Fire id**: e1cc62a4
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md
+**Duration ms**: 88
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:38:09Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0f3302f8
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:38:09Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0f3302f8
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/traceability.json
+**Duration ms**: 105
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:38:09Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:94e196889f6b8978c463211c7b07c4ca01007b7bda681abdc9e60b8d009048f7
+**Current**: (review text not on this machine)
+**Details**: The written review for NFR Requirements (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:38:09Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:e481f139037fb04e98ad1a2842297b4621f1624f014f428bee2864deefbda168
+**Current**: (review text not on this machine)
+**Details**: The written review for NFR Requirements (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:38:09Z
+**Event**: REVIEW_REQUESTED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0
+**Request Id**: review:c7b20e049056d3f565afacf45d8415f2
+**Review File**: .aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.c7b20e049056d3f565afacf45d8415f2.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:38:13Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:38:25Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:38:35Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ad88c02a0984f379d
+**Message**: push what we have so far
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:39:14Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.c7b20e049056d3f565afacf45d8415f2.review.md
+**Context**: .aidlc-engine > reviews > nfr-requirements > units > u4-ai-gateway > a0b6081b119e92c3 > 1.c7b20e049056d3f565afacf45d8415f2.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:39:22Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a491d092881f32e76
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.c7b20e049056d3f565afacf45d8415f2.review.md=1589eb999bbe817002ea3b5ec4c3e7b9a518d764e76f96c7e5ed7c44bd6d7693
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:39:22Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:39:26Z
+**Event**: REVIEW_COMPLETED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0
+**Artifact Fingerprint**: sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0
+**Request Id**: review:c7b20e049056d3f565afacf45d8415f2
+**Review Record**: .aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json
+**Review Record Digest**: sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-01T11:40:12Z
+**Event**: UNIT_STARTED
+**Stage**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-01T11:40:12Z
+**Event**: UNIT_COMPLETED
+**Stage**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:41:16Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/nfr-design-questions.md
+**Context**: construction > u4-ai-gateway > nfr-design > nfr-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:41:17Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-design
+**Decision**: Q1 when the key-encryption setting must be present; Q2 where the gateway code lives
+**Options**: Q1 A Required at start,Q1 B Required once a key is stored,Q2 A Module inside api,Q2 B Own workspace package
+**Unit**: u4-ai-gateway
+**Question Id**: 124ce0a1
+**Question Type**: stage-question
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:a4bd4bd4e28bf997e1f6786c48f63d080122b8126a82d61ac0bd8a5bc6381dd3
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:42:44Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Required at start (Recommended)","Module inside api (Recommended)"]
+**Message Id**: cc0fca96
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/nfr-design-questions.md","entries":{"Q1":"fb92d27333c4fb8a","Q2":"7334576e5b646f93"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:42:44Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Operations] When must the key-encryption setting (AI_KEY_ENCRYPTION_KEYS) be present? Every self-hoster and our hosted copy has to set it. Should a missing value stop api from starting, or only stop an Admin saving a provider key?
+**Reply**: Required at start (Recommended)
+**Options**: ["Required at start (Recommended)","Required once a key is stored"]
+**Recommended**: ["Required at start"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:42:44Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Developer] Where does the gateway's code live? U5, U14, U17, U19's settings routes and (through the internal route) the worker all call it. Contract C7 says each api module exports one interface from its index.
+**Reply**: Module inside api (Recommended)
+**Options**: ["Module inside api (Recommended)","Own workspace package"]
+**Recommended**: ["Module inside api"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-01T11:42:50Z
+**Event**: QUESTION_ANSWERED
+**Stage**: nfr-design
+**Details**: Q1: Required at start (Recommended); Q2: Module inside api (Recommended)
+**Unit**: u4-ai-gateway
+**Person Reply**: Required at start (Recommended)\nModule inside api (Recommended)
+**Message Id**: cc0fca96
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:42:50Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-design
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/nfr-design-questions.md
+**Unit**: u4-ai-gateway
+**Question Id**: a471d289
+**Question Type**: summary-confirmation
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:d2e9fa21dca4a6f0b60266230513cad8a373535af1fe39178ddc81d9dd887af2
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:43:05Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Looks correct"]
+**Message Id**: b0ce5185
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, a471d289
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/nfr-design-questions.md","entries":{"Q1":"fb92d27333c4fb8a","Q2":"7334576e5b646f93","Consolidated Summary Confirmation":"6781bc7e94c7d621"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:43:05Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Does this all look correct before I generate the artifact?\n\n- AI_KEY_ENCRYPTION_KEYS is required at start in every install; api refuses to start without it, and .env.example shows a one-line command to generate it (Q1)\n- The gateway is a module inside api (api/src/ai-gateway/) exporting the C5 interface from its index; the worker gets a small client (Q2)
+**Reply**: Looks correct
+**Options**: ["Looks correct","Request changes"]
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-01T11:43:11Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: nfr-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/nfr-design-questions.md
+**Questions SHA-256**: bc7de6ff3c6321893c261d837e1161ffaf16995cd77aad583eb5a3783c98f049
+**Hash Scope**: confirmed-content-v2
+**Unit**: u4-ai-gateway
+**Message Id**: b0ce5185
+**Person Reply**: Looks correct
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+**Git Name**: Tom Legg
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:43:44Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md
+**Context**: construction > u4-ai-gateway > nfr-design > security-design.md
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:43:54Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+**Context**: construction > u4-ai-gateway > nfr-design > logical-components.md
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:44:01Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/traceability.json
+**Context**: construction > u4-ai-gateway > nfr-design > traceability.json
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: ef27347e
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_PASSED
+**Fire id**: ef27347e
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md
+**Duration ms**: 103
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: 611b0b35
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_PASSED
+**Fire id**: 611b0b35
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+**Duration ms**: 108
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: fc011681
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_PASSED
+**Fire id**: fc011681
+**Sensor ID**: required-sections
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/traceability.json
+**Duration ms**: 108
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:44:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: 139788aa
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: SENSOR_PASSED
+**Fire id**: 139788aa
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md
+**Duration ms**: 101
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: SENSOR_FIRED
+**Fire id**: 4e0a03a6
+**Sensor ID**: traceability
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: SENSOR_PASSED
+**Fire id**: 4e0a03a6
+**Sensor ID**: traceability
+**Stage slug**: nfr-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/traceability.json
+**Duration ms**: 109
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:a35646d763b39f5842bd39c87a7748e7e49e6077fbe9456d8ccbcfc902917dcc
+**Current**: (review text not on this machine)
+**Details**: The written review for NFR Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:d60df48559c4816e6d33211987af3453ca695b886af4c0c661edd856df3d1fa6
+**Current**: (review text not on this machine)
+**Details**: The written review for NFR Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:57a5465847617eadb9f71da90ff2d828265406affc1c0c2596f772bde69735f0
+**Current**: (review text not on this machine)
+**Details**: The written review for NFR Design (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:44:07Z
+**Event**: REVIEW_REQUESTED
+**Stage**: nfr-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:874390903a836d468b565fad9eed20acc263bcbb3820b31d413bff580320d16d
+**Request Id**: review:cc5e0a7b23cab10cbe1c8a4d945408aa
+**Review File**: .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/1.cc5e0a7b23cab10cbe1c8a4d945408aa.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:44:12Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:44:23Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:44:36Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ae9699f526cd5530c
+**Message**: push what we have so far
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:45:37Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/1.cc5e0a7b23cab10cbe1c8a4d945408aa.review.md
+**Context**: .aidlc-engine > reviews > nfr-design > units > u4-ai-gateway > a0b6081b119e92c3 > 1.cc5e0a7b23cab10cbe1c8a4d945408aa.review.md
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:45:43Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:45:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ad32a04cdda5f6f97
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/1.cc5e0a7b23cab10cbe1c8a4d945408aa.review.md=0b9e23973942b781f5a73e43e8e1213849d1bd6ace0e44dd67d7fb0d29c3acc3
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:45:55Z
+**Event**: REVIEW_COMPLETED
+**Stage**: nfr-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Verdict**: NOT-READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:874390903a836d468b565fad9eed20acc263bcbb3820b31d413bff580320d16d
+**Artifact Fingerprint**: sha256:874390903a836d468b565fad9eed20acc263bcbb3820b31d413bff580320d16d
+**Request Id**: review:cc5e0a7b23cab10cbe1c8a4d945408aa
+**Review Record**: .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/1.json
+**Review Record Digest**: sha256:2db442ab4dfa31a20e5dfeaccfb2da8ff9e300610b8fa991fbef12e4fa96df0e
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:46:20Z
+**Event**: REVIEW_REQUESTED
+**Stage**: nfr-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Artifact Fingerprint**: sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881
+**Request Id**: review:80ce0f394f80e79aeced4de1e8318516
+**Review File**: .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.80ce0f394f80e79aeced4de1e8318516.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:46:30Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:46:40Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:46:52Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a6655467ccd4d538b
+**Message**: ok carry on
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:46:59Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.80ce0f394f80e79aeced4de1e8318516.review.md
+**Context**: .aidlc-engine > reviews > nfr-design > units > u4-ai-gateway > a0b6081b119e92c3 > 2.80ce0f394f80e79aeced4de1e8318516.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:47:04Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a0ba6454daa306161
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.80ce0f394f80e79aeced4de1e8318516.review.md=7b0146a2849041c25d646d0dba92e420a6fafe7389d54a25cde90ade4da75db5
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:47:04Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:47:07Z
+**Event**: REVIEW_COMPLETED
+**Stage**: nfr-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881
+**Artifact Fingerprint**: sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881
+**Request Id**: review:80ce0f394f80e79aeced4de1e8318516
+**Review Record**: .aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json
+**Review Record Digest**: sha256:24c03ce845f64eb04f33ad99c93da234dd7559d322a4f3d875105a0f9891bb8e
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-01T11:47:24Z
+**Event**: UNIT_STARTED
+**Stage**: nfr-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-01T11:47:24Z
+**Event**: UNIT_COMPLETED
+**Stage**: nfr-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:47:57Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u4-ai-gateway > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:47:58Z
+**Event**: DECISION_RECORDED
+**Stage**: infrastructure-design
+**Decision**: Q1 where the hosted copy encryption key is kept
+**Options**: Q1 A VM plus password manager,Q1 B GitHub Actions secret,Q1 C VM only
+**Unit**: u4-ai-gateway
+**Question Id**: 9e06f96a
+**Question Type**: stage-question
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:a46e2506578232c670d7706c261127c0419d3821e12ae0094d38b8d531022dc9
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:49:17Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["GitHub Actions secret"]
+**Message Id**: 4965400f
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, 9e06f96a
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/infrastructure-design-questions.md","entries":{"Q1":"55700a28cba957df"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:49:18Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: [Operations] Where should our hosted copy's encryption key (AI_KEY_ENCRYPTION_KEYS) be kept, so it can't be lost? It lives in the VM's .env like the sign-in secret. If the VM and the value are both lost, every hosted organisation has to re-enter its AI key; backups only hold the sealed keys.
+**Reply**: GitHub Actions secret
+**Options**: ["VM + password manager (Recommended)","GitHub Actions secret","VM only"]
+**Recommended**: ["VM + password manager"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-01T11:49:23Z
+**Event**: QUESTION_ANSWERED
+**Stage**: infrastructure-design
+**Details**: Q1: GitHub Actions secret
+**Unit**: u4-ai-gateway
+**Person Reply**: GitHub Actions secret
+**Message Id**: 4965400f
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T11:49:24Z
+**Event**: DECISION_RECORDED
+**Stage**: infrastructure-design
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/infrastructure-design-questions.md
+**Unit**: u4-ai-gateway
+**Question Id**: 6512e327
+**Question Type**: summary-confirmation
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:453b2b050205d86110f08ec37c2612488bed80fd65728fc9c97df202536726c5
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T11:49:32Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Looks correct"]
+**Message Id**: abcfa575
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, 9e06f96a, 6512e327
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/infrastructure-design-questions.md","entries":{"Q1":"55700a28cba957df","Consolidated Summary Confirmation":"538ebc73100e2e57"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T11:49:32Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Does this all look correct before I generate the artifact?\n\n- The hosted copy's AI_KEY_ENCRYPTION_KEYS is kept as a GitHub Actions secret, which the deploy job writes into the VM's .env on every deploy (Q1)\n- CI generates a random value into its .env and tests against a stub provider; no real provider key is ever in CI\n- No new container, volume or port; api needs outbound HTTPS to AI providers
+**Reply**: Looks correct
+**Options**: ["Looks correct","Request changes"]
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-01T11:49:36Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: infrastructure-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/infrastructure-design-questions.md
+**Questions SHA-256**: 6e0cc135642e7de2694905cbc8d2dee6d1479828d67b4233b3d5990b4a2b1665
+**Hash Scope**: confirmed-content-v2
+**Unit**: u4-ai-gateway
+**Message Id**: abcfa575
+**Person Reply**: Looks correct
+**Summary Authorization Id**: a1f54a60b7d8a5b22c7b3bdacb6a2a53052661cfbc044249ad2434cddc660fb9
+**Git Name**: Tom Legg
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:50:03Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u4-ai-gateway > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: a1f54a60b7d8a5b22c7b3bdacb6a2a53052661cfbc044249ad2434cddc660fb9
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:50:10Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/traceability.json
+**Context**: construction > u4-ai-gateway > infrastructure-design > traceability.json
+**Summary Authorization Id**: a1f54a60b7d8a5b22c7b3bdacb6a2a53052661cfbc044249ad2434cddc660fb9
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:50:14Z
+**Event**: SENSOR_FIRED
+**Fire id**: d78be7a7
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_PASSED
+**Fire id**: d78be7a7
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+**Duration ms**: 104
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_FIRED
+**Fire id**: e1ff6d1d
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_PASSED
+**Fire id**: e1ff6d1d
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/traceability.json
+**Duration ms**: 98
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_FIRED
+**Fire id**: cedee23f
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Failed
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_FAILED
+**Fire id**: cedee23f
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+**Detail path**: aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/sensors/infrastructure-design/upstream-coverage-cedee23f.md
+**Findings count**: 1
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_FIRED
+**Fire id**: 8086aaf5
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T11:50:15Z
+**Event**: SENSOR_PASSED
+**Fire id**: 8086aaf5
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/traceability.json
+**Duration ms**: 104
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:50:22Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u4-ai-gateway > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: a1f54a60b7d8a5b22c7b3bdacb6a2a53052661cfbc044249ad2434cddc660fb9
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:50:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:834c41f3e480216a69d15687548c8d9f6c09c521ea186acb4c5dd193fa337da4
+**Current**: (review text not on this machine)
+**Details**: The written review for Infrastructure Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:50:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:aaf7d52e4b9e656b154b540e1b9cf71bcff945bf82d5117d802ea3c735738817
+**Current**: (review text not on this machine)
+**Details**: The written review for Infrastructure Design (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T11:50:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:76673d9b49e7b64b9254339bb1d0b29460a88e119543169bb425217bc277d11e
+**Current**: (review text not on this machine)
+**Details**: The written review for Infrastructure Design (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:50:27Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:ba24662f061f3b9c7a34bcf12b01f720586eadb134b3105153a1d272eb84db4a
+**Request Id**: review:349a84d78ff06e097971b64c789e6b61
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/1.349a84d78ff06e097971b64c789e6b61.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:50:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:50:42Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:50:47Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: reviewer-scope
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: infrastructure-design
+**Tool**: Bash
+**Details**: . (unit u4-ai-gateway)
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:50:52Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3c80702a3bc46806
+**Message**: push what we have so far
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:51:29Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/1.349a84d78ff06e097971b64c789e6b61.review.md
+**Context**: .aidlc-engine > reviews > infrastructure-design > units > u4-ai-gateway > a0b6081b119e92c3 > 1.349a84d78ff06e097971b64c789e6b61.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:51:34Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a530ac6505e338378
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/1.349a84d78ff06e097971b64c789e6b61.review.md=49c654b46d2ac16bad4eebcf302b3aa20418530ed93ebd30f60350f16ffac3db
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:51:34Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:51:44Z
+**Event**: REVIEW_COMPLETED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Verdict**: NOT-READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:ba24662f061f3b9c7a34bcf12b01f720586eadb134b3105153a1d272eb84db4a
+**Artifact Fingerprint**: sha256:ba24662f061f3b9c7a34bcf12b01f720586eadb134b3105153a1d272eb84db4a
+**Request Id**: review:349a84d78ff06e097971b64c789e6b61
+**Review Record**: .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/1.json
+**Review Record Digest**: sha256:8afbf6e8981cb7834d215b1d035b6e08c68b4e79b98711f97a87f5c0191b2c45
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:52:10Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:52:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-design
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:52:13Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+**Context**: construction > u4-ai-gateway > nfr-design > logical-components.md
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:52:15Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-design
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T11:52:15Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+**Context**: construction > u4-ai-gateway > nfr-design > logical-components.md
+**Summary Authorization Id**: 85047136403f01f9f4795302ce686800dfa405c545e318ed52c2a264ce8acf96
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:52:19Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Artifact Fingerprint**: sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1
+**Request Id**: review:531ae5423454d3d7e273f6d4e29824c7
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:52:25Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:52:35Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:52:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: reviewer-scope
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: infrastructure-design
+**Tool**: Bash
+**Details**: <project-dir> (unit u4-ai-gateway)
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-01T11:52:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: reviewer-scope
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: infrastructure-design
+**Tool**: Bash
+**Details**: <project-dir> (unit u4-ai-gateway)
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:52:45Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aebbdbaaa96b1a318
+**Message**: carry on
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:52:56Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:52:56Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a7fe9dc804cb9150d
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md=absent
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-01T11:52:59Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log review --stage infrastructure-design --reviewer aidlc-architecture-reviewer-agent --unit u4-ai-gateway --iteration 2 --verdict READY --project-dir <project-dir>
+**Error**: Cannot record review for "infrastructure-design": no review was written for iteration 2. The reviewer writes its review to aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md; a retried incomplete attempt records --verdict NOT-READY without a review.
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-01T11:53:03Z
+**Event**: UNIT_STARTED
+**Stage**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-01T11:53:04Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-state
+**Command**: aidlc-state engine state unit complete --stage infrastructure-design --unit u4-ai-gateway
+**Error**: Refusing to complete unit "u4-ai-gateway" for "infrastructure-design": its review (iteration 2) is still waiting for a verdict. Record it with `aidlc engine log review --stage infrastructure-design --reviewer aidlc-architecture-reviewer-agent --unit u4-ai-gateway --iteration 2 --verdict <READY|NOT-READY>`; if the reviewer gave none, rerun that command with `--retry-pending` instead and dispatch the reviewer again. If their message abcfa575 (sent 2026-12-01T11:49:32Z) or 4965400f (sent 2026-12-01T11:49:17Z) asked for it, run the same command with --message <id>. Otherwise: If the person says to go on without this review, run this completion again with --message <id>, the message they said it in. Their approval (the Unit checkpoint's `verify --over-unfinished-review`, or the stage gate) goes over the review.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T11:53:11Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Retry**: pending-request
+**Artifact Fingerprint**: sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1
+**Request Id**: review:531ae5423454d3d7e273f6d4e29824c7
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T11:53:23Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:53:30Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a65ffd91e8589566c
+**Message**: okay carry on
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:53:47Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md
+**Context**: .aidlc-engine > reviews > infrastructure-design > units > u4-ai-gateway > a0b6081b119e92c3 > 2.531ae5423454d3d7e273f6d4e29824c7.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T11:53:50Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ae424bd81dee6d2a8
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.531ae5423454d3d7e273f6d4e29824c7.review.md=04c23002a91f0f7e269f198cc5c4508d79900780c85e009334bf67e77032ece9
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T11:53:50Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T11:53:53Z
+**Event**: REVIEW_COMPLETED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 2
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1
+**Artifact Fingerprint**: sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1
+**Request Id**: review:531ae5423454d3d7e273f6d4e29824c7
+**Review Record**: .aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json
+**Review Record Digest**: sha256:276883be53bb01a0f928ceaa1d9917ca7205ea21769fa60542fc96149f79f1c3
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-01T11:53:56Z
+**Event**: UNIT_COMPLETED
+**Stage**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-01T11:54:04Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: aidlc engine orchestrate next | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const o=JSON.parse(s);for(const k of ['conductor_persona','rule
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-01T11:54:17Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: awk '/Test-after\*\*: for every/,/^### Step 3/' .claude/aidlc-common/stages/construction/code-generation.md | sed -n 2,80p; aidlc engine testing-posture render 
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-01T11:54:28Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: ls db/migrations 2>/dev/null || ls db/src/migrations | tail -5; find api worker db scripts -name "*u3*test*" -not -path "*/node_modules/*" | head; grep -n "\"te
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:55:19Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T11:55:27Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/unit-test-instructions.md
+**Context**: construction > u4-ai-gateway > code-generation > unit-test-instructions.md
+
+---
+
+## Question Asked
+**Timestamp**: 2026-12-01T11:55:34Z
+**Event**: QUESTION_ASKED
+**Question Id**: b8a63ed9
+**Question Type**: plan-approval
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:6f9c865abf3472e5a665d34e4f967cb85d1412a1a51293cab26d4984d5589d0b
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+**Ask Id**: 5e94169aa0fc31c26bfa54d341b9b873
+**Options**: ["Approve Plan","Request Changes","I'll edit the files"]
+**Question Text SHA-256**: fa3c6a69e4fd20a1e5ae794fba2181f959855cdda2c5e4e2209b223e1d115036
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-questions.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T13:40:39Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve Plan"]
+**Message Id**: a2ccd07f
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, 9e06f96a, b8a63ed9
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-questions.md","entries":{"Plan Approval":"287e5c577f43e3fe"}}
+
+---
+
+## Plan Approval Recorded
+**Timestamp**: 2026-12-01T13:40:39Z
+**Event**: PLAN_APPROVAL_RECORDED
+**Stage**: code-generation
+**Details**: Approve Plan
+**Checkpoint**: plan-approval
+**Plan Target**: unit:u4-ai-gateway
+**Intent**: 01a21303-ea56-7e94-bb1a-03f82a1facfc
+**Directive Epoch**: sha256:2fd9fb4088100262e039bdb41ae32e5a279e2ece4c01e2734c7ea86ac82915bc
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+**Approval Fingerprint**: sha256:v3:93701b3aaf06efb5e67a1b69831313ec05e357c0f5f51c0cb8a5608cac19e72c
+**Questions File**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-questions.md
+**Questions SHA-256**: b5a30c166e86d046ee6025fd7c8cfaff041c4c14c4f23ae5feefe1281047c4a1
+**Prompt SHA-256**: adc8233946682df53a08e3e943ea7ceedfe4f4993491d6ebfbe934688aac7118
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Asked By**: engine
+**Person Reply**: Approve Plan
+**Message Id**: a2ccd07f
+**Unit**: u4-ai-gateway
+**Git Name**: Tom Legg
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T13:40:40Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Approve the code plan for u4-ai-gateway?\n\nPlan: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md\n- Builds: the AI gateway module in `api` (model settings, encrypted keys, guarded calls to any provider, limits), the worker's gateway client, and the deploy changes for the new encryption key\n- Touches: `db/src/migrations/0015_ai_gateway.ts`, `api/src/ai-gateway/`, `worker/src/ai-gateway-client.ts`, `db/src/reseal-ai-keys.ts`, `db/src/migrate.ts`, `api/src/config.ts`, `compose.yaml`, `.env.example`, `deploy/set-env-key.sh`, the CI and deploy workflows, the OpenAPI spec and the isolation check\n- Tests: about 75 tests in `*.u4.test.ts` files (unit, integration against real PostgreSQL and a stub provider, isolation), plus one end-to-end check\n- Story: US6.6 "Choose the AI model" (AC6.6.1 to AC6.6.3), shared with U19, which builds the screen
+**Reply**: Approve Plan
+**Options**: ["Approve Plan","Request Changes","I'll edit the files"]
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T13:41:29Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T13:41:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a9db88d53fe6de093
+**Message**: push up what I have so far
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:45:54Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:45:55Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:45:58Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/memory.md
+**Context**: construction > u4-ai-gateway > code-generation > memory.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:47:45Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:47:47Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:47:48Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:49:21Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:49:22Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T13:49:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:02:49Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:02:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:04:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:04:45Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:07:59Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:08:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Context**: construction > u4-ai-gateway > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:24:52Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:25:02Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T14:25:38Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/traceability.json
+**Context**: construction > u4-ai-gateway > code-generation > traceability.json
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T14:25:43Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/source-manifest.json
+**Context**: construction > u4-ai-gateway > code-generation > source-manifest.json
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T14:26:17Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-summary.md
+**Context**: construction > u4-ai-gateway > code-generation > code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:26:35Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/memory.md
+**Context**: construction > u4-ai-gateway > code-generation > memory.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:26:40Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/memory.md
+**Context**: construction > u4-ai-gateway > code-generation > memory.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-01T14:26:44Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/memory.md
+**Context**: construction > u4-ai-gateway > code-generation > memory.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T14:27:04Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Agent ID**: a2632fb6ca269748c
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T14:27:04Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:27:33Z
+**Event**: SENSOR_FIRED
+**Fire id**: 04411c53
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:27:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: 04411c53
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md
+**Duration ms**: 102
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:27:33Z
+**Event**: SENSOR_FIRED
+**Fire id**: c06cfe0b
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/unit-test-instructions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:27:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: c06cfe0b
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/unit-test-instructions.md
+**Duration ms**: 97
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 34aa8f28
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-summary.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 34aa8f28
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-summary.md
+**Duration ms**: 102
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 54342aba
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 54342aba
+**Sensor ID**: required-sections
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/traceability.json
+**Duration ms**: 103
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: b1f4d61a
+**Sensor ID**: traceability
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:27:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: b1f4d61a
+**Sensor ID**: traceability
+**Stage slug**: code-generation
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/traceability.json
+**Duration ms**: 114
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:27:36Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:f2d77a90e74c37299b2c7d25401fb00192194dac1b5d8cddaaeabebfbea70b00
+**Current**: (review text not on this machine)
+**Details**: The written review for Code Generation (unit u1-walking-skeleton) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:27:36Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u2-identity-admin
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:94a2ef71a11e5cbb7e17bcc081bd2195e5672ae8623e855e7aeeaba2dcc2366a
+**Current**: (review text not on this machine)
+**Details**: The written review for Code Generation (unit u2-identity-admin) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:27:36Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:389c7ede9913b2ac0ff0802d48ddeb837cbc8bb6da5391682c414318f4b75c9c
+**Current**: (review text not on this machine)
+**Details**: The written review for Code Generation (unit u3-knowledge-graph) is not on this machine; using its recorded verdict.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:27:36Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u3-knowledge-graph
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:d014f3a3f806237c31b8e271bddc25344249fe8bfa7563a30dbc25799c3719de
+**Current**: 2b3231d0f398cf88e2bd2394dc084577aff0cd7806226a46e51333c8f35108ed
+**Details**: The project source could not be checked against the Code Generation review on this machine; carrying on.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-01T14:27:36Z
+**Event**: REVIEW_REQUESTED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:d34359167adc01f1c0bddfca3adf76834cffc30a747db62125bb221a9bf85bea
+**Request Id**: review:a3668ee74fec367aa355600384cea09d
+**Source Fingerprint**: bd3c99cb6b0acd4a209b482f3374310649f593f7a4074af5e792d62e48a90794
+**Unit Source Fingerprint**: sha256:03a9f389382f2cae0be3baa1129a93ce26a927dbda62ed85c3bd19d58826eb75
+**Review File**: .aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.a3668ee74fec367aa355600384cea09d.review.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T14:27:41Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviewer-dispatch.json
+**Context**: .aidlc-engine > reviewer-dispatch.json
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-01T14:27:54Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T14:28:14Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: afec5ea0bbd5d3069
+**Message**: push it up
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T14:30:12Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261125-context-engine/.aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.a3668ee74fec367aa355600384cea09d.review.md
+**Context**: .aidlc-engine > reviews > code-generation > units > u4-ai-gateway > a0b6081b119e92c3 > 1.a3668ee74fec367aa355600384cea09d.review.md
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-01T14:30:18Z
+**Event**: HOST_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: host
+**Reason**: claude agent message
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T14:30:18Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: a9b4e9cefd71b193d
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/9e7bb4437efd8e30/2.26dbf099dbb31970156fad8b77dab3a4.review.md=absent; .aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.a3668ee74fec367aa355600384cea09d.review.md=e0fca80829149163fd5c85156fd215159aa4127749e97e2e2e175d71aefcf885
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-01T14:30:22Z
+**Event**: REVIEW_COMPLETED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-ai-gateway
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:d34359167adc01f1c0bddfca3adf76834cffc30a747db62125bb221a9bf85bea
+**Artifact Fingerprint**: sha256:d34359167adc01f1c0bddfca3adf76834cffc30a747db62125bb221a9bf85bea
+**Request Id**: review:a3668ee74fec367aa355600384cea09d
+**Request Source Fingerprint**: bd3c99cb6b0acd4a209b482f3374310649f593f7a4074af5e792d62e48a90794
+**Source Fingerprint**: bd3c99cb6b0acd4a209b482f3374310649f593f7a4074af5e792d62e48a90794
+**Source Listing**: sha256:57c0c4d82ac9a7e609b8d9bba40d05df05762497147ed699063169d0b41b9636
+**Unit Source Fingerprint**: sha256:03a9f389382f2cae0be3baa1129a93ce26a927dbda62ed85c3bd19d58826eb75
+**Review Record**: .aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.json
+**Review Record Digest**: sha256:f09f27a569273a7892d1d8f33c3c56674a0c56a2bb32a670efcb61b063eb3d43
+**Testing Contract**: sha256:a78c365615ef2e8e756bc013980845ff0bf844f1cc63455677df97adab0de188
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-01T14:30:42Z
+**Event**: UNIT_STARTED
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-01T14:30:44Z
+**Event**: UNIT_COMPLETED
+**Stage**: code-generation
+**Unit**: u4-ai-gateway
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:31:03Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u4-ai-gateway
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0
+**Current**: sha256:d09ace824d117c66aad289c9cf345f22374e0432abd62b6858cba778869da195
+**Details**: The ai gateway Unit's NFR Requirements documents changed after they were reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-01T14:31:03Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u4-ai-gateway
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md
+**Recorded**: sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881
+**Current**: sha256:a5324d0dba9b65683699e0f5e9aa68738cfb9bbbc4eb0b64334ab5f15e16711d
+**Details**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/logical-components.md changed after the ai gateway Unit was reviewed; carrying on.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-01T14:31:03Z
+**Event**: SENSOR_FIRED
+**Fire id**: 7b5c8f5b
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-01T14:31:03Z
+**Event**: SENSOR_PASSED
+**Fire id**: 7b5c8f5b
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-ai-gateway
+**Output path**: aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md
+**Duration ms**: 101
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-01T14:31:06Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u4-ai-gateway
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: f1adc479-9303-4416-afee-7e13d779f604
+**Fingerprint**: sha256:280fea6aaa5da2785dc1526038bf1f6722e53fe13100784966b6b81b7e7bbf95
+**Command SHA-256**: 8d1049b47befc75b7b03b7b487fa61640d7b1962a704c3b8592a75964e77516d
+**Exit Code**: 1
+**Verified**: false
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-01T14:31:32Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa083e5d49df88b0c
+**Message**: yes, create it and run the check
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T14:36:17Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: typed
+**Message Id**: 6537d2d5
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, 9e06f96a
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-questions.md","entries":{"Plan Approval":"287e5c577f43e3fe"}}
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-01T14:38:18Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u4-ai-gateway
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 31e536b6-c093-4ee6-9478-4260d5d25264
+**Fingerprint**: sha256:280fea6aaa5da2785dc1526038bf1f6722e53fe13100784966b6b81b7e7bbf95
+**Command SHA-256**: 8d1049b47befc75b7b03b7b487fa61640d7b1962a704c3b8592a75964e77516d
+**Exit Code**: 1
+**Verified**: false
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-01T14:38:44Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u4-ai-gateway
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: ea9b32dc-65b0-4d61-a079-e91acecb6160
+**Fingerprint**: sha256:280fea6aaa5da2785dc1526038bf1f6722e53fe13100784966b6b81b7e7bbf95
+**Command SHA-256**: 8d1049b47befc75b7b03b7b487fa61640d7b1962a704c3b8592a75964e77516d
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-01T14:39:03Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u4-ai-gateway
+**Kind**: unit
+**Stage**: code-generation
+**Fingerprint**: sha256:280fea6aaa5da2785dc1526038bf1f6722e53fe13100784966b6b81b7e7bbf95
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:1388955756fdedeb8d7bb5056d123c7d9a47949c561735a7e47c47447826dbf6",null],"nfr-requirements":["sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0",null],"nfr-design":["sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881",null],"infrastructure-design":["sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1",null],"code-generation":["sha256:d34359167adc01f1c0bddfca3adf76834cffc30a747db62125bb221a9bf85bea","sha256:03a9f389382f2cae0be3baa1129a93ce26a927dbda62ed85c3bd19d58826eb75"]}
+**Run floors**: {"functional-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","nfr-requirements":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","nfr-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","infrastructure-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","code-generation":"STAGE_JUMPED:2026-11-26T14:25:31Z#1"}
+**Question Id**: b356a813
+**Question Type**: unit-checkpoint
+**Question Chat**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question Shows**: sha256:ed1b647f79b7b694dee4386702ff3f59bce979c0a7be84342b14a72c6a5d3969
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-01T14:40:18Z
+**Event**: HUMAN_TURN
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: d73261b0
+**Open Questions**: cf65d29e, 22f3af37, 0cd60ec7, 785f6d66, efdebeb1, 124ce0a1, 9e06f96a, b356a813
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-questions.md","entries":{"Plan Approval":"287e5c577f43e3fe"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-01T14:40:18Z
+**Event**: QUESTION_REPLIED
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**Question**: Verified with `docker compose --profile dev up -d --wait && docker compose cp web:/data/caddy/pki/authorities/local/root.crt node_modules/.cache/caddy-root.crt && set -a && . ./.env && set +a && E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE=node_modules/.cache/caddy-root.crt E2E_MAILPIT_URL=http://localhost:8025 npx vitest run --coverage.enabled=false e2e/` (exit 0). Approve this completed u4-ai-gateway?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-01T14:40:23Z
+**Event**: GATE_APPROVED
+**Unit**: u4-ai-gateway
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:280fea6aaa5da2785dc1526038bf1f6722e53fe13100784966b6b81b7e7bbf95
+**Run floor**: STAGE_JUMPED:2026-11-26T14:25:31Z#1
+**Run floors**: {"functional-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","nfr-requirements":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","nfr-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","infrastructure-design":"STAGE_JUMPED:2026-11-26T14:25:31Z#1","code-generation":"STAGE_JUMPED:2026-11-26T14:25:31Z#1"}
+**Verification Command SHA-256**: 8d1049b47befc75b7b03b7b487fa61640d7b1962a704c3b8592a75964e77516d
+**Verification Id**: ea9b32dc-65b0-4d61-a079-e91acecb6160
+**Approved Evidence**: {"functional-design":["sha256:1388955756fdedeb8d7bb5056d123c7d9a47949c561735a7e47c47447826dbf6",null],"nfr-requirements":["sha256:e9b037a227a680087d4ddba8b605b4dc8bb116c92122778d571aa782fa8e40a0",null],"nfr-design":["sha256:c2607ea8539a41c323778acb1d99850a17131d436298f00f3e8ade38ca8bf881",null],"infrastructure-design":["sha256:af643cf83ac87b83061bfc97994fe1872bad921be7c20f2c1269ba70c13af0b1",null],"code-generation":["sha256:d34359167adc01f1c0bddfca3adf76834cffc30a747db62125bb221a9bf85bea","sha256:03a9f389382f2cae0be3baa1129a93ce26a927dbda62ed85c3bd19d58826eb75"]}
+**Session**: fc9f27f1-7e7b-4eee-bd6d-31b741a822da
+**User Input**: Approve
+**Person Reply**: Yes, create it\nApprove
+**Message Id**: d73261b0
+**Message Ids**: 6537d2d5,d73261b0
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md","id":"R-01","fingerprint":"sha256:a31e7533dbb3295c39ae47b9ced0092e9a2fbe70627c24c26aee9b7e52be26f6","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f09f27a569273a7892d1d8f33c3c56674a0c56a2bb32a670efcb61b063eb3d43"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md","id":"R-02","fingerprint":"sha256:52f226d83d5f5ea095d90e8655a63aa6e48a09973aea3b9773e24279a83ce8e9","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f09f27a569273a7892d1d8f33c3c56674a0c56a2bb32a670efcb61b063eb3d43"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md","id":"R-03","fingerprint":"sha256:7799ea7ba9288237c7cbbbc58564b0db03a41611b00aaad32fde8293d9d2b08b","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f09f27a569273a7892d1d8f33c3c56674a0c56a2bb32a670efcb61b063eb3d43"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/code-generation/code-generation-plan.md","id":"R-04","fingerprint":"sha256:e5bb71631d72033fd1bf196c3a746953ce70e06ae47389430317811eca643f42","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f09f27a569273a7892d1d8f33c3c56674a0c56a2bb32a670efcb61b063eb3d43"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md","id":"R-08","fingerprint":"sha256:a322e9413450126abe4e3a4aa39fb14b9aa96e28602af7646170e58cd42a5970","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:7c8c8be1ffbf6fb1a2789a924dd6a7abeed676e35f5170ca9427bdbffd4a1ef5"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/functional-design/functional-spec.md","id":"R-09","fingerprint":"sha256:da0ad3f5cd443c6c0729faf7eaf23231f35144f26e483a3390da3d80984686a1","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:7c8c8be1ffbf6fb1a2789a924dd6a7abeed676e35f5170ca9427bdbffd4a1ef5"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md","id":"R-04","fingerprint":"sha256:9bb262171cd5e19418e582a40bc3fa5ecd2607d313c317d7ba6bacefd4d624ec","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:276883be53bb01a0f928ceaa1d9917ca7205ea21769fa60542fc96149f79f1c3"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/infrastructure-design/cicd-pipeline.md","id":"R-06","fingerprint":"sha256:a07aaebdbe238a3cbb2ffa8edd5b2cd3a1dd4760ef8fc8cca33560480b8716ff","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:276883be53bb01a0f928ceaa1d9917ca7205ea21769fa60542fc96149f79f1c3"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md","id":"R-07","fingerprint":"sha256:c446f2c035db8c4a54fca79894752d71ef5923c0630c726ae11df7666efda015","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:24c03ce845f64eb04f33ad99c93da234dd7559d322a4f3d875105a0f9891bb8e"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-design/security-design.md","id":"R-08","fingerprint":"sha256:93e543bf44103ca28136d3114581be96ba24f1026076668b5686ef476d76444c","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-ai-gateway/a0b6081b119e92c3/2.json","digest":"sha256:24c03ce845f64eb04f33ad99c93da234dd7559d322a4f3d875105a0f9891bb8e"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-01","fingerprint":"sha256:a368ba05e4bc11ccf055c54f453aad62c59ab2b17117cc169756c8adddf2af4a","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-02","fingerprint":"sha256:5c8ea73d3447fedd657c49192940348650d4368ed1e866bb52d66f26a2b4b5c6","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-03","fingerprint":"sha256:4bb6e506f8aac84b1eccb22a5b4269b92506955b5afbeabee06ae6bd99964752","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-04","fingerprint":"sha256:639bd2d8c54357cfe8555f7439c378c9a5e08844044a9c1018f1bf35f6c4205a","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-05","fingerprint":"sha256:a4891e81361dd6c57ec4c71a9b5268d8c61f3f09bcabebf9f156ab9488f092a9","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-06","fingerprint":"sha256:6855372f904bf25a07b8427c8d1f203181f416e9653129f09e0e5643c397c4c7","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-07","fingerprint":"sha256:0b7fa2e2b6be9fb466dc31853901e20a5643721fcc35bd9b1d9be8b0debc24ab","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}},{"artifact":"aidlc/spaces/default/intents/261125-context-engine/construction/u4-ai-gateway/nfr-requirements/security-requirements.md","id":"R-08","fingerprint":"sha256:d4614ae87943b5ab8a06d4bd05967a8404eb7278027b4d076e9cf47ecb26ef63","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-ai-gateway/a0b6081b119e92c3/1.json","digest":"sha256:f4b85d267315291ecba182b98d0beaa1a301f6b7a6855b1d1ab0a01f6295ca57"}}]}
+**Git Name**: Tom Legg
+
+---

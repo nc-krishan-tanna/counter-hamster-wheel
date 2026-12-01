@@ -125,7 +125,9 @@ paths:
     get: { tags: [settings], operationId: getOrgSettings }
     put: { tags: [settings], summary: Update settings (Admin); refuses a brand colour that fails contrast, operationId: putOrgSettings }
   /settings/ai-model:
+    get: { tags: [settings], summary: "The model settings (Admin): ModelSettingsView, per tier whether a key is set, when, and whether it needs re-entry; never the key (U4)", operationId: getModelConfig }
     put: { tags: [settings], summary: Configure hosted or self-run model (Admin); keys are write-only, operationId: putModelConfig }
+    delete: { tags: [settings], summary: "Remove the settings and their keys (Admin, U4)", operationId: deleteModelConfig }
   /settings/ai-model/test:
     post: { tags: [settings], summary: Test the model connection, operationId: testModel }
   /items:
@@ -524,23 +526,26 @@ shared-schema:
   owner: u4-ai-gateway
   operations:
     complete:
-      input: "task (extract | answer | summarise | contradiction | scenario | draft), prompt, outputSchema?, timeoutMs (default 30000); the model settings and key used are always the current organisation's (FR12.3)"
+      input: "task (extract | answer | summarise | contradiction | scenario | draft), prompt, outputSchema?, timeoutMs (default 30000); the model settings and key used are always the current organisation's (FR12.3); the tier comes from the task (summarise and draft use the light model when one is set); callers never name a model"
       output: "Result"
-    testConnection: { output: "ok | error(code, message)" }
+    testConnection: { output: "ok | error(code, message); codes: address-not-allowed, unreachable, authentication-failed, model-not-found, rate-limited, timeout, invalid-output, provider-error" }
   Result:
     oneOf:
-      - { status: ok, output: "validated against outputSchema when given" }
+      - { status: ok, output: "validated against outputSchema when given", usage: "optional: inputTokens, outputTokens when the provider reports them" }
       - { status: invalid-output, detail: "validation errors; the call is not retried automatically" }
-      - { status: unavailable, reason: "timeout | connection | rate-limited | provider-error" }
+      - { status: unavailable, reason: "not-configured | timeout | connection | rate-limited | provider-error" }
   rules:
     - "timeout 30 seconds per call (Q5)"
-    - "unavailable is a normal result, not an exception: callers degrade (U5 marks contradiction check unavailable; U14 says it cannot answer; U9 defers the job)"
-    - "provider keys come from the secret store and are never returned or logged"
+    - "unavailable is a normal result, not an exception: callers degrade (U5 marks contradiction check unavailable; U14 says it cannot answer; U9 defers the job); not-configured means the organisation has no model settings"
+    - "provider keys are typed in by the organisation's Admin and stored in the database, encrypted (AES-256-GCM) with AI_KEY_ENCRYPTION_KEYS from the server's environment; they are never returned or logged (supersedes 'keys come from the secret store'; U4 functional spec)"
     - "prompts and outputs are not logged (NFR6)"
+    - "the worker's model calls run in api: the worker's gateway client has the same complete signature and posts to POST /internal/ai/complete (internal address only, worker system credential, X-Organisation-Id; JSON Schema body at most 64 KB); the worker holds no key and makes no provider connection (supersedes 'worker reaches the model through the AI adapter')"
   provider_side:
-    hosted: "the provider's own HTTP API (for example Anthropic Messages API)"
-    self_run: "an OpenAI-compatible chat completions endpoint configured by the Admin"
+    hosted: "the provider's own HTTP API (Anthropic, OpenAI, Google, Mistral) through the Vercel AI SDK"
+    self_run: "an OpenAI-compatible chat completions endpoint configured by the Admin; on the hosted service a public HTTPS address only"
 ```
+
+**C5 updated by U4's Code Generation (2026-12-01)** from `construction/u4-ai-gateway/functional-design/functional-spec.md` ("Additive changes to contract C5"): key storage and the worker path are superseded as above; `not-configured`, `usage`, the task-to-tier rule, the connection-test codes, the internal route and `GET`/`DELETE /settings/ai-model` are additive.
 
 ### C6 Chat platforms to the chat bot (U16)
 

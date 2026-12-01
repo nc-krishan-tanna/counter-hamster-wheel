@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { freshDatabase, type TestDb } from '../../../test/postgres.ts';
@@ -81,6 +82,8 @@ describe('api entry point', () => {
         // U2 required keys (api/src/config.ts installConfig).
         DATABASE_URL_SYSTEM: t.url('ce_system'),
         SYSTEM_TOKEN_WORKER: 'worker-token-for-tests-only-0123456789',
+        // U4: required at start; a fresh random value per run.
+        AI_KEY_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

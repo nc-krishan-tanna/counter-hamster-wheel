@@ -8,8 +8,8 @@ import prettier from 'eslint-config-prettier';
  * because a later block's `no-restricted-imports` replaces an earlier one for the same file.
  */
 const moduleIndexOnly = {
-  group: ['**/identity/*', '**/tenancy/*', '**/settings/*', '!**/*/index.ts'],
-  message: 'Import identity, tenancy and settings only through their index.ts (C7).',
+  group: ['**/identity/*', '**/tenancy/*', '**/settings/*', '**/ai-gateway/*', '!**/*/index.ts'],
+  message: 'Import identity, tenancy, settings and ai-gateway only through their index.ts (C7).',
 };
 /** U3 (C7): the knowledge graph is imported only through its index.ts. */
 const knowledgeGraphIndexOnly = {
@@ -59,6 +59,7 @@ export default defineConfig(
       'api/src/tenancy/**',
       'api/src/settings/**',
       'api/src/knowledge-graph/**',
+      'api/src/ai-gateway/**',
     ],
     rules: {
       'no-restricted-imports': [
@@ -93,7 +94,7 @@ export default defineConfig(
   },
   {
     // Inside identity and settings: the system pool stays in tenancy.
-    files: ['api/src/identity/**/*.ts', 'api/src/settings/**/*.ts'],
+    files: ['api/src/identity/**/*.ts', 'api/src/settings/**/*.ts', 'api/src/ai-gateway/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [systemPoolInTenancyOnly] }],
     },

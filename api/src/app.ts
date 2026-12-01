@@ -12,6 +12,12 @@ import Fastify, {
   type FastifyReply,
 } from 'fastify';
 import type { Auth } from '@ce/db/auth';
+import {
+  createAiGateway,
+  createModelSettings,
+  registerAiGatewayRoutes,
+  type GatewayDeps,
+} from './ai-gateway/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
 import { createAlerts, type Alerts } from './alerts.ts';
@@ -63,6 +69,8 @@ export interface AppDeps {
     systemTokens: { worker?: string; chatbot?: string };
     authSecret?: string;
   };
+  /** U4: the encryption keys (always set by main.ts) and test-only seams. */
+  ai?: Partial<Pick<GatewayDeps, 'keyring' | 'resolve' | 'providerBaseURL' | 'ca'>>;
 }
 
 /** What route and tool modules receive: never a raw database handle (R-02, C7). */
@@ -247,6 +255,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerV1Routes(app, ctx);
   registerU2Routes(app, ctx);
+
+  // U4: the AI gateway's settings routes and the worker's internal model route.
+  const aiDeps: GatewayDeps = {
+    db: deps.db,
+    installMode: services.install.installMode,
+    registry: metrics.registry,
+    log: ({ msg, ...line }) => app.log.info(line, String(msg)),
+    ...deps.ai,
+  };
+  const gateway = createAiGateway(aiDeps);
+  registerAiGatewayRoutes(app, { gateway, settings: createModelSettings(aiDeps, gateway) });
 
   // MCP is for agents' bearer tokens (C2).
   app.post(

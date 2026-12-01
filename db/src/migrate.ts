@@ -4,9 +4,10 @@
  * idempotent, so running the same release's migrate twice changes nothing; then it exits 0.
  * `migrate --check` (U2, infrastructure CI/CD) only verifies the deploy is ready and changes nothing.
  */
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Migrator, type Migration } from 'kysely/migration';
 import pg from 'pg';
+import { KeyringError, openKey, parseKeyring } from './ai-key-seal.ts';
 import { createAuth } from './auth.ts';
 import { deployMissingKeys, migrateConfig } from './config.ts';
 import { applyGrants } from './grants.ts';
@@ -24,6 +25,7 @@ import * as m0011 from './migrations/0011_versions_and_links.ts';
 import * as m0012 from './migrations/0012_ownership_confirmations_search.ts';
 import * as m0013 from './migrations/0013_u3_policies_grants.ts';
 import * as m0014 from './migrations/0014_owner_groups_contributor.ts';
+import * as m0015 from './migrations/0015_ai_gateway.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
 import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
@@ -44,6 +46,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0012_ownership_confirmations_search': m0012,
   '0013_u3_policies_grants': m0013,
   '0014_owner_groups_contributor': m0014,
+  '0015_ai_gateway': m0015,
 };
 
 const SYSTEM_ROLE = 'ce_system';
@@ -61,8 +64,56 @@ async function roleExists(url: string, role: string) {
 }
 
 /**
- * The deploy preflight: every required key present (by name) and the ce_system role created.
- * Returns what is missing; reads only, so the running copy is untouched either way.
+ * U4 (security design, start-up check): as the owner role, which reads across organisations,
+ * every key version a stored credential uses must be listed in `AI_KEY_ENCRYPTION_KEYS` and open
+ * one credential. Problems name the variable and versions only, never a value. `required: false`
+ * (a plain migrate run) accepts a missing value while no credential is stored.
+ */
+export async function checkAiKeys(
+  db: Kysely<Database>,
+  value: string | undefined,
+  options: { required: boolean },
+): Promise<string[]> {
+  const { rows: exists } = await sql<{ t: string | null }>`
+    SELECT to_regclass('public.ai_provider_credentials')::text AS t
+  `.execute(db);
+  const samples = exists[0]?.t
+    ? await db
+        .selectFrom('ai_provider_credentials')
+        .distinctOn('key_version')
+        .select(['id', 'organisation_id', 'key_version', 'nonce', 'ciphertext', 'auth_tag'])
+        .orderBy('key_version')
+        .orderBy('created_at')
+        .execute()
+    : [];
+  if (!value && !options.required && samples.length === 0) return [];
+  let ring;
+  try {
+    ring = parseKeyring(value);
+  } catch (error) {
+    return [error instanceof KeyringError ? error.message : 'AI_KEY_ENCRYPTION_KEYS'];
+  }
+  const problems: string[] = [];
+  for (const c of samples) {
+    const opened = openKey(
+      ring,
+      { keyVersion: c.key_version, nonce: c.nonce, ciphertext: c.ciphertext, authTag: c.auth_tag },
+      { organisationId: c.organisation_id, credentialId: c.id },
+    );
+    if (!opened.ok)
+      problems.push(
+        opened.reason === 'unlisted'
+          ? `AI_KEY_ENCRYPTION_KEYS is missing version ${c.key_version}, which stored keys use`
+          : `AI_KEY_ENCRYPTION_KEYS version ${c.key_version} cannot open a stored key`,
+      );
+  }
+  return problems;
+}
+
+/**
+ * The deploy preflight: every required key present (by name), the AI encryption keys able to open
+ * the stored provider keys, and the ce_system role created. Returns what is missing; reads only,
+ * so the running copy is untouched either way.
  */
 export async function checkMigrate(input: {
   url: string;
@@ -71,7 +122,22 @@ export async function checkMigrate(input: {
 }): Promise<string[]> {
   const role = input.systemRole ?? SYSTEM_ROLE;
   const missing = deployMissingKeys(input.env);
-  if (!(await roleExists(input.url, role))) missing.push(missingRole(role));
+  if (!(await roleExists(input.url, role))) {
+    missing.push(missingRole(role));
+    return missing;
+  }
+  if (input.env.AI_KEY_ENCRYPTION_KEYS) {
+    const db = new Kysely<Database>({
+      dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: input.url, max: 1 }) }),
+    });
+    try {
+      missing.push(
+        ...(await checkAiKeys(db, input.env.AI_KEY_ENCRYPTION_KEYS, { required: true })),
+      );
+    } finally {
+      await db.destroy();
+    }
+  }
   return missing;
 }
 
@@ -84,6 +150,9 @@ export async function runMigrate({ url, env }: { url: string; env: NodeJS.Proces
     const migrator = new Migrator({ db, provider: { getMigrations: async () => MIGRATIONS } });
     const { error } = await migrator.migrateToLatest();
     if (error) throw error;
+    // U4: a wrong or missing encryption key stops here, before api starts (security design).
+    const problems = await checkAiKeys(db, env.AI_KEY_ENCRYPTION_KEYS, { required: false });
+    if (problems.length > 0) throw new Error(problems.join('; '));
     await setupJobQueue(url);
     await applyGrants(db);
     await ensureSelfHostedOrganisation(db, env);

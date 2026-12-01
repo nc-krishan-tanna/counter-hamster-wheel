@@ -11,9 +11,15 @@
     "start": "node src/main.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.112",
+    "@ai-sdk/google": "4.0.129",
+    "@ai-sdk/mistral": "4.0.92",
+    "@ai-sdk/openai": "4.0.126",
+    "@ai-sdk/openai-compatible": "3.0.97",
     "@better-auth/api-key": "^1.7.28",
     "@ce/db": "*",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "ai": "7.0.186",
     "better-auth": "^1.7.28",
     "fastify": "^5.12.8",
     "kysely": "^0.29.9",
