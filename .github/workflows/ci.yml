@@ -47,8 +47,11 @@ jobs:
         run: |
           if git cat-file -e origin/main:api/openapi/v1.yaml 2>/dev/null; then
             git show origin/main:api/openapi/v1.yaml > "$RUNNER_TEMP/base-v1.yaml"
+            # breaking-ignore.txt lists reviewed false alarms only: U3 moved item types into a
+            # per-organisation table, so the `type` filter accepts any type key instead of a fixed
+            # list. Every value accepted before is still accepted. Add an entry only with that proof.
             docker run --rm -v "$RUNNER_TEMP:/base" -v "$PWD/api/openapi:/head" tufin/oasdiff:v1.11.7 \
-              breaking /base/base-v1.yaml /head/v1.yaml --fail-on ERR
+              breaking /base/base-v1.yaml /head/v1.yaml --fail-on ERR --err-ignore /head/breaking-ignore.txt
           else
             echo "No api/openapi/v1.yaml on main yet: nothing to compare."
           fi
