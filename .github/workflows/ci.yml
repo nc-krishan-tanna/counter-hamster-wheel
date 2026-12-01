@@ -21,6 +21,7 @@ env:
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +60,7 @@ jobs:
   # 3. Rust jobs, only once a crate exists (tech-stack decision Q5).
   rust:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - id: crate
@@ -104,6 +106,7 @@ jobs:
 
   end-to-end:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: checks
     steps:
       - uses: actions/checkout@v4
@@ -164,8 +167,11 @@ jobs:
           docker network create ce-hosted
           docker run -d --name supabase-standin --network ce-hosted -e POSTGRES_DB=ce -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
             -e CE_MIGRATE_PASSWORD -e CE_API_PASSWORD -e CE_WORKER_PASSWORD -e CE_SYSTEM_PASSWORD \
-            -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" postgres:16-bookworm
-          until docker exec supabase-standin pg_isready -U postgres -d ce; do sleep 1; done
+            -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" -v "$PWD/deploy/upgrade-u2.sql:/deploy/upgrade-u2.sql:ro" \
+            postgres:16-bookworm
+          # Bounded wait: a stand-in whose init script fails exits, and pg_isready would never succeed.
+          timeout 90 bash -c 'until docker exec supabase-standin pg_isready -U postgres -d ce; do sleep 1; done' \
+            || { docker logs supabase-standin; exit 1; }
           sleep 2
           docker exec supabase-standin psql -U postgres -d ce -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
           for v in MIGRATE API WORKER SYSTEM; do
