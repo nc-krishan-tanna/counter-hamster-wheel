@@ -3,6 +3,7 @@
  * unique per (organisation, proposer); the same key with the same request hash returns the first
  * proposal, a different hash is a key conflict.
  */
+import { sql } from 'kysely';
 import type { ProposalChanges, ProposalStatus } from '@ce/db/schema';
 import type { OrgTransaction } from '../db/with-organisation.ts';
 import { currentOrganisation } from './current-organisation.ts';
@@ -217,13 +218,52 @@ export async function listProposalsForItem(trx: OrgTransaction, itemId: string) 
   return rows.map(toProposalWithDecision);
 }
 
+/** Who is reading: a user or a service account id. */
+export interface Viewer {
+  kind: string;
+  id: string;
+}
+
+/**
+ * W5 step 5 in SQL: an open or rejected create proposal (no item yet) is visible only to its
+ * proposer and the human owners it names, directly or through a group they belong to. Filtering in
+ * the query keeps pages full (review R-06).
+ */
+const visibleTo = (viewer: Viewer) => sql<boolean>`(
+  p.kind <> 'create' OR p.status = 'approved' OR p.proposer_id = ${viewer.id}
+  OR (${viewer.kind === 'user'}::boolean AND (
+    p.changes->'owners' @> jsonb_build_array(jsonb_build_object('kind', 'user', 'ref_id', ${viewer.id}::text))
+    OR EXISTS (
+      SELECT 1 FROM group_members gm
+       WHERE gm.user_id = ${viewer.id}
+         AND p.changes->'owners' @> jsonb_build_array(
+           jsonb_build_object('kind', 'group', 'ref_id', gm.group_id::text))
+    )
+  ))
+)`;
+
 export async function listProposals(
   trx: OrgTransaction,
-  options: { status?: ProposalStatus; limit: number },
+  options: { status?: ProposalStatus; limit: number; visibleTo: Viewer },
 ) {
-  let query = withDecisionQuery(trx).orderBy('p.created_at', 'desc').limit(options.limit);
+  let query = withDecisionQuery(trx)
+    .where(visibleTo(options.visibleTo))
+    .orderBy('p.created_at', 'desc')
+    .limit(options.limit);
   if (options.status) query = query.where('p.status', '=', options.status);
   return (await query.execute()).map(toProposalWithDecision);
+}
+
+export async function getVisibleProposalRow(
+  trx: OrgTransaction,
+  proposalId: string,
+  viewer: Viewer,
+) {
+  const row = await withDecisionQuery(trx)
+    .where('p.proposal_id', '=', proposalId)
+    .where(visibleTo(viewer))
+    .executeTakeFirst();
+  return row && toProposalWithDecision(row);
 }
 
 export async function setProposalStatus(

@@ -1,0 +1,9 @@
+api/src/knowledge-graph/**
+api/src/db/**
+db/src/migrations/**
+api/src/routes/v1.ts
+api/src/access/**
+compose.yaml
+package-lock.json
+test/load/**
+.github/workflows/ci.yml

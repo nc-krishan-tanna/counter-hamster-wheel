@@ -58,7 +58,8 @@ describe('MCP server', () => {
         .json()
         .result.tools.map((t: { name: string }) => t.name)
         .sort(),
-    ).toEqual(['get_item', 'propose_change', 'search_knowledge']);
+      // U3 adds get_item_links (C2, additive).
+    ).toEqual(['get_item', 'get_item_links', 'propose_change', 'search_knowledge']);
   });
 
   it('search_knowledge returns approved items with type, owners, sources and last reviewed date', async () => {

@@ -15,7 +15,7 @@ import { inject } from 'vitest';
 import type { TestProject } from 'vitest/node';
 import type { Database } from '../db/src/schema.ts';
 
-export type Role = 'ce_migrate' | 'ce_api' | 'ce_worker' | 'superuser';
+export type Role = 'ce_migrate' | 'ce_api' | 'ce_worker' | 'ce_system' | 'superuser';
 
 export interface PgInfo {
   host: string;
@@ -30,6 +30,9 @@ declare module 'vitest' {
 }
 
 const ROLES_SQL = fileURLToPath(new URL('../db/init/01-roles.sql', import.meta.url));
+// U2: the ce_system role, created by the same init include and upgrade script as production.
+const SYSTEM_INIT_SQL = fileURLToPath(new URL('../db/init/02-ce-system.sql', import.meta.url));
+export const UPGRADE_U2_SQL = fileURLToPath(new URL('../deploy/upgrade-u2.sql', import.meta.url));
 const SUPERUSER = 'postgres';
 
 // One container per Vitest run, shared by every project that lists this global setup.
@@ -47,6 +50,7 @@ async function startContainer() {
     ce_migrate: secret(),
     ce_api: secret(),
     ce_worker: secret(),
+    ce_system: secret(),
   };
   const container = await new PostgreSqlContainer('postgres:16')
     .withDatabase('ce')
@@ -56,9 +60,12 @@ async function startContainer() {
       CE_MIGRATE_PASSWORD: passwords.ce_migrate,
       CE_API_PASSWORD: passwords.ce_api,
       CE_WORKER_PASSWORD: passwords.ce_worker,
+      CE_SYSTEM_PASSWORD: passwords.ce_system,
     })
     .withCopyFilesToContainer([
       { source: ROLES_SQL, target: '/docker-entrypoint-initdb.d/01-roles.sql' },
+      { source: SYSTEM_INIT_SQL, target: '/docker-entrypoint-initdb.d/02-ce-system.sql' },
+      { source: UPGRADE_U2_SQL, target: '/deploy/upgrade-u2.sql' },
     ])
     .start();
   const info = { host: container.getHost(), port: container.getPort(), passwords };

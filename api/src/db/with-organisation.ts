@@ -15,8 +15,11 @@ export function withOrganisation<T>(
   db: Db,
   organisationId: string,
   fn: (trx: OrgTransaction) => Promise<T>,
+  options: { readOnly?: boolean } = {},
 ): Promise<T> {
   return db.transaction().execute(async (trx) => {
+    // U2 support reads: must come before any other statement of the transaction.
+    if (options.readOnly) await sql`SET TRANSACTION READ ONLY`.execute(trx);
     await sql`SELECT set_config('app.organisation_id', ${organisationId}::uuid::text, true)`.execute(
       trx,
     );

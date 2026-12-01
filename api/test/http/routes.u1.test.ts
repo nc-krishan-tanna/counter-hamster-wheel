@@ -202,10 +202,14 @@ describe('/v1 routes', () => {
     const documented = Object.entries(doc.paths)
       .flatMap(([path, ops]) => Object.keys(ops).map((m) => `${m.toUpperCase()} /v1${path}`))
       .sort();
+    // U2 adds PUT, PATCH and DELETE routes for people, groups and settings (C1); history (items,
+    // proposals, decisions) still has none.
     const served = f.app.registeredRoutes
-      .filter((r) => r.startsWith('GET /v1') || r.startsWith('POST /v1'))
+      .filter((r) => /^(GET|POST|PUT|PATCH|DELETE) \/v1/.test(r))
       .sort();
     expect(served).toEqual(documented);
-    expect(f.app.registeredRoutes.filter((r) => /^(PUT|PATCH|DELETE) \/v1/.test(r))).toEqual([]);
+    expect(
+      f.app.registeredRoutes.filter((r) => /^(PUT|PATCH|DELETE) \/v1\/(items|proposals)/.test(r)),
+    ).toEqual([]);
   });
 });

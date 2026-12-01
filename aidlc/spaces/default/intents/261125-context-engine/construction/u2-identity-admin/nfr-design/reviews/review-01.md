@@ -1,0 +1,30 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-11-30T11:21:58Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/security-design.md > Accountability and isolation > Support reads (NFR14.4) | The design opens the support read as a read-only transaction and also says the support access entry is written "there before returning data". An INSERT cannot run in a read-only transaction, so as written either the read-only guarantee (NFR14.4) or the record-before-data guarantee (NFR9.2) fails. A developer must guess which one gives way. | Specify two steps: first, in a normal transaction, insert the support access entry and commit it. Second, open the read-only transaction for the data and return it only after the first commit. Also state what happens if the second step fails after the entry was written (an entry with no data returned is acceptable and should be said). | New |
+| R-02 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/security-design.md > Sign-in > Lockout and limits (and Refusal timing) | The lockout is keyed on the account and answers `429` with `Retry-After`, while an unknown or uninvited email has no account to count against and answers with the ordinary refusal. After 5 wrong attempts a known email therefore returns a different body than an unknown one, which lets anyone test whether an email has an account anywhere on the service. This breaks NFR5.2 (same message and timing whether or not the email exists) and undoes the 300 ms padding. The design does not say what key the counter uses for emails with no account. | Count attempts against the normalised email string whether or not an account exists, so unknown emails also reach `429` after 5 attempts, with an identical body and `Retry-After`. Add the test "sixth attempt on a known and on an unknown email give the same body". | New |
+| R-03 | Major | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/security-design.md > Request pipeline (every request, W3), Operators, First run | The pipeline requires a credential at step 3 and a same-organisation match at step 4 for every request. Several U2 routes have no credential by nature: sign-in, sign-up, password reset, invitation acceptance, the first-run claim, and the Better Auth endpoints. Operator requests at the operator address have no organisation (step 2) and no step that checks the operator session or authorises operator actions (suspend, reactivate, open a support session). The design never says which routes skip which steps or how operator routes are guarded, so a developer cannot build the hook chain without guessing, and a wrong guess either blocks sign-in or leaves routes open. | Add a table of route classes (public pre-auth, authenticated organisation, system/internal, operator) with the pipeline steps each runs and the check that replaces the rest. For operators, name the session check and the rule that only operator sessions may call the suspension and support-session routes. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/security-design.md > Sign-in > Lockout and limits | The table attributes every limit to "Better Auth's rate limiter with database storage". Better Auth's built-in limiter keys on address and path; per-account lockout, per-organisation invitation caps and per-account reset limits are custom keys. The design does not say whether they use a plugin hook or our own counter table. | State how each custom key is implemented (library setting, hook, or own counter table) and confirm the database storage supports it. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/reliability-design.md > NFR10.1 | "Where the library allows" and "retried on the next sign-in" leave open what a Better Auth user row looks like between account creation and the follow-up write (organisation, role, status). A step 5 principal query on such a row has no defined result. | Define the state of an account created but not yet completed, and that step 5 refuses it, so it can never hold a role by default. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/security-design.md > Sign-in (Refusal timing) | The confirmed summary says every sign-in and invitation refusal is padded to 300 ms. The design pads only sign-in refusals; the invitation clash (Q1 answer B) is not covered. | Either extend the padding to invitation refusals or record that the Q1 answer B makes it unnecessary. | New |
+| R-07 | Minor | aidlc/spaces/default/intents/261125-context-engine/construction/u2-identity-admin/nfr-design/traceability.json > upstream_ids | NFR13.1 to NFR13.5 (observability) are designed in observability-design.md but are absent from `upstream_ids` and `coverage`, so the traceability check passes without covering them. | Add NFR13.1 to NFR13.5 with targets in observability-design.md. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| traceability (`aidlc engine sensor-traceability`) | pass: true, 0 gaps, 0 orphans, 0 invalid entries | Passes, but its upstream list omits NFR13.x (see Minor finding). |
+| required-sections, upstream-coverage, linter, type-check | Not run separately; no separate commands were named in the brief | Not grounds for NOT-READY on their own. |
+
+### Summary
+
+The design is thorough and the traceability check passes, but three design gaps would force a developer to guess: the support read contradicts itself, the lockout creates an account-existence oracle, and the request pipeline does not cover pre-auth and operator routes. Fix those and the stage should be ready.

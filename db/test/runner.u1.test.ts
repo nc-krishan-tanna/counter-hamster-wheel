@@ -22,6 +22,8 @@ describe('test runner', () => {
     expect(rows).toEqual([
       { rolname: 'ce_api', rolbypassrls: false },
       { rolname: 'ce_migrate', rolbypassrls: false },
+      // U2 adds ce_system (deploy/upgrade-u2.sql), also without BYPASSRLS.
+      { rolname: 'ce_system', rolbypassrls: false },
       { rolname: 'ce_worker', rolbypassrls: false },
     ]);
   });

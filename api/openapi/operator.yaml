@@ -1,0 +1,62 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Operator API",
+    "version": "1.0.0",
+    "description": "Contract C9 (owner U2). Internal; served only at the operator console's own address on the hosted service, under /operator; 404 on a self-hosted install. Written in JSON form (valid YAML 1.2). Errors are C1 problem details. Every route but sign-in needs an operator session (cookie operator_session, 8 hours, password plus authenticator-app code); support routes also need an open support session of that operator, and each support read writes its support log entry before anything is returned."
+  },
+  "servers": [{ "url": "https://operator.{service}/operator", "variables": { "service": { "default": "localhost" } } }],
+  "security": [{ "operatorSession": [] }],
+  "paths": {
+    "/sign-in": {
+      "post": {
+        "operationId": "operatorSignIn",
+        "summary": "Password and authenticator-app code in one step; 5 wrong codes or passwords lock sign-in for 15 minutes (BR7.8).",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["email", "password", "code"], "properties": { "email": { "type": "string", "minLength": 3, "maxLength": 320 }, "password": { "type": "string", "minLength": 1, "maxLength": 200 }, "code": { "type": "string", "pattern": "^[0-9]{6}$" } } } } } },
+        "responses": { "200": { "description": "Signed in; sets the operator session cookie." }, "default": { "description": "Problem details." } }
+      }
+    },
+    "/organisations": {
+      "get": {
+        "operationId": "listOrganisations",
+        "summary": "Organisations with people and item counts and status; nothing of their knowledge (BR7.3). Cursor-paged.",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } }
+        ],
+        "responses": { "200": { "description": "{ organisations, nextCursor }." }, "default": { "description": "Problem details." } }
+      }
+    },
+    "/organisations/{organisationId}/suspension": {
+      "put": { "operationId": "suspendOrganisation", "summary": "Suspend with a reason; idempotent; recorded (BR7.2).", "parameters": [{ "$ref": "#/components/parameters/organisationId" }], "requestBody": { "$ref": "#/components/requestBodies/Reason" }, "responses": { "200": { "description": "{ status, changed }." }, "default": { "description": "Problem details." } } },
+      "delete": { "operationId": "reactivateOrganisation", "summary": "Reactivate with a reason; idempotent; recorded (BR7.2).", "parameters": [{ "$ref": "#/components/parameters/organisationId" }], "requestBody": { "$ref": "#/components/requestBodies/Reason" }, "responses": { "200": { "description": "{ status, changed }." }, "default": { "description": "Problem details." } } }
+    },
+    "/organisations/{organisationId}/support-sessions": {
+      "post": { "operationId": "openSupportSession", "summary": "Open a 1-hour read-only support session with a reason; the organisation's Admins are notified (BR7.4, BR7.7).", "parameters": [{ "$ref": "#/components/parameters/organisationId" }], "requestBody": { "$ref": "#/components/requestBodies/Reason" }, "responses": { "201": { "description": "{ supportSessionId, openedAt, expiresAt }." }, "default": { "description": "Problem details." } } }
+    },
+    "/support-sessions/{supportSessionId}/items": {
+      "get": { "operationId": "supportSearchItems", "summary": "Read-only search of approved items; logs one entry.", "parameters": [{ "$ref": "#/components/parameters/supportSessionId" }, { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 200 } }], "responses": { "200": { "description": "{ results }." }, "default": { "description": "Problem details." } } }
+    },
+    "/support-sessions/{supportSessionId}/items/{itemId}": {
+      "get": { "operationId": "supportGetItem", "summary": "Read-only item; logs one entry naming the item before returning it.", "parameters": [{ "$ref": "#/components/parameters/supportSessionId" }, { "$ref": "#/components/parameters/itemId" }], "responses": { "200": { "description": "The item." }, "default": { "description": "Problem details." } } }
+    },
+    "/support-sessions/{supportSessionId}/items/{itemId}/versions": {
+      "get": { "operationId": "supportGetItemVersions", "summary": "Read-only history; logs one entry naming the item's history before returning it.", "parameters": [{ "$ref": "#/components/parameters/supportSessionId" }, { "$ref": "#/components/parameters/itemId" }], "responses": { "200": { "description": "{ versions }." }, "default": { "description": "Problem details." } } }
+    }
+  },
+  "components": {
+    "parameters": {
+      "organisationId": { "name": "organisationId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "supportSessionId": { "name": "supportSessionId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "itemId": { "name": "itemId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+    },
+    "requestBodies": {
+      "Reason": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "reason": { "type": "string", "maxLength": 500 } } } } } }
+    },
+    "securitySchemes": {
+      "operatorSession": { "type": "apiKey", "in": "cookie", "name": "operator_session", "description": "Operator Better Auth instance; separate from every organisation's sessions." }
+    }
+  }
+}

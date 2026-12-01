@@ -46,6 +46,27 @@ export const PROBLEMS = {
     title: 'Precondition failed',
     detail: 'The proposal changed since you loaded it; reload and try again.',
   },
+  // U2 (functional spec, Errors).
+  'rate-limited': {
+    status: 429,
+    title: 'Rate limited',
+    detail: 'Too many attempts; try again later.',
+  },
+  'organisation-suspended': {
+    status: 403,
+    title: 'Organisation suspended',
+    detail: 'This organisation is suspended. Contact the service operator.',
+  },
+  'address-taken': {
+    status: 409,
+    title: 'Address taken',
+    detail: 'This address is taken; choose another.',
+  },
+  'address-reserved': {
+    status: 422,
+    title: 'Address reserved',
+    detail: 'This address is reserved; choose another.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',
@@ -65,15 +86,37 @@ export interface FieldError {
   message: string;
 }
 
+/** Fixed `detail` texts that replace a code's default for one situation (never request content). */
+export const DETAILS = {
+  emailCantBeInvited: "This email can't be invited; ask the person for another address.",
+  alreadyAMember: 'This email already has an account in this organisation.',
+  lastAdmin: 'The organisation needs at least one active person whose own role is Admin.',
+  groupNotEmpty: 'A group always has at least one member; delete the group instead.',
+  groupOwnsItems: 'This group owns current items; give them other owners first.',
+  workspaceLinked: 'This workspace is already linked to another organisation.',
+  stillActive: 'Deactivate the person before erasing their personal data.',
+  reasonNeeded: 'A reason is required.',
+  signInRefused:
+    'Sign-in failed. Check your email and password, or ask an Admin for an invitation.',
+} as const;
+
 export class ProblemError extends Error {
   readonly code: ProblemCode;
   readonly status: number;
   readonly errors: FieldError[];
-  constructor(code: ProblemCode, errors: FieldError[] = []) {
+  readonly detail: string;
+  /** Seconds, for a `rate-limited` answer's Retry-After header. */
+  retryAfter?: number;
+  constructor(
+    code: ProblemCode,
+    errors: FieldError[] = [],
+    detail?: (typeof DETAILS)[keyof typeof DETAILS],
+  ) {
     super(PROBLEMS[code].title);
     this.code = code;
     this.status = PROBLEMS[code].status;
     this.errors = errors;
+    this.detail = detail ?? PROBLEMS[code].detail;
   }
 }
 
@@ -86,7 +129,7 @@ export function problemBody(error: ProblemError, instance?: string) {
     type: `about:blank#${error.code}`,
     title: p.title,
     status: p.status,
-    detail: p.detail,
+    detail: error.detail,
     code: error.code,
     ...(instance ? { instance } : {}),
     ...(error.errors.length > 0 ? { errors: error.errors } : {}),

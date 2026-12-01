@@ -27,3 +27,23 @@ jobs:
             -d "$body" "https://e2e-a.${{ vars.SERVICE_ADDRESS }}/mcp")
           echo "$response" | grep -q '"result"'
           ! echo "$response" | grep -q '"isError":true'
+      # U2 SLI: password sign-in as test organisation A's owner (monitoring design, SLIs).
+      - name: Password sign-in on the test organisation
+        env:
+          PASSWORD: ${{ secrets.SEED_E2E_A_OWNER_PASSWORD }}
+        run: |
+          ORG="https://e2e-a.${{ vars.SERVICE_ADDRESS }}"
+          jq -n --arg p "$PASSWORD" '{email: "owner@e2e-a.example", password: $p}' \
+            | curl --fail --silent --show-error --max-time 10 -o /dev/null -H 'content-type: application/json' \
+                -H "origin: $ORG" --data @- "$ORG/api/auth/sign-in/email"
+      # U2 alerts (monitoring design): read /alerts on the private network over SSH; any P1 or P2
+      # alert firing fails this job, which notifies the tech leads. P3 lines are printed only.
+      - name: Alerts
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          report=$(ssh "deploy@${{ vars.SERVICE_ADDRESS }}" \
+            "cd /opt/context-engine && docker compose exec -T api wget -qO- http://localhost:3000/alerts")
+          echo "$report"
+          ! echo "$report" | grep -E '^[a-z_]+ P[12] firing'

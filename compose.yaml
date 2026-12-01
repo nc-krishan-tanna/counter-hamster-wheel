@@ -20,9 +20,12 @@ services:
       CE_MIGRATE_PASSWORD: ${CE_MIGRATE_PASSWORD:?}
       CE_API_PASSWORD: ${CE_API_PASSWORD:?}
       CE_WORKER_PASSWORD: ${CE_WORKER_PASSWORD:?}
+      # U2: read once by db/init/02-ce-system.sql, which runs deploy/upgrade-u2.sql.
+      CE_SYSTEM_PASSWORD: ${CE_SYSTEM_PASSWORD:?}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./deploy/upgrade-u2.sql:/deploy/upgrade-u2.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d ce']
       interval: 5s
@@ -47,6 +50,22 @@ services:
       SEED_E2E_A_AGENT_TOKEN: ${SEED_E2E_A_AGENT_TOKEN:-}
       SEED_E2E_B_OWNER_PASSWORD: ${SEED_E2E_B_OWNER_PASSWORD:-}
       SEED_E2E_B_AGENT_TOKEN: ${SEED_E2E_B_AGENT_TOKEN:-}
+      # U2: `migrate --check` verifies these by name before a deploy changes anything.
+      INSTALL_MODE: ${INSTALL_MODE:-hosted}
+      DATABASE_URL_API: ${DATABASE_URL_API:-}
+      DATABASE_URL_WORKER: ${DATABASE_URL_WORKER:-}
+      DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:-}
+      PUBLIC_BASE_DOMAIN: ${PUBLIC_BASE_DOMAIN:-}
+      SYSTEM_TOKEN_WORKER: ${SYSTEM_TOKEN_WORKER:-}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+      MAIL_PROVIDER_API_KEY: ${MAIL_PROVIDER_API_KEY:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAILPIT_URL: ${MAILPIT_URL:-}
+      HOSTING_REGION: ${HOSTING_REGION:-}
+      OPERATOR_BASE_ADDRESS: ${OPERATOR_BASE_ADDRESS:-}
+      BETTER_AUTH_OPERATOR_SECRET: ${BETTER_AUTH_OPERATOR_SECRET:-}
+      ORGANISATION_ADDRESS: ${ORGANISATION_ADDRESS:-}
+      ORGANISATION_NAME: ${ORGANISATION_NAME:-}
     depends_on:
       postgres: { condition: service_healthy }
     restart: 'no'
@@ -61,6 +80,19 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
       PUBLIC_BASE_DOMAIN: ${PUBLIC_BASE_DOMAIN:?}
       PUBLIC_PORT: ${PUBLIC_PORT:-443}
+      # U2. Local development runs hosted (it serves the two seeded organisations); a
+      # self-hosted install sets INSTALL_MODE=self-hosted in .env.
+      INSTALL_MODE: ${INSTALL_MODE:-hosted}
+      HOSTING_REGION: ${HOSTING_REGION:-local}
+      OPERATOR_BASE_ADDRESS: ${OPERATOR_BASE_ADDRESS:-operator.localhost}
+      BETTER_AUTH_OPERATOR_SECRET: ${BETTER_AUTH_OPERATOR_SECRET:-}
+      DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:?}
+      SYSTEM_TOKEN_WORKER: ${SYSTEM_TOKEN_WORKER:?}
+      SYSTEM_TOKEN_CHATBOT: ${SYSTEM_TOKEN_CHATBOT:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -85,6 +117,13 @@ services:
     build: { context: ., dockerfile: worker/Dockerfile }
     environment:
       DATABASE_URL_WORKER: ${DATABASE_URL_WORKER:?}
+      # U2 email.send: reads each address from the api's internal address at send time.
+      API_INTERNAL_URL: http://api:3000
+      SYSTEM_TOKEN_WORKER: ${SYSTEM_TOKEN_WORKER:?}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-resend}
+      MAIL_PROVIDER_API_KEY: ${MAIL_PROVIDER_API_KEY:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?}
+      MAILPIT_URL: ${MAILPIT_URL:-}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -122,6 +161,17 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+
+  # U2: a mail catcher for local development and CI only (`--profile dev`, with
+  # MAIL_PROVIDER=mailpit and MAILPIT_URL=http://mailpit:8025). Never on the hosted copy.
+  mailpit:
+    image: axllent/mailpit:v1.27.11
+    profiles: [dev]
+    ports:
+      - '127.0.0.1:8025:8025'
     restart: unless-stopped
     mem_limit: 128m
     logging: *logging

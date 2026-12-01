@@ -1,0 +1,29 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-knowledge-graph",
+  "upstream_ids": ["NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR3.1", "NFR5.1", "NFR5.2", "NFR5.3", "NFR6.1", "NFR9.1", "NFR9.2", "NFR14.1", "NFR14.2", "NFR14.3", "NFR4.1", "NFR4.2", "NFR4.3", "NFR10.1", "NFR10.2", "NFR10.3", "NFR10.4", "NFR10.5"],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "cicd-pipeline.md load-u3 job; monitoring-design.md search alert" },
+    { "id": "NFR2.2", "status": "OK", "target": "cicd-pipeline.md load-u3 job" },
+    { "id": "NFR2.3", "status": "OK", "target": "cicd-pipeline.md load-u3 job" },
+    { "id": "NFR2.4", "status": "OK", "target": "cicd-pipeline.md load-u3 job; monitoring-design.md apply alert" },
+    { "id": "NFR3.1", "status": "OK", "target": "cicd-pipeline.md load-u3 job; monitoring-design.md map alert" },
+    { "id": "NFR5.1", "status": "N/A", "target": "application role checks through U2's pipeline; no infrastructure" },
+    { "id": "NFR5.2", "status": "OK", "target": "cicd-pipeline.md lint boundary rule" },
+    { "id": "NFR5.3", "status": "N/A", "target": "application validation; no infrastructure" },
+    { "id": "NFR6.1", "status": "OK", "target": "monitoring-design.md Logs & Tracing" },
+    { "id": "NFR9.1", "status": "OK", "target": "infrastructure-specification.md PostgreSQL insert-only grants and triggers" },
+    { "id": "NFR9.2", "status": "N/A", "target": "no delete route; application design" },
+    { "id": "NFR14.1", "status": "OK", "target": "infrastructure-specification.md PostgreSQL row-level security" },
+    { "id": "NFR14.2", "status": "OK", "target": "cicd-pipeline.md isolation harness" },
+    { "id": "NFR14.3", "status": "N/A", "target": "composite keys; application and schema design" },
+    { "id": "NFR4.1", "status": "OK", "target": "infrastructure-specification.md Storage; cicd-pipeline.md seeded load test" },
+    { "id": "NFR4.2", "status": "N/A", "target": "stateless design; no infrastructure change" },
+    { "id": "NFR4.3", "status": "N/A", "target": "schema design; no infrastructure change" },
+    { "id": "NFR10.1", "status": "N/A", "target": "transaction design; no infrastructure change" },
+    { "id": "NFR10.2", "status": "N/A", "target": "locking design; no infrastructure change" },
+    { "id": "NFR10.3", "status": "N/A", "target": "job handler design; runs on U1's job queue" },
+    { "id": "NFR10.4", "status": "N/A", "target": "advisory lock design; no infrastructure change" },
+    { "id": "NFR10.5", "status": "OK", "target": "infrastructure-specification.md Networking: no outbound calls" }
+  ]
+}

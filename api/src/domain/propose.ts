@@ -7,8 +7,7 @@ import type { ProposalChanges } from '@ce/db/schema';
 import { canPropose, type Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
-import { existingItemIds, findLiveLink, getVersion } from '../repo/items.ts';
-import { activeServiceAccounts, activeUsers, groupsWithMemberCounts } from '../repo/principals.ts';
+import { checkProposalChange, KnowledgeGraphReader } from '../knowledge-graph/index.ts';
 import {
   findProposalByKey,
   IdempotencyKeyConflict,
@@ -96,7 +95,10 @@ export async function propose(
   }
 }
 
-/** Checks that need the organisation's data: the item, owners (BR1.4, BR6.3) and links (BR1.5). */
+/**
+ * Checks that need the organisation's data: the item and base version (U1), then U3's checks of
+ * type fields, owners, applies-to, links and context fields (NFR5.3).
+ */
 async function validateAgainstData(
   trx: OrgTransaction,
   input: ProposalInput,
@@ -106,75 +108,22 @@ async function validateAgainstData(
   const isCreate = input.kind === 'create';
   // Shape validation guarantees both for every kind but create.
   const itemId = input.itemId ?? '';
-
-  if (!isCreate) {
-    if (!isUuid(itemId) || !(await existingItemIds(trx, [itemId])).has(itemId)) throw notFound();
-    const base = await getVersion(trx, input.baseVersionId ?? '');
-    if (!base || base.itemId !== itemId) {
-      errors.push({ field: 'baseVersionId', message: 'Must be a version of this item.' });
-    }
+  const [item] = isCreate || !isUuid(itemId) ? [] : await KnowledgeGraphReader.items(trx, [itemId]);
+  if (!isCreate && !item) throw notFound();
+  const base = isCreate
+    ? undefined
+    : await KnowledgeGraphReader.version(trx, input.baseVersionId ?? '');
+  if (!isCreate && (!base || base.itemId !== itemId)) {
+    errors.push({ field: 'baseVersionId', message: 'Must be a version of this item.' });
   }
-
-  if (changes.owners) errors.push(...(await validateOwners(trx, changes.owners)));
-
-  const targets = [...(changes.addLinks ?? []), ...(changes.removeLinks ?? [])].map(
-    (l) => l.toItemId,
+  errors.push(
+    ...(await checkProposalChange(trx, {
+      kind: input.kind,
+      itemId,
+      changes,
+      item,
+      base: base && base.itemId === itemId ? base : undefined,
+    })),
   );
-  const approved = await existingItemIds(trx, targets);
-  const seen = new Set<string>();
-  for (const [i, link] of (changes.addLinks ?? []).entries()) {
-    const field = `addLinks[${i}]`;
-    const key = `${link.toItemId}|${link.linkType}`;
-    if (!approved.has(link.toItemId) || link.toItemId === itemId) {
-      errors.push({ field: `${field}.toItemId`, message: 'Must be another approved item.' });
-    } else if (
-      seen.has(key) ||
-      (!isCreate && (await findLiveLink(trx, itemId, link.toItemId, link.linkType)))
-    ) {
-      errors.push({ field, message: 'This link already exists.' });
-    }
-    seen.add(key);
-  }
-  for (const [i, link] of (changes.removeLinks ?? []).entries()) {
-    const live =
-      approved.has(link.toItemId) &&
-      (await findLiveLink(trx, itemId, link.toItemId, link.linkType));
-    if (!live)
-      errors.push({ field: `removeLinks[${i}]`, message: 'There is no such live link to remove.' });
-  }
-  return errors;
-}
-
-/** BR1.4: known, active entries of this organisation; at least one person or group with members. */
-async function validateOwners(trx: OrgTransaction, owners: NonNullable<ProposalChanges['owners']>) {
-  const errors: FieldError[] = [];
-  const idsOf = (kind: string) => owners.filter((o) => o.kind === kind).map((o) => o.ref_id);
-  const users = new Set((await activeUsers(trx, idsOf('user'))).map((u) => u.id));
-  const groups = new Map(
-    (await groupsWithMemberCounts(trx, idsOf('group').filter(isUuid))).map((g) => [
-      g.groupId,
-      Number(g.members),
-    ]),
-  );
-  const agents = new Set(
-    (await activeServiceAccounts(trx, idsOf('agent').filter(isUuid))).map((a) => a.id),
-  );
-  let humanOwner = false;
-  for (const [i, owner] of owners.entries()) {
-    const known =
-      (owner.kind === 'user' && users.has(owner.ref_id)) ||
-      (owner.kind === 'group' && groups.has(owner.ref_id)) ||
-      (owner.kind === 'agent' && agents.has(owner.ref_id));
-    if (!known)
-      errors.push({ field: `owners[${i}]`, message: `Unknown or deactivated ${owner.kind}.` });
-    if (owner.kind === 'user' && known) humanOwner = true;
-    if (owner.kind === 'group' && (groups.get(owner.ref_id) ?? 0) > 0) humanOwner = true;
-  }
-  if (errors.length === 0 && !humanOwner) {
-    errors.push({
-      field: 'owners',
-      message: 'At least one owner must be a person or a group with members.',
-    });
-  }
   return errors;
 }

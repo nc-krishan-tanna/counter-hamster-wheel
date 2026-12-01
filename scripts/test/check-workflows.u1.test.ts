@@ -29,8 +29,11 @@ describe('workflow gates', () => {
     expect(findWorkflowProblems({ deploy: GATED_DEPLOY, release: GATED_RELEASE })).toEqual([]);
   });
 
-  it("names the missing gate when the deploy job no longer checks the triggering event", () => {
-    const deploy = GATED_DEPLOY.replace(" &&\n       github.event.workflow_run.event == 'push'", '');
+  it('names the missing gate when the deploy job no longer checks the triggering event', () => {
+    const deploy = GATED_DEPLOY.replace(
+      " &&\n       github.event.workflow_run.event == 'push'",
+      '',
+    );
     expect(findWorkflowProblems({ deploy, release: GATED_RELEASE })).toEqual([
       "deploy.yml: the deploy job's if must require github.event.workflow_run.event == 'push'",
     ]);
@@ -42,7 +45,7 @@ describe('workflow gates', () => {
       ')',
     ).replace(
       'runs-on: ubuntu-24.04',
-      "runs-on: ubuntu-24.04\n    # github.event.workflow_run.head_repository.full_name == github.repository",
+      'runs-on: ubuntu-24.04\n    # github.event.workflow_run.head_repository.full_name == github.repository',
     );
     expect(findWorkflowProblems({ deploy, release: GATED_RELEASE })).toEqual([
       "deploy.yml: the deploy job's if must require github.event.workflow_run.head_repository.full_name == github.repository",

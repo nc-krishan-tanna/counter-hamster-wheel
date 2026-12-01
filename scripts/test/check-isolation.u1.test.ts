@@ -25,7 +25,13 @@ describe('isolation check', () => {
   it('finds every route of api/openapi/v1.yaml, every MCP tool, and passes on this repository', async () => {
     const found = await collectFromRepo();
     expect(found.routes).toContain('POST /v1/proposals/{proposalId}/decisions');
-    expect(found.tools.sort()).toEqual(['get_item', 'propose_change', 'search_knowledge']);
+    // U3 adds get_item_links (C2, additive).
+    expect(found.tools.sort()).toEqual([
+      'get_item',
+      'get_item_links',
+      'propose_change',
+      'search_knowledge',
+    ]);
     expect(findMissing(found)).toEqual([]);
   });
 });

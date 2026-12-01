@@ -2,8 +2,17 @@
  * Shape checks for a proposal, before any data is read (BR1.2, BR1.3, BR1.5 types, BR1.6).
  * Every problem is named by field, so the person can fix all of them at once.
  */
-import { ITEM_TYPES, LINK_TYPES, type OwnerRef, type ProposalChanges } from '@ce/db/schema';
+import { APPROVAL_RULES, LINK_TYPES, type OwnerRef, type ProposalChanges } from '@ce/db/schema';
 import type { FieldError } from './errors.ts';
+
+const TYPE_KEY = /^[a-z][a-z0-9-]{1,39}$/;
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isDate = (v: unknown) =>
+  typeof v === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) &&
+  new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string =>
@@ -14,13 +23,34 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 type Field = keyof ProposalChanges;
 
 /** One schema per proposal kind: which changes it may carry and which it must. */
+/** U3: type fields, applies-to, review period and a context's fields (BR1.2, BR8.5, BR7.1, BR6.2, BR6.6). */
+const U3_FIELDS: Field[] = [
+  'typeFields',
+  'appliesTo',
+  'reviewPeriodDays',
+  'approvalRule',
+  'validUntil',
+  'stillRelevantWhile',
+];
+
 const KIND_SCHEMAS: Record<string, { allowed: Field[]; required: Field[] }> = {
   create: {
-    allowed: ['title', 'type', 'content', 'why', 'owners', 'sources', 'addLinks'],
+    allowed: ['title', 'type', 'content', 'why', 'owners', 'sources', 'addLinks', ...U3_FIELDS],
     required: ['title', 'type', 'content', 'owners'],
   },
   change: {
-    allowed: ['title', 'content', 'why', 'owners', 'sources', 'addLinks', 'removeLinks'],
+    // `status: 'archived'` archives the item (U3 BR4.1).
+    allowed: [
+      'title',
+      'content',
+      'why',
+      'owners',
+      'sources',
+      'addLinks',
+      'removeLinks',
+      'status',
+      ...U3_FIELDS,
+    ],
     required: [],
   },
   'add-link': { allowed: ['addLinks'], required: ['addLinks'] },
@@ -74,10 +104,41 @@ export function validateShape(input: ShapeInput): {
   }
 
   if (text(c.title).length > 200) add('title', 'At most 200 characters.');
+  // U3: organisation types are checked against the organisation's data (BR1.1, BR3.1).
   const type = text(c.type);
-  if (type && !(ITEM_TYPES as readonly string[]).includes(type)) {
-    add('type', `Must be one of: ${ITEM_TYPES.join(', ')}.`);
+  if (type && !TYPE_KEY.test(type)) add('type', 'Not a type key.');
+  if (c.typeFields !== undefined && !isPlainObject(c.typeFields))
+    add('typeFields', 'Must be an object of field values.');
+  if (c.appliesTo !== undefined && c.appliesTo !== null) {
+    if (!isPlainObject(c.appliesTo) || !Array.isArray(c.appliesTo.include))
+      add('appliesTo', 'Must list who it covers in include.');
+    else if (c.appliesTo.except !== undefined && !Array.isArray(c.appliesTo.except))
+      add('appliesTo.except', 'Must be a list.');
   }
+  if (
+    c.reviewPeriodDays !== undefined &&
+    !(Number.isInteger(c.reviewPeriodDays) && c.reviewPeriodDays >= 1 && c.reviewPeriodDays <= 3650)
+  )
+    add('reviewPeriodDays', 'Between 1 and 3650 days.');
+  if (c.status !== undefined && c.status !== 'archived') add('status', 'Only archived.');
+  if (
+    c.approvalRule !== undefined &&
+    c.approvalRule !== null &&
+    !(APPROVAL_RULES as readonly string[]).includes(c.approvalRule)
+  )
+    add('approvalRule', `Must be one of: ${APPROVAL_RULES.join(', ')}.`);
+  if (c.validUntil !== undefined && c.validUntil !== null && !isDate(c.validUntil))
+    add('validUntil', 'A date as YYYY-MM-DD.');
+  if (
+    c.stillRelevantWhile !== undefined &&
+    c.stillRelevantWhile !== null &&
+    !(
+      typeof c.stillRelevantWhile === 'string' &&
+      text(c.stillRelevantWhile).length >= 1 &&
+      c.stillRelevantWhile.length <= 2000
+    )
+  )
+    add('stillRelevantWhile', 'Between 1 and 2000 characters.');
 
   for (const [i, owner] of (c.owners ?? []).entries()) {
     if (!['user', 'group', 'agent'].includes(owner?.kind) || !text(owner?.ref_id)) {
@@ -93,8 +154,8 @@ export function validateShape(input: ShapeInput): {
   for (const list of ['addLinks', 'removeLinks'] as const) {
     for (const [i, link] of (c[list] ?? []).entries()) {
       if (!isUuid(link?.toItemId)) add(`${list}[${i}].toItemId`, 'Must be an item id.');
-      if (!(LINK_TYPES as readonly string[]).includes(link?.linkType)) {
-        add(`${list}[${i}].linkType`, `Must be one of: ${LINK_TYPES.join(', ')}.`);
+      if (typeof link?.linkType !== 'string' || !TYPE_KEY.test(link.linkType)) {
+        add(`${list}[${i}].linkType`, `A link type, such as ${LINK_TYPES.join(', ')}.`);
       }
     }
   }
@@ -115,6 +176,14 @@ export function validateShape(input: ShapeInput): {
     out.addLinks = c.addLinks.map((l) => ({ toItemId: l.toItemId, linkType: l.linkType }));
   if (c.removeLinks)
     out.removeLinks = c.removeLinks.map((l) => ({ toItemId: l.toItemId, linkType: l.linkType }));
+  if (c.typeFields !== undefined) out.typeFields = c.typeFields;
+  if (c.appliesTo !== undefined) out.appliesTo = c.appliesTo;
+  if (c.reviewPeriodDays !== undefined) out.reviewPeriodDays = c.reviewPeriodDays;
+  if (c.status !== undefined) out.status = c.status;
+  if (c.approvalRule !== undefined) out.approvalRule = c.approvalRule;
+  if (c.validUntil !== undefined) out.validUntil = c.validUntil;
+  if (c.stillRelevantWhile !== undefined)
+    out.stillRelevantWhile = c.stillRelevantWhile === null ? null : text(c.stillRelevantWhile);
   return { errors, changes: out };
 }
 

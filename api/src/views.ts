@@ -43,8 +43,14 @@ export const historyView = (h: HistoryEntry, names: Names) => ({
 });
 
 export function itemView(read: ItemRead) {
-  const { item, names } = read;
+  const { item, kg, names } = read;
   const v = item.version;
+  // U3 BR4.2: each link says whether the item at its other end is archived.
+  const state = new Map(kg.links.map((l) => [l.linkId, l.state]));
+  const withState = <L extends { linkId: string }>(l: L) => ({
+    ...l,
+    state: state.get(l.linkId) ?? 'active',
+  });
   return {
     itemId: item.itemId,
     type: item.type,
@@ -52,8 +58,18 @@ export function itemView(read: ItemRead) {
     title: v.title,
     content: v.content,
     why: v.why,
-    owners: ownersView(v.owners, names),
-    sources: v.sources,
+    // U3 BR5.0, BR5.3: current owners, or unowned.
+    owners: ownersView(kg.owners, names),
+    unowned: kg.unowned,
+    // U3 BR8.1: a source the reader may not see says "restricted".
+    sources: kg.sources,
+    typeFields: kg.typeFields,
+    appliesTo: kg.appliesTo,
+    reviewPeriodDays: kg.reviewPeriodDays,
+    freshness: kg.freshness,
+    approvalRule: kg.approvalRule,
+    validUntil: kg.validUntil,
+    stillRelevantWhile: kg.stillRelevantWhile,
     lastReviewedAt: item.lastReviewedAt,
     version: {
       versionId: v.versionId,
@@ -62,7 +78,7 @@ export function itemView(read: ItemRead) {
       approvedAt: v.approvedAt,
       selfApproved: v.flags.includes('self-approved'),
     },
-    links: { outgoing: item.linksOut, incoming: item.linksIn },
+    links: { outgoing: item.linksOut.map(withState), incoming: item.linksIn.map(withState) },
     history: read.history.map((h) => historyView(h, names)),
     /** Not yet approved (BR4.1). */
     openProposals: read.openProposals.map((p) => proposalView(p, names)),

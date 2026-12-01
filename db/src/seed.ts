@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { defaultKeyHasher } from '@better-auth/api-key';
 import type { Kysely } from 'kysely';
 import { seedSignUp, type Auth } from './auth.ts';
+import { createOrganisation } from './organisations.ts';
 import type { Database } from './schema.ts';
 
 interface OrgSeed {
@@ -49,7 +50,10 @@ export async function runSeed(db: Kysely<Database>, auth: Auth, env: NodeJS.Proc
       .select('organisation_id')
       .where('address', '=', org.address)
       .executeTakeFirst();
-    if (existing) continue;
+    if (existing) {
+      await upgradeSeededAccounts(db, org.address, existing.organisation_id);
+      continue;
+    }
 
     const { organisation_id } = await db
       .insertInto('organisations')
@@ -57,14 +61,23 @@ export async function runSeed(db: Kysely<Database>, auth: Auth, env: NodeJS.Proc
       .returning('organisation_id')
       .executeTakeFirstOrThrow();
     try {
+      // U2: default settings with the organisation (BR5.2).
+      await db.insertInto('organisation_settings').values({ organisation_id }).execute();
+      // U2: the seeded owner is the organisation's Admin (BR3.2); seeded people are verified
+      // test accounts, so they can sign in with email verification required (BR1.4).
       const signUp = async (role: 'owner' | 'contributor', password: string) => {
         const result = await seedSignUp.run(
-          { organisationId: organisation_id, role: 'Contributor' },
+          { organisationId: organisation_id, role: role === 'owner' ? 'Admin' : 'Contributor' },
           () =>
             auth.api.signUpEmail({
               body: { email: seedEmail(role, org.address), password, name: `${org.name} ${role}` },
             }),
         );
+        await db
+          .updateTable('user')
+          .set({ emailVerified: true })
+          .where('id', '=', result.user.id)
+          .execute();
         return result.user.id;
       };
       const ownerId = await signUp('owner', ownerPassword);
@@ -72,7 +85,13 @@ export async function runSeed(db: Kysely<Database>, auth: Auth, env: NodeJS.Proc
 
       const group = await db
         .insertInto('groups')
-        .values({ group_id: ownersGroupId(org.address), organisation_id, name: 'Owners' })
+        // Contributor, so the group may own items (U2's canOwn, U3 BR5.1).
+        .values({
+          group_id: ownersGroupId(org.address),
+          organisation_id,
+          name: 'Owners',
+          role: 'Contributor',
+        })
         .returning('group_id')
         .executeTakeFirstOrThrow();
       await db
@@ -118,6 +137,41 @@ export async function runSeed(db: Kysely<Database>, auth: Auth, env: NodeJS.Proc
   }
 }
 
+/**
+ * U2 upgrade of an organisation U1 seeded: its seeded people were created unverified, before U2
+ * required a verified email, and its owner as a Contributor. Marks exactly the seed's own accounts
+ * verified and the owner Admin, as a fresh U2 seed would; idempotent, nothing else is touched.
+ */
+async function upgradeSeededAccounts(
+  db: Kysely<Database>,
+  address: string,
+  organisationId: string,
+) {
+  await db
+    .updateTable('user')
+    .set({ emailVerified: true })
+    .where('organisation_id', '=', organisationId)
+    .where('email', 'in', [seedEmail('owner', address), seedEmail('contributor', address)])
+    .where('emailVerified', '=', false)
+    .execute();
+  await db
+    .updateTable('user')
+    .set({ role: 'Admin' })
+    .where('organisation_id', '=', organisationId)
+    .where('email', '=', seedEmail('owner', address))
+    .where('role', '<>', 'Admin')
+    .execute();
+  // U3: the seeded Owners group is a Contributor group, as a fresh seed makes it, so it may own
+  // items (BR5.1); U2's migration had left it a Reader group.
+  await db
+    .updateTable('groups')
+    .set({ role: 'Contributor' })
+    .where('organisation_id', '=', organisationId)
+    .where('group_id', '=', ownersGroupId(address))
+    .where('role', '=', 'Reader')
+    .execute();
+}
+
 async function removeOrganisation(db: Kysely<Database>, organisationId: string) {
   const agents = await db
     .selectFrom('service_accounts')
@@ -139,5 +193,27 @@ async function removeOrganisation(db: Kysely<Database>, organisationId: string) 
       .execute();
   }
   await db.deleteFrom('user').where('id', 'in', users).execute();
+  await db
+    .deleteFrom('organisation_settings')
+    .where('organisation_id', '=', organisationId)
+    .execute();
+  // U3: the built-in types the organisation was given when it was created.
+  await db.deleteFrom('item_types').where('organisation_id', '=', organisationId).execute();
+  await db.deleteFrom('link_types').where('organisation_id', '=', organisationId).execute();
   await db.deleteFrom('organisations').where('organisation_id', '=', organisationId).execute();
+}
+
+/**
+ * W11 step 1: a self-hosted install creates its single organisation, default settings and
+ * extraction account at first start, from ORGANISATION_ADDRESS and ORGANISATION_NAME. Does nothing
+ * on the hosted service, when unset, or once any organisation exists (BR6.8).
+ */
+export async function ensureSelfHostedOrganisation(db: Kysely<Database>, env: NodeJS.ProcessEnv) {
+  if ((env.INSTALL_MODE || 'self-hosted') !== 'self-hosted' || !env.ORGANISATION_ADDRESS) return;
+  const any = await db.selectFrom('organisations').select('organisation_id').executeTakeFirst();
+  if (any) return;
+  await createOrganisation(db, {
+    address: env.ORGANISATION_ADDRESS,
+    name: env.ORGANISATION_NAME || env.ORGANISATION_ADDRESS,
+  });
 }

@@ -16,7 +16,7 @@
 	handle /healthz {
 		respond 200
 	}
-	@private path /readyz /metrics
+	@private path /readyz /metrics /alerts /internal/*
 	handle @private {
 		respond 404
 	}

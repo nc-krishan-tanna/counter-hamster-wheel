@@ -1,11 +1,12 @@
 /**
- * Items, versions and links (KnowledgeGraph). Every function runs inside `withOrganisation`, so
- * row-level security limits it to the request's organisation. Reads take the current approved
- * version through `items.current_version_id` with one join (performance design).
+ * U1's item reads for the item page (W5) and proposals. Every function runs inside
+ * `withOrganisation`, so row-level security limits it to the request's organisation. Since U3 the
+ * knowledge graph owns writes (KnowledgeGraphWriter) and these reads delegate to its reader where
+ * it has one; archived items are left out of lists (U3 BR4.1).
  */
 import type { OwnerRef, Source } from '@ce/db/schema';
 import type { OrgTransaction } from '../db/with-organisation.ts';
-import { currentOrganisation } from './current-organisation.ts';
+import { KnowledgeGraphReader } from '../knowledge-graph/index.ts';
 
 export interface VersionView {
   versionId: string;
@@ -96,42 +97,24 @@ export async function getItemView(
     .where('i.item_id', '=', itemId)
     .executeTakeFirst();
   if (!row) return undefined;
-  const linksOut = await trx
-    .selectFrom('links as l')
-    .innerJoin('items as other', 'other.item_id', 'l.to_item_id')
-    .innerJoin('item_versions as ov', 'ov.version_id', 'other.current_version_id')
-    .select([
-      'l.link_id as linkId',
-      'l.to_item_id as itemId',
-      'ov.title',
-      'l.link_type as linkType',
-    ])
-    .where('l.from_item_id', '=', itemId)
-    .where('l.removed_in_version_id', 'is', null)
-    .orderBy('ov.title')
-    .execute();
-  const linksIn = await trx
-    .selectFrom('links as l')
-    .innerJoin('items as other', 'other.item_id', 'l.from_item_id')
-    .innerJoin('item_versions as ov', 'ov.version_id', 'other.current_version_id')
-    .select([
-      'l.link_id as linkId',
-      'l.from_item_id as itemId',
-      'ov.title',
-      'l.link_type as linkType',
-    ])
-    .where('l.to_item_id', '=', itemId)
-    .where('l.removed_in_version_id', 'is', null)
-    .orderBy('ov.title')
-    .execute();
+  const links = await KnowledgeGraphReader.links(trx, itemId);
+  const view = (direction: 'outgoing' | 'incoming') =>
+    links
+      .filter((l) => l.direction === direction)
+      .map(({ linkId, itemId: other, title, linkType }) => ({
+        linkId,
+        itemId: other,
+        title,
+        linkType,
+      }));
   return {
     itemId: row.item_id,
     type: row.type,
     status: row.status,
     lastReviewedAt: row.last_reviewed_at,
     version: toVersionView(row),
-    linksOut,
-    linksIn,
+    linksOut: view('outgoing'),
+    linksIn: view('incoming'),
   };
 }
 
@@ -196,7 +179,7 @@ export interface ItemSummary {
   lastReviewedAt: Date | null;
 }
 
-/** Approved items, ordered by id, cursor-paged (C1 pagination). */
+/** Approved, unarchived items (U3 BR4.1), ordered by id, cursor-paged (C1 pagination). */
 export async function listItems(
   trx: OrgTransaction,
   options: { limit: number; after?: string; type?: string },
@@ -205,6 +188,7 @@ export async function listItems(
     .selectFrom('items as i')
     .innerJoin('item_versions as v', 'v.version_id', 'i.current_version_id')
     .select(['i.item_id as itemId', 'i.type', 'v.title', 'i.last_reviewed_at as lastReviewedAt'])
+    .where('i.status', '=', 'active')
     .orderBy('i.item_id')
     .limit(options.limit);
   if (options.after) query = query.where('i.item_id', '>', options.after);
@@ -227,132 +211,5 @@ export async function getVersion(
   trx: OrgTransaction,
   versionId: string,
 ): Promise<VersionView | undefined> {
-  const row = await trx
-    .selectFrom('item_versions as v')
-    .select(versionColumns)
-    .where('v.version_id', '=', versionId)
-    .executeTakeFirst();
-  return row && toVersionView(row);
-}
-
-/** The ids among `itemIds` that are approved items of this organisation. */
-export async function existingItemIds(
-  trx: OrgTransaction,
-  itemIds: string[],
-): Promise<Set<string>> {
-  if (itemIds.length === 0) return new Set();
-  const rows = await trx
-    .selectFrom('items')
-    .select('item_id')
-    .where('item_id', 'in', itemIds)
-    .execute();
-  return new Set(rows.map((r) => r.item_id));
-}
-
-export interface NewVersion {
-  versionId: string;
-  itemId: string;
-  versionNumber: number;
-  title: string;
-  content: string;
-  why: string | null;
-  owners: OwnerRef[];
-  sources: Source[];
-  proposalId: string;
-  approvedBy: string;
-  approvedAt: Date;
-  flags: string[];
-}
-
-/** Creates the item for an approved create proposal; its first version follows in the same transaction. */
-export async function insertItem(
-  trx: OrgTransaction,
-  item: { itemId: string; type: string; versionId: string; reviewedAt: Date },
-) {
-  await trx
-    .insertInto('items')
-    .values({
-      item_id: item.itemId,
-      organisation_id: currentOrganisation(),
-      type: item.type,
-      current_version_id: item.versionId,
-      last_reviewed_at: item.reviewedAt,
-    })
-    .execute();
-}
-
-export async function insertVersion(trx: OrgTransaction, v: NewVersion) {
-  await trx
-    .insertInto('item_versions')
-    .values({
-      version_id: v.versionId,
-      organisation_id: currentOrganisation(),
-      item_id: v.itemId,
-      version_number: v.versionNumber,
-      title: v.title,
-      content: v.content,
-      why: v.why,
-      owners: JSON.stringify(v.owners),
-      sources: JSON.stringify(v.sources),
-      proposal_id: v.proposalId,
-      approved_by: v.approvedBy,
-      approved_at: v.approvedAt,
-      flags: v.flags,
-    })
-    .execute();
-}
-
-/** Moves the item to its new approved version (BR3.1). */
-export async function setCurrentVersion(
-  trx: OrgTransaction,
-  itemId: string,
-  versionId: string,
-  reviewedAt: Date,
-) {
-  await trx
-    .updateTable('items')
-    .set({ current_version_id: versionId, last_reviewed_at: reviewedAt })
-    .where('item_id', '=', itemId)
-    .execute();
-}
-
-export async function insertLink(
-  trx: OrgTransaction,
-  link: { fromItemId: string; toItemId: string; linkType: string; addedInVersionId: string },
-) {
-  await trx
-    .insertInto('links')
-    .values({
-      organisation_id: currentOrganisation(),
-      from_item_id: link.fromItemId,
-      to_item_id: link.toItemId,
-      link_type: link.linkType,
-      added_in_version_id: link.addedInVersionId,
-    })
-    .execute();
-}
-
-/** Ends a live link, recording the version that removed it; history keeps the row. */
-export async function removeLink(trx: OrgTransaction, linkId: string, removedInVersionId: string) {
-  await trx
-    .updateTable('links')
-    .set({ removed_in_version_id: removedInVersionId })
-    .where('link_id', '=', linkId)
-    .execute();
-}
-
-export async function findLiveLink(
-  trx: OrgTransaction,
-  fromItemId: string,
-  toItemId: string,
-  linkType: string,
-) {
-  return trx
-    .selectFrom('links')
-    .select('link_id')
-    .where('from_item_id', '=', fromItemId)
-    .where('to_item_id', '=', toItemId)
-    .where('link_type', '=', linkType)
-    .where('removed_in_version_id', 'is', null)
-    .executeTakeFirst();
+  return KnowledgeGraphReader.version(trx, versionId);
 }

@@ -16,9 +16,75 @@
   "tags": [
     { "name": "items", "description": "Owner: U3 (U1 first slice). Items, versions and links." },
     { "name": "proposals", "description": "Owner: U6 (U1 first slice). Proposals and decisions." },
-    { "name": "query", "description": "Owner: U14 (U1 first slice). Search over approved knowledge." }
+    { "name": "query", "description": "Owner: U14 (U1 first slice). Search over approved knowledge." },
+    { "name": "identity", "description": "Owner: U2. Users, roles, groups, invitations, service accounts, chat identities, personal data." },
+    { "name": "organisation", "description": "Owner: U2 (Tenancy). The current organisation, hosted sign-up, first run, support access log, Admin activity." },
+    { "name": "settings", "description": "Owner: U2 (OrgSettings) and U4 (AI model)." }
   ],
   "paths": {
+    "/me": {
+      "get": { "tags": ["identity"], "operationId": "getMe", "summary": "The caller (person or service account) with its effective role (BR2.2).", "responses": { "200": { "description": "{ kind, id, name, email?, role }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/users": {
+      "get": { "tags": ["identity"], "operationId": "listUsers", "summary": "People of the organisation (Admin), cursor-paged.", "parameters": [{ "$ref": "#/components/parameters/cursor" }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ users, nextCursor }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/users/{userId}": {
+      "patch": { "tags": ["identity"], "operationId": "updateUser", "summary": "Change role or deactivate/reactivate (Admin; BR3.2, BR3.4).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "role": { "$ref": "#/components/schemas/Role" }, "status": { "type": "string", "enum": ["active", "deactivated"] } } } } } }, "responses": { "200": { "description": "The person." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/users/{userId}/export": {
+      "post": { "tags": ["identity"], "operationId": "exportUser", "summary": "Personal-data export (Admin, while requests are on; BR3.6).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "responses": { "200": { "description": "Everything U2 holds about the person, and ids naming them." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/users/{userId}/erasure": {
+      "post": { "tags": ["identity"], "operationId": "eraseUser", "summary": "Erase a deactivated person's name and email (Admin, while requests are on; BR3.7).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "responses": { "204": { "description": "Erased." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/invitations": {
+      "post": { "tags": ["identity"], "operationId": "invite", "summary": "Invite an email with a role (Admin; BR3.1, BR1.6).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["email", "role"], "properties": { "email": { "type": "string", "minLength": 3, "maxLength": 320 }, "role": { "$ref": "#/components/schemas/Role" } } } } } }, "responses": { "201": { "description": "The pending invitation." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/invitations/{invitationId}/resend": {
+      "post": { "tags": ["identity"], "operationId": "resendInvitation", "summary": "Resend with a new 7-day expiry (Admin).", "parameters": [{ "$ref": "#/components/parameters/invitationId" }], "responses": { "200": { "description": "The invitation." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/invitations/{invitationId}": {
+      "delete": { "tags": ["identity"], "operationId": "cancelInvitation", "summary": "Cancel a pending invitation (Admin).", "parameters": [{ "$ref": "#/components/parameters/invitationId" }], "responses": { "204": { "description": "Cancelled." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/groups": {
+      "get": { "tags": ["identity"], "operationId": "listGroups", "summary": "Groups with role and members.", "responses": { "200": { "description": "{ groups }." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "post": { "tags": ["identity"], "operationId": "createGroup", "summary": "Create a group with at least one member (Admin; BR2.5, BR2.7).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["name", "role", "memberUserIds"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 80 }, "role": { "$ref": "#/components/schemas/Role" }, "memberUserIds": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 64 } } } } } } }, "responses": { "201": { "description": "The group." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/groups/{groupId}": {
+      "patch": { "tags": ["identity"], "operationId": "updateGroup", "summary": "Rename, change role or members; never empty (Admin; BR2.7).", "parameters": [{ "$ref": "#/components/parameters/groupId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 80 }, "role": { "$ref": "#/components/schemas/Role" }, "addMemberUserIds": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 64 } }, "removeMemberUserIds": { "type": "array", "maxItems": 500, "items": { "type": "string", "maxLength": 64 } } } } } } }, "responses": { "200": { "description": "The group." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "delete": { "tags": ["identity"], "operationId": "deleteGroup", "summary": "Delete a group that owns no current item (Admin; BR2.7).", "parameters": [{ "$ref": "#/components/parameters/groupId" }], "responses": { "204": { "description": "Deleted." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/service-accounts": {
+      "post": { "tags": ["identity"], "operationId": "createServiceAccount", "summary": "Create a Reader or Contributor service account; the token is shown once (Admin; BR4.1, BR4.2).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["name", "role"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "role": { "$ref": "#/components/schemas/Role" } } } } } }, "responses": { "201": { "description": "{ serviceAccountId, name, role, token }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/service-accounts/{serviceAccountId}": {
+      "delete": { "tags": ["identity"], "operationId": "revokeServiceAccount", "summary": "Revoke: the token stops working at once (Admin).", "parameters": [{ "name": "serviceAccountId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }], "responses": { "204": { "description": "Revoked." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/chat-workspaces": {
+      "post": { "tags": ["identity"], "operationId": "linkChatWorkspace", "summary": "Link a Slack or Teams workspace (Admin; BR4.5).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["platform", "externalWorkspaceId"], "properties": { "platform": { "type": "string", "enum": ["slack", "teams"] }, "externalWorkspaceId": { "type": "string", "minLength": 1, "maxLength": 200 } } } } } }, "responses": { "201": { "description": "The link." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/organisation": {
+      "get": { "tags": ["organisation"], "operationId": "getOrganisation", "summary": "The current organisation: name, address, status, hosting region (BR6.10).", "responses": { "200": { "description": "The organisation." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/organisation/public": {
+      "get": { "tags": ["organisation"], "operationId": "getOrganisationPublic", "summary": "Unauthenticated: name and status, for the sign-in page.", "security": [], "responses": { "200": { "description": "{ name, status }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/organisation/support-access": {
+      "get": { "tags": ["organisation"], "operationId": "listSupportAccess", "summary": "Support access log, read-only (Admin); hosted service only (BR7.6).", "parameters": [{ "$ref": "#/components/parameters/cursor" }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ entries, nextCursor }, newest first." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/organisation/admin-activity": {
+      "get": { "tags": ["organisation"], "operationId": "listAdminActivity", "summary": "Admin activity record, read-only (Admin; BR5.6).", "parameters": [{ "$ref": "#/components/parameters/cursor" }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ entries, nextCursor }, newest first." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/signup": {
+      "post": { "tags": ["organisation"], "operationId": "signUp", "summary": "Hosted only, at the bare service address: organisation, first Admin, default settings and extraction account in one transaction (BR6.2). 404 on a self-hosted install.", "security": [], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["organisationName", "address", "adminName", "adminEmail"], "properties": { "organisationName": { "type": "string", "minLength": 1, "maxLength": 120 }, "address": { "type": "string", "minLength": 1, "maxLength": 40 }, "adminName": { "type": "string", "minLength": 1, "maxLength": 120 }, "adminEmail": { "type": "string", "minLength": 3, "maxLength": 320 } } } } } }, "responses": { "201": { "description": "{ organisationId, url }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/setup": {
+      "post": { "tags": ["organisation"], "operationId": "completeFirstRun", "summary": "Self-hosted first run: the first visitor becomes Admin; 404 once an Admin exists (BR6.9).", "security": [], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["name", "email", "password"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "email": { "type": "string", "minLength": 3, "maxLength": 320 }, "password": { "type": "string", "minLength": 12, "maxLength": 200 } } } } } }, "responses": { "201": { "description": "{ userId }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/organisation": {
+      "get": { "tags": ["settings"], "operationId": "getOrgSettings", "summary": "Settings; members see branding and the review period only (BR5.7).", "responses": { "200": { "description": "The settings." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["settings"], "operationId": "putOrgSettings", "summary": "Update settings (Admin); a preset fills its settings; refuses a brand colour that fails contrast (BR5.1, BR5.5).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "privacyPreset": { "type": "string", "enum": ["none", "gdpr", "uk-gdpr"] }, "securityClassifications": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } }, "sensitiveContentPolicy": { "type": "string", "enum": ["keep-raw-admin-only", "discard-raw-keep-excerpt"] }, "rawContentRetentionDays": { "type": ["integer", "null"], "minimum": 1 }, "personalDataRequests": { "type": "boolean" }, "defaultReviewPeriodDays": { "type": "integer", "minimum": 1, "maximum": 3650 }, "logoRef": { "type": ["string", "null"], "maxLength": 500 }, "primaryColour": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" } } } } } }, "responses": { "200": { "description": "The saved settings." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
     "/items": {
       "get": {
         "tags": ["items"],
@@ -51,11 +117,66 @@
       "get": {
         "tags": ["items"],
         "operationId": "listItemVersions",
-        "summary": "Full append-only history: each version with proposer, decider, time, reason and self-approval.",
+        "summary": "Full append-only history: each version with proposer, decider, time, reason and self-approval; U3 adds entries, the history with ownership changes, confirmations and link changes from other items, each version compared with the one before (BR2.3).",
         "parameters": [{ "$ref": "#/components/parameters/itemId" }],
         "responses": {
-          "200": { "description": "{ versions: [...] }, newest first." },
+          "200": { "description": "{ versions: [...], entries: [{ kind: version | link-change | ownership-change | confirmation, at, ... }] }, newest first. A version entry carries changes: [{ field, change: added | removed | changed, before?, after?, text }]." },
           "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/items/{itemId}/links": {
+      "get": {
+        "tags": ["items"],
+        "operationId": "listItemLinks",
+        "summary": "The item's live links both ways, archived ends marked (BR4.2), and its neighbours one or two links away (BR8.3).",
+        "parameters": [
+          { "$ref": "#/components/parameters/itemId" },
+          { "name": "depth", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 2, "default": 1 } },
+          { "name": "includeArchived", "in": "query", "schema": { "type": "boolean", "default": false } }
+        ],
+        "responses": {
+          "200": { "description": "{ links: [{ linkId, linkType, direction, itemId, title, type, state }], neighbours: { links, itemIds } }." },
+          "404": { "$ref": "#/components/responses/Problem" },
+          "422": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/graph": {
+      "get": {
+        "tags": ["items"],
+        "operationId": "getGraph",
+        "summary": "The map, paged in the order items were approved (NFR3.1, BR8.4). The first page fixes asOf (now, or the time given); its cursor carries it, so every page reads the graph as at that moment.",
+        "parameters": [
+          { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 300 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 2000 } },
+          { "name": "asOf", "in": "query", "schema": { "type": "string", "format": "date-time", "maxLength": 40 } }
+        ],
+        "responses": {
+          "200": { "description": "{ asOf, items: [{ itemId, title, type, status, ownerIds, contextId }], links: [{ linkId, fromItemId, toItemId, linkType }], nextCursor }." },
+          "422": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/item-types": {
+      "get": {
+        "tags": ["items"],
+        "operationId": "listItemTypes",
+        "summary": "The active item types, built-in and the organisation's, with their fields (BR1.1).",
+        "responses": {
+          "200": { "description": "{ itemTypes: [{ typeKey, version, name, builtIn, fields, status }] }." },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/link-types": {
+      "get": {
+        "tags": ["items"],
+        "operationId": "listLinkTypes",
+        "summary": "The active link types, built-in and the organisation's (BR3.1).",
+        "responses": {
+          "200": { "description": "{ linkTypes: [{ linkTypeKey, version, name, builtIn, status }] }." },
+          "default": { "$ref": "#/components/responses/Problem" }
         }
       }
     },
@@ -150,6 +271,9 @@
     },
     "parameters": {
       "itemId": { "name": "itemId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "userId": { "name": "userId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "groupId": { "name": "groupId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "invitationId": { "name": "invitationId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "proposalId": { "name": "proposalId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "cursor": { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
       "limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
@@ -179,14 +303,16 @@
           "instance": { "type": "string", "description": "The request id." },
           "code": {
             "type": "string",
-            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal"]
+            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved"]
           },
           "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" } } } }
         }
       },
+      "Role": { "type": "string", "enum": ["Reader", "Contributor", "Approver", "Admin"] },
       "ItemType": {
         "type": "string",
-        "enum": ["business-rule-or-policy", "process", "glossary-term", "person", "team", "system", "decision"]
+        "pattern": "^[a-z][a-z0-9-]{1,39}$",
+        "description": "A built-in type (business-rule-or-policy, process, glossary-term, person, team, system, decision, context) or one the organisation defined (U3 BR1.1); see /item-types."
       },
       "OwnerRef": {
         "type": "object",
@@ -201,7 +327,7 @@
         "required": ["toItemId", "linkType"],
         "properties": {
           "toItemId": { "type": "string", "maxLength": 64 },
-          "linkType": { "type": "string", "maxLength": 40, "description": "relates-to, depends-on, part-of or applies-to" }
+          "linkType": { "type": "string", "maxLength": 40, "description": "A link type from /link-types: governs, part-of, depends-on, owned-by, relates-to, supersedes, in-context, or one the organisation defined (U3 BR3.1)." }
         }
       },
       "NewProposal": {
@@ -229,7 +355,21 @@
                 }
               },
               "addLinks": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/LinkRef" } },
-              "removeLinks": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/LinkRef" } }
+              "removeLinks": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/LinkRef" } },
+              "typeFields": { "type": "object", "maxProperties": 50, "description": "Values for the item type's fields (U3 BR1.2)." },
+              "appliesTo": {
+                "type": ["object", "null"],
+                "description": "Who a rule covers: people, groups or roles, and exceptions (people or groups). Content only; grants no access (U3 BR8.5).",
+                "properties": {
+                  "include": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["kind", "ref"], "properties": { "kind": { "type": "string", "enum": ["user", "group", "role"] }, "ref": { "type": "string", "maxLength": 64 } } } },
+                  "except": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["kind", "ref"], "properties": { "kind": { "type": "string", "enum": ["user", "group"] }, "ref": { "type": "string", "maxLength": 64 } } } }
+                }
+              },
+              "reviewPeriodDays": { "type": "integer", "minimum": 1, "maximum": 3650 },
+              "status": { "type": "string", "enum": ["archived"], "description": "Archives the item (change proposals only; U3 BR4.1)." },
+              "approvalRule": { "type": ["string", "null"], "enum": ["item-owners-only", "item-or-context-owners", "context-owners-only", null], "description": "Context items only (U3 BR6.2)." },
+              "validUntil": { "type": ["string", "null"], "format": "date", "description": "Context items only: a temporary context's end date (U3 BR6.6)." },
+              "stillRelevantWhile": { "type": ["string", "null"], "maxLength": 2000, "description": "Context items only: the plain-language condition (U3 BR6.6)." }
             }
           }
         }

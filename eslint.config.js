@@ -2,6 +2,32 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
+/**
+ * C7 module boundaries for U2's modules: other code imports `identity`, `tenancy` and `settings`
+ * only through their `index.ts`. Shared by the general api block and the routes block below,
+ * because a later block's `no-restricted-imports` replaces an earlier one for the same file.
+ */
+const moduleIndexOnly = {
+  group: ['**/identity/*', '**/tenancy/*', '**/settings/*', '!**/*/index.ts'],
+  message: 'Import identity, tenancy and settings only through their index.ts (C7).',
+};
+/** U3 (C7): the knowledge graph is imported only through its index.ts. */
+const knowledgeGraphIndexOnly = {
+  group: ['**/knowledge-graph/*', '!**/knowledge-graph/index.ts'],
+  message: 'Import the knowledge graph only through api/src/knowledge-graph/index.ts (C7).',
+};
+/** U3 NFR5.2: only U6's decide path (U1's api/src/domain/decide.ts until U6) may write. */
+const knowledgeGraphWriterOnlyFromDecide = {
+  group: ['**/knowledge-graph', '**/knowledge-graph/index.ts'],
+  importNames: ['KnowledgeGraphWriter'],
+  message: 'KnowledgeGraphWriter is for the decide path only (C7, NFR5.2).',
+};
+/** NFR14.2: the ce_system pool is importable only inside api/src/tenancy/. */
+const systemPoolInTenancyOnly = {
+  group: ['**/tenancy/system-db*'],
+  message: 'The ce_system connection is used only inside api/src/tenancy (NFR14.2).',
+};
+
 export default defineConfig(
   { ignores: ['**/node_modules/', '**/dist/', 'coverage/', 'aidlc/', '.claude/'] },
   tseslint.configs.strict,
@@ -26,6 +52,53 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
+    // U2 module boundaries (C7, NFR14.2) for everything in api/src outside those modules.
+    files: ['api/src/**/*.ts'],
+    ignores: [
+      'api/src/identity/**',
+      'api/src/tenancy/**',
+      'api/src/settings/**',
+      'api/src/knowledge-graph/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            moduleIndexOnly,
+            systemPoolInTenancyOnly,
+            knowledgeGraphIndexOnly,
+            knowledgeGraphWriterOnlyFromDecide,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The one writer of approved knowledge until U6 (C7, NFR5.2).
+    files: ['api/src/domain/decide.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [moduleIndexOnly, systemPoolInTenancyOnly, knowledgeGraphIndexOnly] },
+      ],
+    },
+  },
+  {
+    // Inside the knowledge graph: U2's modules through their index, no system pool.
+    files: ['api/src/knowledge-graph/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [moduleIndexOnly, systemPoolInTenancyOnly] }],
+    },
+  },
+  {
+    // Inside identity and settings: the system pool stays in tenancy.
+    files: ['api/src/identity/**/*.ts', 'api/src/settings/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [systemPoolInTenancyOnly] }],
+    },
+  },
+  {
     // C7 module boundary: routes and MCP tools reach the database only through withOrganisation.
     files: ['api/src/routes/**/*.ts', 'api/src/mcp/**/*.ts'],
     rules: {
@@ -33,16 +106,15 @@ export default defineConfig(
         'error',
         {
           patterns: [
+            moduleIndexOnly,
+            systemPoolInTenancyOnly,
+            knowledgeGraphIndexOnly,
+            knowledgeGraphWriterOnlyFromDecide,
             {
-              group: ['**/db/pool*', 'pg', 'pg-boss'],
+              // Type imports too (R-02): a route never names a Db or a Kysely handle.
+              group: ['**/db/pool*', 'pg', 'pg-boss', 'kysely'],
               message:
-                'Use withOrganisation (api/src/db/with-organisation.ts), never the raw pool.',
-            },
-            {
-              group: ['kysely'],
-              allowTypeImports: true,
-              message:
-                'Use withOrganisation (api/src/db/with-organisation.ts), never the raw pool.',
+                'Use ctx.knowledge (domain operations run inside withOrganisation), never the raw pool.',
             },
           ],
         },

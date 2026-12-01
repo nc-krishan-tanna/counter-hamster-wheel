@@ -180,6 +180,12 @@ export async function insertApprovedItem(
           is_self_approval: true,
         })
         .execute();
+      // U3: the search row the knowledge graph keeps for every unarchived item.
+      await sql`
+        INSERT INTO item_search (organisation_id, item_id, document)
+        SELECT organisation_id, item_id, item_search_document(title, why, content, type_fields)
+          FROM item_versions WHERE version_id = ${versionId}::uuid
+      `.execute(trx);
     });
   return { itemId, versionId, proposalId };
 }

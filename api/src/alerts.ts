@@ -1,0 +1,131 @@
+/**
+ * Alert evaluation (monitoring design, Alerts): a 1-minute sampler keeps the last 15 minutes of
+ * the api's own counters, and the private `/alerts` route reports one line per alert:
+ * `<name> <severity> <firing|ok> <value>`. Counters reset on restart, so windows start empty.
+ * shortcut: windows live in one api's memory; move to a Prometheus scraper with a second api copy (U20).
+ */
+import type { ApiMetrics } from './metrics.ts';
+
+interface HistogramSample {
+  /** Cumulative histogram: bucket upper bound to count. */
+  buckets: Map<number, number>;
+  count: number;
+}
+
+interface Sample {
+  at: number;
+  signinsTotal: number;
+  signinsFailed: number;
+  supportOpened: number;
+  /** By histogram name: the access check (U2) and U3's timings. */
+  histograms: Map<string, HistogramSample>;
+}
+
+/** U3 (observability design): p95 thresholds in seconds over 15 minutes, all P2. */
+const KG_ALERTS: [name: string, histogram: string, threshold: number][] = [
+  ['kg_search_slow', 'ce_kg_search_seconds', 0.8],
+  ['kg_apply_slow', 'ce_kg_apply_seconds', 0.4],
+  ['kg_map_slow', 'ce_kg_graph_page_seconds', 1.6],
+];
+const HISTOGRAMS = ['ce_access_check_seconds', ...KG_ALERTS.map(([, h]) => h)];
+
+const MINUTE = 60_000;
+const KEEP_MINUTES = 15;
+
+export function createAlerts(metrics: ApiMetrics, options: { now?: () => number } = {}) {
+  const now = options.now ?? Date.now;
+  const samples: Sample[] = [];
+
+  async function take(): Promise<Sample> {
+    const all = await metrics.registry.getMetricsAsJSON();
+    const values = (name: string) => all.find((m) => m.name === name)?.values ?? [];
+    const signins = values('ce_signin_total');
+    const sum = (vs: { value: number }[]) => vs.reduce((s, v) => s + v.value, 0);
+    const histograms = new Map<string, HistogramSample>();
+    for (const name of HISTOGRAMS) {
+      const buckets = new Map<number, number>();
+      let count = 0;
+      for (const v of values(name) as {
+        value: number;
+        labels: { le?: string | number };
+        metricName?: string;
+      }[]) {
+        if (
+          v.metricName?.endsWith('_bucket') &&
+          v.labels.le !== undefined &&
+          v.labels.le !== '+Inf'
+        )
+          buckets.set(Number(v.labels.le), v.value);
+        if (v.metricName?.endsWith('_count')) count = v.value;
+      }
+      histograms.set(name, { buckets, count });
+    }
+    return {
+      at: now(),
+      signinsTotal: sum(signins),
+      signinsFailed: sum(
+        signins.filter((v) => v.labels.outcome === 'refused' || v.labels.outcome === 'locked'),
+      ),
+      supportOpened: sum(values('ce_support_sessions_opened_total')),
+      histograms,
+    };
+  }
+
+  /** The sample at least `minutes` old (or the oldest kept), against the newest. */
+  const window = (minutes: number) => {
+    const latest = samples.at(-1);
+    if (!latest) return undefined;
+    const from =
+      [...samples].reverse().find((s) => latest.at - s.at >= minutes * MINUTE) ?? samples[0];
+    return from && { from, to: latest };
+  };
+
+  /** The p95 of one histogram over the window, as the bucket bound it falls in. */
+  function p95(w: { from: Sample; to: Sample }, name = 'ce_access_check_seconds') {
+    const to = w.to.histograms.get(name);
+    const from = w.from.histograms.get(name);
+    if (!to) return 0;
+    const n = to.count - (from?.count ?? 0);
+    if (n <= 0) return 0;
+    for (const [le, c] of [...to.buckets].sort((a, b) => a[0] - b[0]))
+      if (c - (from?.buckets.get(le) ?? 0) >= 0.95 * n) return le;
+    return Infinity;
+  }
+
+  return {
+    async sample() {
+      samples.push(await take());
+      while (samples.length > 0 && now() - (samples[0]?.at ?? 0) > KEEP_MINUTES * MINUTE)
+        samples.shift();
+    },
+    async report(): Promise<string> {
+      const lines: string[] = [];
+      const line = (name: string, severity: string, firing: boolean, value: number) =>
+        lines.push(`${name} ${severity} ${firing ? 'firing' : 'ok'} ${Number(value.toFixed(4))}`);
+      const ten = window(10);
+      const total = ten ? ten.to.signinsTotal - ten.from.signinsTotal : 0;
+      const failed = ten ? ten.to.signinsFailed - ten.from.signinsFailed : 0;
+      const ratio = total > 0 ? failed / total : 0;
+      line('signin_failures_high', 'P2', ratio > 0.2, ratio);
+      const fifteen = window(15);
+      const slow = fifteen ? p95(fifteen) : 0;
+      line('access_check_slow', 'P2', slow > 0.004, slow === Infinity ? 1 : slow);
+      const opened = fifteen ? fifteen.to.supportOpened - fifteen.from.supportOpened : 0;
+      line('support_session_opened', 'P3', opened > 0, opened);
+      for (const [name, histogram, threshold] of KG_ALERTS) {
+        const p = fifteen ? p95(fifteen, histogram) : 0;
+        line(name, 'P2', p > threshold, p === Infinity ? 10 : p);
+      }
+      return `${lines.join('\n')}\n`;
+    },
+    /** Starts the 1-minute sampler; returns a stop function. */
+    start() {
+      void this.sample();
+      const timer = setInterval(() => void this.sample(), MINUTE);
+      timer.unref();
+      return () => clearInterval(timer);
+    },
+  };
+}
+
+export type Alerts = ReturnType<typeof createAlerts>;

@@ -2,6 +2,8 @@
 # team's live copy; done only when the health check and the W7 check pass on it; otherwise the
 # previous image tag is redeployed (cicd-pipeline.md, Deploy on merge).
 name: deploy
+# release.yml finds this commit's successful deploy by this name (R-07).
+run-name: deploy ${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}
 
 on:
   workflow_run:
@@ -28,14 +30,25 @@ env:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # R-01: only a ci run for a push to this repository's main deploys. A pull request from a fork
+    # whose branch is called main also triggers workflow_run, and must never reach the live secrets.
+    # scripts/check-workflows.ts fails CI if this gate is removed.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    # The live environment's secrets are readable from main only.
+    # The live environment's secrets are limited to main by its deployment branch rule.
     environment: live
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
+          fetch-depth: 0
+      # A manual redeploy may only name a commit that is on main; nothing runs before this check.
+      - name: The commit is on main
+        run: git merge-base --is-ancestor "$SHA" origin/main
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -59,6 +72,17 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      # U2 preflight (infrastructure CI/CD, first deploy): before anything changes, the new migrate
+      # image checks that every required .env key (by name) and the ce_system role exist. A miss
+      # fails here with the missing names, and the running copy is untouched.
+      - name: Preflight
+        env:
+          HOST: deploy@${{ vars.SERVICE_ADDRESS }}
+        run: |
+          scp compose.yaml compose.hosted.yaml "$HOST:/opt/context-engine/"
+          ssh "$HOST" "cd /opt/context-engine && IMAGE_TAG='$SHA' IMAGE_PREFIX='$IMAGE_PREFIX' \
+            docker compose -f compose.yaml -f compose.hosted.yaml --env-file .env \
+            run --rm --no-deps migrate node db/src/migrate.ts --check"
       # 2 and 3. Remember the running tag, then deploy this one (migrate runs first).
       - name: Deploy
         id: deploy
@@ -84,6 +108,16 @@ jobs:
           SEED_E2E_B_AGENT_TOKEN: ${{ secrets.SEED_E2E_B_AGENT_TOKEN }}
         run: |
           curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/healthz"
+          # U2: password sign-in to test organisation A returns a session; /v1/me and
+          # /v1/organisation (with the hosting region) answer with it.
+          ORG="https://e2e-a.${{ vars.SERVICE_ADDRESS }}"
+          JAR="$(mktemp)"
+          jq -n --arg p "$SEED_E2E_A_OWNER_PASSWORD" '{email: "owner@e2e-a.example", password: $p}' \
+            | curl --fail --silent --show-error --max-time 10 -c "$JAR" -H 'content-type: application/json' \
+                -H "origin: $ORG" --data @- "$ORG/api/auth/sign-in/email" > /dev/null
+          curl --fail --silent --show-error --max-time 10 -b "$JAR" "$ORG/v1/me" | jq -e '.role == "Admin"' > /dev/null
+          curl --fail --silent --show-error --max-time 10 -b "$JAR" "$ORG/v1/organisation" | jq -e '.hostingRegion != null' > /dev/null
+          rm -f "$JAR"
           npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
       # 5. Roll back: previous images only; the previous release's migrate never runs.
       - name: Roll back

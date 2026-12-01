@@ -73,7 +73,8 @@ describe('access', () => {
       expect(principal).toEqual({
         kind: 'user',
         id: f.s.acme.ownerId,
-        role: 'Contributor',
+        // U2: the seeded owner is the organisation's Admin.
+        role: 'Admin',
         organisationId: acme.organisationId,
         via: 'session',
       });

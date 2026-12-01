@@ -63,6 +63,42 @@ jobs:
       - if: steps.crate.outputs.exists == 'true'
         run: cargo fmt --check && cargo clippy -- -D warnings && cargo test
 
+  # U3 (infrastructure design Q1): the knowledge-graph load test at 10,000 items, only when a pull
+  # request changes a path in test/load/u3-paths.txt. A missed target fails the job and blocks the
+  # merge. The test starts its own throwaway PostgreSQL 16 (testcontainers) with generated passwords.
+  load-u3:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed paths that trigger the load test
+        id: paths
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          run=false
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            while IFS= read -r file; do
+              # In [[ == ]], * also matches /, so "dir/**" covers everything below dir.
+              if [[ -n "$file" && "$file" == $pattern ]]; then run=true; fi
+            done <<< "$changed"
+          done < test/load/u3-paths.txt
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Load test needed: $run"
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Load test (every target in u3 performance-requirements.md)
+        run: npx vitest run --coverage.enabled=false test/load/u3.load.ts
+
   end-to-end:
     runs-on: ubuntu-24.04
     needs: checks

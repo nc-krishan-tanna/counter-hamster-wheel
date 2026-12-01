@@ -91,7 +91,8 @@ describe('read (W5, W6)', () => {
     ]);
     expect(view.names[f.s.acme.groupId]).toBe('Owners');
     expect(view.etag).toBe(`"${item.versionId}"`);
-    expect(await itemVersions(f.db, f.contributor, item.itemId)).toHaveLength(1);
+    // U3 returns U1's versions beside the history entries.
+    expect((await itemVersions(f.db, f.contributor, item.itemId)).versions).toHaveLength(1);
   });
 
   it('BR4.2: search finds approved items only', async () => {
@@ -128,6 +129,22 @@ describe('read (W5, W6)', () => {
     await expect(readItem(f.db, f.owner, pendingCreate.itemId)).rejects.toMatchObject({
       code: 'not-found',
     });
+  });
+
+  it('R-06: a page of proposals is not cut short by proposals the reader cannot see', async () => {
+    // The newest proposal is a create the agent may not see; a page of one must still hold one.
+    const hidden = await propose(f.db, f.contributor, f.createInput({ title: 'Hidden newest' }), {
+      idempotencyKey: randomUUID(),
+      channel: 'web',
+    });
+    const page = await listVisibleProposals(f.db, f.agent, { limit: 1 });
+    expect(page).toHaveLength(1);
+    expect(page[0]!.proposalId).not.toBe(hidden.proposalId);
+    const own = await listVisibleProposals(f.db, f.contributor, { limit: 1 });
+    expect(own.map((p) => p.proposalId)).toEqual([hidden.proposalId]);
+    // A group member sees it through the Owners group named as owner.
+    const owner = await listVisibleProposals(f.db, f.owner, { status: 'open', limit: 1 });
+    expect(owner.map((p) => p.proposalId)).toEqual([hidden.proposalId]);
   });
 
   it('a change proposal shows the current version beside it', async () => {

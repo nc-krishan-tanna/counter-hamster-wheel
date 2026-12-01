@@ -1,4 +1,4 @@
-import { requireEnvOrExit } from '@ce/db/config';
+import { MissingEnvError, requireEnvOrExit } from '@ce/db/config';
 
 export const API_ENV = ['DATABASE_URL_API', 'BETTER_AUTH_SECRET', 'PUBLIC_BASE_DOMAIN'] as const;
 
@@ -20,4 +20,85 @@ export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     publicPort: Number(env.PUBLIC_PORT || 443),
     port: Number(env.PORT || 3000),
   };
+}
+
+export type InstallMode = 'self-hosted' | 'hosted';
+
+export interface OAuthClient {
+  clientId: string;
+  clientSecret: string;
+}
+
+/** U2's settings (infrastructure specification, Secrets), read beside `apiConfig`. */
+export interface InstallConfig {
+  installMode: InstallMode;
+  systemDatabaseUrl: string;
+  /** System credentials accepted on the internal address (contract C1). */
+  systemTokens: { worker: string; chatbot?: string };
+  hostingRegion?: string;
+  operatorAddress?: string;
+  operatorSecret?: string;
+  google?: OAuthClient;
+  microsoft?: OAuthClient;
+}
+
+/** Required in every mode, and added in hosted mode (BR6.8, BR6.10, NFR5.7). */
+export const INSTALL_ENV = {
+  always: ['DATABASE_URL_SYSTEM', 'SYSTEM_TOKEN_WORKER'],
+  hosted: ['HOSTING_REGION', 'OPERATOR_BASE_ADDRESS', 'BETTER_AUTH_OPERATOR_SECRET'],
+} as const;
+
+/** Google and Microsoft are optional, but each is a pair: one half alone is a missing value. */
+const OAUTH_PAIRS = [
+  ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+  ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
+] as const;
+
+/** Throws `MissingEnvError` naming every missing (or invalid) key; never a value. */
+export function installConfig(env: NodeJS.ProcessEnv = process.env): InstallConfig {
+  const mode = env.INSTALL_MODE || 'self-hosted';
+  const missing: string[] = [];
+  if (mode !== 'self-hosted' && mode !== 'hosted') missing.push('INSTALL_MODE');
+  const required = [...INSTALL_ENV.always, ...(mode === 'hosted' ? INSTALL_ENV.hosted : [])];
+  missing.push(...required.filter((name) => !env[name]));
+  for (const pair of OAUTH_PAIRS) {
+    if (pair.some((name) => env[name])) missing.push(...pair.filter((name) => !env[name]));
+  }
+  if (missing.length > 0) throw new MissingEnvError(missing);
+  // Every name read below was checked present above.
+  const get = (name: string) => env[name] ?? '';
+  const pair = (id: string, secret: string) =>
+    env[id] ? { clientId: get(id), clientSecret: get(secret) } : undefined;
+  return {
+    installMode: mode as InstallMode,
+    systemDatabaseUrl: get('DATABASE_URL_SYSTEM'),
+    systemTokens: {
+      worker: get('SYSTEM_TOKEN_WORKER'),
+      ...(env.SYSTEM_TOKEN_CHATBOT ? { chatbot: env.SYSTEM_TOKEN_CHATBOT } : {}),
+    },
+    ...(mode === 'hosted'
+      ? {
+          hostingRegion: env.HOSTING_REGION,
+          operatorAddress: env.OPERATOR_BASE_ADDRESS,
+          operatorSecret: env.BETTER_AUTH_OPERATOR_SECRET,
+        }
+      : {}),
+    ...(pair('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET')
+      ? { google: pair('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET') }
+      : {}),
+    ...(pair('MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET')
+      ? { microsoft: pair('MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET') }
+      : {}),
+  };
+}
+
+/** Startup form of `installConfig`: prints the missing names and exits (NFR5.2). */
+export function installConfigOrExit(env: NodeJS.ProcessEnv = process.env): InstallConfig {
+  try {
+    return installConfig(env);
+  } catch (error) {
+    if (!(error instanceof MissingEnvError)) throw error;
+    console.error(error.message);
+    process.exit(1);
+  }
 }

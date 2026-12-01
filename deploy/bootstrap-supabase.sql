@@ -7,6 +7,9 @@
 CREATE ROLE ce_migrate LOGIN NOSUPERUSER NOCREATEROLE NOBYPASSRLS PASSWORD '<ce_migrate password>';
 CREATE ROLE ce_api LOGIN NOSUPERUSER NOCREATEROLE NOBYPASSRLS PASSWORD '<ce_api password>';
 CREATE ROLE ce_worker LOGIN NOSUPERUSER NOCREATEROLE NOBYPASSRLS PASSWORD '<ce_worker password>';
+-- U2: Tenancy's cross-organisation lookups only (the same role deploy/upgrade-u2.sql creates on
+-- an existing project; migrate grants it EXECUTE on five functions and nothing else).
+CREATE ROLE ce_system LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD '<ce_system password>';
 
 -- ce_migrate creates our tables in public and owns the job-queue schema.
 GRANT CREATE ON SCHEMA public TO ce_migrate;

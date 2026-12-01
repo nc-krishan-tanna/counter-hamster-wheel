@@ -3,24 +3,12 @@
  * the item first, then the proposal, so decisions on one item queue and never deadlock
  * (reliability design, "Approval in one transaction"). Any failure rolls everything back.
  */
-import { randomUUID } from 'node:crypto';
-import type { OwnerRef, Source } from '@ce/db/schema';
 import type { Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
+import { KnowledgeGraphWriter } from '../knowledge-graph/index.ts';
 import { insertDecision } from '../repo/decisions.ts';
-import {
-  findLiveLink,
-  getVersion,
-  insertItem,
-  insertLink,
-  insertVersion,
-  lockItem,
-  removeLink,
-  setCurrentVersion,
-  type VersionView,
-} from '../repo/items.ts';
-import { isMemberOfAny } from '../repo/principals.ts';
+import { lockItem } from '../repo/items.ts';
 import {
   getProposal,
   lockProposal,
@@ -53,11 +41,20 @@ export interface DecisionResult {
   versionId?: string;
 }
 
-/** BR2.1: a person listed as owner, or a member of a listed group. */
-async function isHumanOwner(trx: OrgTransaction, userId: string, owners: OwnerRef[]) {
-  if (owners.some((o) => o.kind === 'user' && o.ref_id === userId)) return true;
-  const groups = owners.filter((o) => o.kind === 'group' && isUuid(o.ref_id)).map((o) => o.ref_id);
-  return isMemberOfAny(trx, userId, groups);
+/**
+ * U3 W5 (BR6.3 to BR6.5), replacing U1's owner check: the approvers the applying rule gives, for
+ * an item or, for a create proposal, from its proposed owners and context.
+ */
+async function mayApprove(trx: OrgTransaction, userId: string, proposal: ProposalRow) {
+  const changes = proposal.changes;
+  const target =
+    proposal.kind === 'create'
+      ? {
+          owners: changes.owners ?? [],
+          contextId: changes.addLinks?.find((l) => l.linkType === 'in-context')?.toItemId ?? null,
+        }
+      : { itemId: proposal.itemId };
+  return (await KnowledgeGraphWriter.approversFor(trx, target)).approvers.includes(userId);
 }
 
 export async function decide(
@@ -75,10 +72,7 @@ export async function decide(
     const proposal = await lockProposal(trx, input.proposalId);
     if (!proposal) throw notFound();
 
-    const base = proposal.baseVersionId ? await getVersion(trx, proposal.baseVersionId) : undefined;
-    const owners =
-      proposal.kind === 'create' ? (proposal.changes.owners ?? []) : (base?.owners ?? []);
-    if (!(await isHumanOwner(trx, principal.id, owners))) throw new ProblemError('not-an-approver');
+    if (!(await mayApprove(trx, principal.id, proposal))) throw new ProblemError('not-an-approver');
 
     if (proposal.status === 'out-of-date') throw new ProblemError('proposal-out-of-date');
     if (proposal.status !== 'open') throw new ProblemError('already-decided'); // BR2.6
@@ -114,7 +108,7 @@ export async function decide(
     }
     return {
       kind: 'decided' as const,
-      ...(await approve(trx, principal, proposal, base, input.comment)),
+      ...(await approve(trx, principal, proposal, input.comment)),
     };
   });
 
@@ -127,11 +121,8 @@ async function approve(
   trx: OrgTransaction,
   principal: Principal,
   proposal: ProposalRow,
-  base: VersionView | undefined,
   rawComment: string | undefined,
 ) {
-  const now = new Date();
-  const changes = proposal.changes;
   const selfApproved = proposal.proposerId === principal.id; // BR2.4
   const comment = rawComment?.trim() || null;
   const decision = await insertDecision(trx, {
@@ -142,67 +133,12 @@ async function approve(
     isSelfApproval: selfApproved,
   });
 
-  // BR1.6, BR3.3: manual sources carry over unless changed; one new system source per version.
-  const manualSources: Source[] = changes.sources
-    ? changes.sources.map((s) => ({
-        kind: 'manual',
-        title: s.title,
-        ...(s.url ? { url: s.url } : {}),
-      }))
-    : (base?.sources ?? []).filter((s) => s.kind === 'manual');
-  const channel = proposal.origin === 'ai-agent' ? 'mcp' : 'web';
-  const systemSource: Source = {
-    kind: 'system',
-    title: proposal.origin === 'ai-agent' ? 'Proposed by an AI agent' : 'Proposed on the web page',
-    author: proposal.proposerId,
-    channel,
-    recordedAt: proposal.createdAt.toISOString(),
-  };
-
-  // BR3.3: everything the proposal leaves out comes from the base version.
-  const title = changes.title ?? base?.title;
-  const content = changes.content ?? base?.content;
-  const owners = changes.owners ?? base?.owners;
-  if (!title || !content || !owners || (proposal.kind === 'create' && !changes.type)) {
-    throw new Error('approved proposal lacks fields it was validated with');
-  }
-
-  const versionId = randomUUID();
-  if (proposal.kind === 'create') {
-    await insertItem(trx, {
-      itemId: proposal.itemId,
-      type: changes.type ?? '',
-      versionId,
-      reviewedAt: now,
-    });
-  }
-  await insertVersion(trx, {
-    versionId,
-    itemId: proposal.itemId,
-    versionNumber: (base?.versionNumber ?? 0) + 1,
-    title,
-    content,
-    why: changes.why !== undefined ? changes.why : (base?.why ?? null),
-    owners,
-    sources: [...manualSources, systemSource],
+  // U3 W1: the version, links, review date and search row, in this decision's transaction.
+  const { versionId } = await KnowledgeGraphWriter.applyApprovedChange(trx, {
     proposalId: proposal.proposalId,
     approvedBy: principal.id,
-    approvedAt: now,
     flags: selfApproved ? ['self-approved'] : [],
   });
-  for (const link of changes.addLinks ?? []) {
-    await insertLink(trx, {
-      fromItemId: proposal.itemId,
-      toItemId: link.toItemId,
-      linkType: link.linkType,
-      addedInVersionId: versionId,
-    });
-  }
-  for (const link of changes.removeLinks ?? []) {
-    const live = await findLiveLink(trx, proposal.itemId, link.toItemId, link.linkType);
-    if (live) await removeLink(trx, live.link_id, versionId);
-  }
-  if (proposal.kind !== 'create') await setCurrentVersion(trx, proposal.itemId, versionId, now);
   await setProposalStatus(trx, proposal.proposalId, 'approved');
   await markOpenSiblingsOutOfDate(trx, proposal.itemId, proposal.proposalId);
 
