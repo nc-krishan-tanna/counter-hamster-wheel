@@ -118,8 +118,15 @@ jobs:
           rand() { openssl rand -base64 24 | tr -d '/+='; }
           {
             echo "POSTGRES_PASSWORD=$(rand)"
-            for r in MIGRATE API WORKER; do echo "CE_${r}_PASSWORD=$(rand)"; done
+            for r in MIGRATE API WORKER SYSTEM; do echo "CE_${r}_PASSWORD=$(rand)"; done
             echo "BETTER_AUTH_SECRET=$(rand)$(rand)"
+            echo "BETTER_AUTH_OPERATOR_SECRET=$(rand)$(rand)"
+            echo "SYSTEM_TOKEN_WORKER=$(rand)$(rand)"
+            echo "SYSTEM_TOKEN_CHATBOT=$(rand)$(rand)"
+            # No real email in CI: mailpit is the local catcher (U2); W7 sends no mail.
+            echo "MAIL_PROVIDER=mailpit"
+            echo "MAILPIT_URL=http://mailpit:8025"
+            echo "MAIL_FROM_ADDRESS=noreply@localhost"
             echo "PUBLIC_BASE_DOMAIN=localhost"
             for v in SEED_ACME_CONTRIBUTOR_PASSWORD SEED_ACME_OWNER_PASSWORD SEED_GLOBEX_OWNER_PASSWORD; do echo "$v=$(rand)"; done
             echo "SEED_ACME_AGENT_TOKEN=ce_$(rand)"
@@ -130,6 +137,7 @@ jobs:
             echo "DATABASE_URL_MIGRATE=postgres://ce_migrate:${CE_MIGRATE_PASSWORD}@postgres:5432/ce"
             echo "DATABASE_URL_API=postgres://ce_api:${CE_API_PASSWORD}@postgres:5432/ce"
             echo "DATABASE_URL_WORKER=postgres://ce_worker:${CE_WORKER_PASSWORD}@postgres:5432/ce"
+            echo "DATABASE_URL_SYSTEM=postgres://ce_system:${CE_SYSTEM_PASSWORD}@postgres:5432/ce"
           } >> .env
       # 8. Build the five images.
       - run: docker compose build
@@ -155,12 +163,12 @@ jobs:
           set -a; . ./.env; set +a
           docker network create ce-hosted
           docker run -d --name supabase-standin --network ce-hosted -e POSTGRES_DB=ce -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-            -e CE_MIGRATE_PASSWORD -e CE_API_PASSWORD -e CE_WORKER_PASSWORD \
+            -e CE_MIGRATE_PASSWORD -e CE_API_PASSWORD -e CE_WORKER_PASSWORD -e CE_SYSTEM_PASSWORD \
             -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" postgres:16-bookworm
           until docker exec supabase-standin pg_isready -U postgres -d ce; do sleep 1; done
           sleep 2
           docker exec supabase-standin psql -U postgres -d ce -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
-          for v in MIGRATE API WORKER; do
+          for v in MIGRATE API WORKER SYSTEM; do
             lower=$(echo "$v" | tr 'A-Z' 'a-z'); pw_var="CE_${v}_PASSWORD"
             echo "DATABASE_URL_${v}=postgres://ce_${lower}:${!pw_var}@supabase-standin:5432/ce" >> .env
           done
@@ -176,7 +184,7 @@ jobs:
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
           E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
-      - if: failure()
+      - if: failure() && hashFiles('compose.ci-network.yaml') != ''
         run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
       # 10. Rollback rehearsal: this change's migrate, then main's api and worker images.
       - name: Rollback rehearsal
