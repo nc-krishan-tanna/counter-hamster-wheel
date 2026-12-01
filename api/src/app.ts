@@ -1,6 +1,8 @@
 /**
- * The api's Fastify application: health and metrics outside the chain, Better Auth's routes behind
- * the organisation hook, and /v1 and /mcp behind organisation, authentication and Origin hooks.
+ * The api's Fastify application. U2 replaces U1's hook chain with the request pipeline and route
+ * classes (security design, W3): health and metrics outside it; Better Auth's routes as
+ * organisation-public; /v1 and /mcp signed in; sign-up at the bare address; the operator API at
+ * the operator address; the worker's lookups on the internal address.
  */
 import { randomUUID } from 'node:crypto';
 import Fastify, {
@@ -11,21 +13,27 @@ import Fastify, {
 } from 'fastify';
 import type { Auth } from '@ce/db/auth';
 import type { Principal } from './access/principal.ts';
-import { expectedOrigin } from './access/origin.ts';
+import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
+import { createAlerts, type Alerts } from './alerts.ts';
+import { authRequest } from './auth.ts';
 import type { Db } from './db/pool.ts';
+import { noInboxYet, type ServiceDeps } from './deps.ts';
 import { ProblemError, problemBody, type FieldError } from './domain/errors.ts';
+import { createKnowledge, type Knowledge } from './domain/knowledge.ts';
 import { registerHealth } from './health.ts';
-import {
-  authenticationHook,
-  organisationHook,
-  originHook,
-  type AccessConfig,
-} from './hooks/access.ts';
+import type { AccessConfig } from './hooks/access.ts';
+import { bindKnowledgeGraphMetrics } from './knowledge-graph/index.ts';
 import { handleMcpRequest } from './mcp/server.ts';
 import { createApiMetrics, type ApiMetrics } from './metrics.ts';
 import { documentedPath } from './openapi.ts';
+import { hitLimit, LIMITS, peekLimit } from './access/rate-limits.ts';
 import type { Organisation } from './repo/organisations.ts';
+import { registerOperatorRoutes } from './routes/operator.ts';
+import { registerU2Routes } from './routes/u2.ts';
 import { registerV1Routes } from './routes/v1.ts';
+import type { OperatorAuth } from './tenancy/index.ts';
+import { createU2Operations, type U2Operations } from './u2-operations.ts';
+import { expectedOrigin } from './access/origin.ts';
 import { sendWebResponse, toWebRequest } from './web-request.ts';
 
 declare module 'fastify' {
@@ -36,6 +44,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** `METHOD /path` of every route, with documented `{param}` paths (OpenAPI check). */
     registeredRoutes: string[];
+    alerts: Alerts;
   }
 }
 
@@ -46,11 +55,20 @@ export interface AppDeps {
   metrics?: ApiMetrics;
   /** Where JSON log lines go (stdout by default). */
   logStream?: { write(line: string): void };
+  /** U2: services, the operator instance and the system credentials. */
+  u2?: {
+    services: ServiceDeps;
+    operatorAuth?: OperatorAuth;
+    operatorAddress?: string;
+    systemTokens: { worker?: string; chatbot?: string };
+    authSecret?: string;
+  };
 }
 
-/** What route and tool modules receive: never the raw pool for queries of their own. */
+/** What route and tool modules receive: never a raw database handle (R-02, C7). */
 export interface RouteContext {
-  db: Db;
+  knowledge: Knowledge;
+  u2: U2Operations;
   metrics: ApiMetrics;
   logError(error: unknown): void;
 }
@@ -58,6 +76,8 @@ export interface RouteContext {
 const REQUEST_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 function sendProblem(reply: FastifyReply, error: ProblemError) {
+  reply.request.problemCode = error.code;
+  if (error.retryAfter) reply.header('retry-after', String(error.retryAfter));
   return reply
     .code(error.status)
     .type('application/problem+json')
@@ -76,8 +96,23 @@ function validationErrors(error: FastifyError): FieldError[] {
   });
 }
 
+/** U1 callers (tests, the walking skeleton) pass no U2 services: a self-hosted install, no queue. */
+function defaultServices(deps: AppDeps): ServiceDeps {
+  return {
+    db: deps.db,
+    sys: deps.db,
+    auth: deps.auth,
+    queue: { enqueue: async () => Promise.reject(new Error('no job queue configured')) },
+    notify: noInboxYet,
+    install: { installMode: 'self-hosted' },
+    now: () => new Date(),
+  };
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const metrics = deps.metrics ?? createApiMetrics();
+  bindKnowledgeGraphMetrics(metrics);
+  const services = deps.u2?.services ?? defaultServices(deps);
   const app = Fastify({
     logger: {
       level: 'info',
@@ -92,6 +127,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return typeof given === 'string' && REQUEST_ID.test(given) ? given : randomUUID();
     },
     ajv: { customOptions: { allErrors: true } },
+    // Step 1 (review R-05): forwarded-for only from the private network.
+    trustProxy: TRUSTED_PROXIES,
   });
 
   const logError = (error: unknown) => {
@@ -102,18 +139,39 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       'request failed',
     );
   };
-  const ctx: RouteContext = { db: deps.db, metrics, logError };
+  const u2 = createU2Operations(services, {
+    baseDomain: deps.config.baseDomain,
+    publicPort: deps.config.publicPort,
+    authSecret: deps.u2?.authSecret ?? '',
+  });
+  const ctx: RouteContext = { knowledge: createKnowledge(deps.db), u2, metrics, logError };
 
   app.decorate('registeredRoutes', [] as string[]);
+  app.decorate('alerts', createAlerts(metrics));
   app.addHook('onRoute', (route) => {
     for (const method of ([] as string[]).concat(route.method))
       app.registeredRoutes.push(`${method} ${documentedPath(route.url ?? route.path)}`);
   });
+  enforceRouteClasses(app);
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id);
   });
-  // One line and one sample per completed request (NFR13.2, NFR2.1).
+  app.addHook(
+    'onRequest',
+    pipelineHook({
+      services,
+      auth: deps.auth,
+      operatorAuth: deps.u2?.operatorAuth,
+      baseDomain: deps.config.baseDomain,
+      publicPort: deps.config.publicPort,
+      operatorAddress: deps.u2?.operatorAddress,
+      systemTokens: deps.u2?.systemTokens ?? {},
+      metrics,
+    }),
+  );
+  // One line and one sample per completed request (NFR13.2, NFR2.1); refusals carry their code
+  // and ids only (NFR13.5).
   app.addHook('onResponse', async (request, reply) => {
     const route = request.routeOptions.url ?? 'unmatched';
     const labels = { method: request.method, route, status: String(reply.statusCode) };
@@ -122,9 +180,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     request.log.info(
       {
         org: request.organisation?.organisationId,
+        principal: request.principal?.id ?? request.operatorId,
         method: request.method,
         route,
         status: reply.statusCode,
+        ...(request.problemCode ? { code: request.problemCode } : {}),
         ms: Math.round(reply.elapsedTime),
       },
       'request',
@@ -150,43 +210,111 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.setNotFoundHandler((_request, reply) => sendProblem(reply, new ProblemError('not-found')));
 
   registerHealth(app, { db: deps.db, registry: metrics.registry });
+  app.get('/alerts', { config: { routeClass: 'health' } }, async (_request, reply) =>
+    reply.type('text/plain').send(await app.alerts.report()),
+  );
 
-  await app.register(async (scoped) => {
-    scoped.addHook('onRequest', organisationHook(deps.db, deps.config));
-
-    // Better Auth's own routes (sign-in, sign-out, session); it checks its trusted origins itself.
-    scoped.route({
-      method: ['GET', 'POST'],
-      url: '/api/auth/*',
-      handler: async (request, reply) =>
-        sendWebResponse(reply, await deps.auth.handler(toWebRequest(request))),
-    });
-
-    await scoped.register(async (secured) => {
-      secured.addHook('onRequest', authenticationHook(deps.db, deps.auth));
-      secured.addHook('onRequest', originHook(deps.config));
-      registerV1Routes(secured, ctx);
-
-      // MCP is for agents' bearer tokens (C2).
-      secured.post('/mcp', async (request, reply) => {
-        const principal = request.principal;
-        if (!principal || principal.kind !== 'service-account')
-          throw new ProblemError('unauthenticated');
-        const origin = expectedOrigin({
-          address: request.organisation?.address ?? '',
-          ...deps.config,
+  // Better Auth's own routes (organisation-public). Password sign-in goes through U2's limits.
+  app.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    config: { routeClass: 'org-public' },
+    handler: async (request, reply) => {
+      const organisationId = request.organisation?.organisationId ?? '';
+      if (request.method === 'POST' && request.url.split('?')[0] === '/api/auth/sign-in/email') {
+        const body = (request.body ?? {}) as { email?: unknown; password?: unknown };
+        const started = performance.now();
+        const res = await u2.signInWithPassword({
+          organisationId,
+          email: typeof body.email === 'string' ? body.email : '',
+          password: typeof body.password === 'string' ? body.password : '',
+          ip: request.ip,
+          headers: toWebRequest(request).headers,
         });
-        const response = await handleMcpRequest(
-          ctx,
-          principal,
-          (id) => `${origin}/#/items/${id}`,
-          toWebRequest(request),
-          request.body,
-        );
-        return sendWebResponse(reply, response);
-      });
-    });
+        const outcome = res.ok ? 'ok' : res.status === 429 ? 'locked' : 'refused';
+        metrics.signins.inc({ method: 'password', outcome });
+        metrics.passwordSignin.observe({ outcome }, (performance.now() - started) / 1000);
+        if (res.status === 429) metrics.rateLimited.inc({ limit: 'password_account' });
+        if (!res.ok) request.problemCode = res.status === 429 ? 'rate-limited' : 'unauthenticated';
+        return sendWebResponse(reply, res);
+      }
+      return sendWebResponse(
+        reply,
+        await authRequest.run({ organisationId }, () => deps.auth.handler(toWebRequest(request))),
+      );
+    },
   });
+
+  registerV1Routes(app, ctx);
+  registerU2Routes(app, ctx);
+
+  // MCP is for agents' bearer tokens (C2).
+  app.post(
+    '/mcp',
+    { config: { routeClass: 'org-signed-in', action: 'read' } },
+    async (request, reply) => {
+      const principal = request.principal;
+      if (!principal || principal.kind !== 'service-account')
+        throw new ProblemError('unauthenticated');
+      const origin = expectedOrigin({
+        address: request.organisation?.address ?? '',
+        ...deps.config,
+      });
+      const response = await handleMcpRequest(
+        ctx,
+        principal,
+        (id) => `${origin}/#/items/${id}`,
+        toWebRequest(request),
+        request.body,
+      );
+      return sendWebResponse(reply, response);
+    },
+  );
+
+  if (deps.u2?.operatorAuth) {
+    const db = services.db;
+    registerOperatorRoutes(app, ctx, {
+      operatorAuth: deps.u2.operatorAuth,
+      limits: {
+        async locked(email) {
+          const [p, t] = await Promise.all([
+            peekLimit(db, LIMITS.passwordAccount, `operator:${email}`),
+            peekLimit(db, LIMITS.totp, `operator:${email}`),
+          ]);
+          return p.allowed && t.allowed
+            ? { allowed: true, retryAfterSeconds: 0 }
+            : {
+                allowed: false,
+                retryAfterSeconds: Math.max(p.retryAfterSeconds, t.retryAfterSeconds),
+              };
+        },
+        async failed(email, kind) {
+          await hitLimit(
+            db,
+            kind === 'totp' ? LIMITS.totp : LIMITS.passwordAccount,
+            `operator:${email}`,
+          );
+        },
+      },
+      async twoFactorEnabled(email) {
+        const row = await db
+          .selectFrom('operator_user')
+          .select('twoFactorEnabled')
+          .where('email', '=', email)
+          .executeTakeFirst();
+        return row?.twoFactorEnabled === true;
+      },
+    });
+  } else {
+    // No operator instance (self-hosted): the operator paths still have a class, and answer 404.
+    app.all(
+      '/operator/*',
+      { config: { routeClass: 'operator', installMode: 'hosted' } },
+      async () => {
+        throw new ProblemError('not-found');
+      },
+    );
+  }
 
   return app;
 }

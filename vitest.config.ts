@@ -29,6 +29,11 @@ export default defineConfig({
           setupFiles: ['web/test/setup.ts'],
         },
       },
+      // U3 load tests run only when a load file is named (`npx vitest run test/load/u3.load.ts`;
+      // CI job load-u3), never with the full suite.
+      ...(process.argv.some((a) => a.endsWith('.load.ts'))
+        ? [nodeProject('load', ['test/load/**/*.load.ts'])]
+        : []),
       // The W7 end-to-end check runs only against a running stack (unit-test-instructions.md).
       ...(process.env.E2E_BASE_HOSTS
         ? [{ test: { name: 'e2e', include: ['e2e/**/*.test.ts'], testTimeout: 120_000 } }]

@@ -32,6 +32,8 @@ The organisation's knowledge is scattered, its rules change without a record, an
 - **FR1.2** Each item shall have a title, content, type, owner (optional), review period, and the sources it came from. (intent-statement, Q7)
 - **FR1.3** The system shall store typed links between items, and every item page and every answer shall show an item's links. (Q7 of rough mockups: "how knowledge is linked" is what matters most)
 - **FR1.4** An item with no owner shall be visibly marked "unowned" and its proposals routed per FR3.3. (Q9)
+- **FR1.5** Items shall be grouped into contexts, which can sit inside other contexts. A context may carry an approval rule (item owners only; item owners or context owners; context owners only); the highest-level context's rule applies to everything inside it. (added 2026-11-30, U3 Functional Design Q3, Q4)
+- **FR1.6** A context may be temporary, with an optional end date and a "still relevant while" condition; an AI agent shall check temporary contexts on a schedule and raise a proposal to archive one that no longer holds. (added 2026-11-30, U3 Functional Design Q4)
 
 **Acceptance criteria**
 - Given a Contributor creates a business rule linked to a process and a team, when it is approved, then the rule page lists both links and each linked item lists the rule.
@@ -55,6 +57,8 @@ The organisation's knowledge is scattered, its rules change without a record, an
 - **FR3.4** The approver shall be able to Approve, Request changes, or Reject. (wireframes S4)
 - **FR3.5** If an item changed after a proposal was raised against it, the proposal shall be marked out of date and the approver shall see both versions before deciding. (user-flow Flow 2)
 - **FR3.6** Proposals shall appear in a Reviews inbox, filterable to "mine" (proposals waiting for my approval). (wireframes S4)
+- **FR3.7** Any member shall be able to support a proposal once, with an optional comment. A proposal shall show its weight: the number of supporters by role and team, and a role-weighted score (Admin 3, Approver 2, others 1). Weight informs the decider and never approves by itself. (added 2026-11-30, U3 Functional Design feedback and Q5)
+- **FR3.8** When a proposal is held back or rejected by a higher-level context's approval rule and reaches a support threshold (default: 5 supporters or 10% of active people, whichever is smaller; set by Admins), the system shall raise a proposal to that context's owners to re-assess the context, citing the original proposal and its supporters' comments. (added 2026-11-30, U3 Functional Design feedback and Q6)
 
 **Acceptance criteria**
 - Given a proposal changes an item owned by the Finance lead, when a different Approver tries to approve it, then the system refuses.
@@ -183,7 +187,7 @@ Every setting below belongs to one organisation and is changed only by that orga
 ### FR14 Organisations and the hosted service
 
 - **FR14.1** The system shall serve many organisations from one running copy and one database. No person, agent, page, search, answer, MCP call, job, notification, export or log line shall show or change one organisation's data on behalf of another. (Q11)
-- **FR14.2** Every account, person or service account, belongs to exactly one organisation. The same email address may hold separate accounts in different organisations, and signing in names the organisation. (Q14)
+- **FR14.2** Every account, person or service account, belongs to exactly one organisation, and signing in names the organisation. An email address has an account in at most one organisation on the whole service; a third party who works with several organisations is invited with a distinct address in each (for example name+hostorg@domain). (Q14; changed 2026-11-30, U2 NFR Requirements Q3)
 - **FR14.3** On the hosted service, anyone can sign up to create a new organisation and becomes its first Admin. A self-hosted install has no sign-up; its first Admin is created at first run (FR13.2). (Q13)
 - **FR14.4** Operators shall have a console to list organisations with their usage (people, items, storage) and to suspend or reactivate an organisation. A suspended organisation's people and agents cannot sign in or call the API or MCP; its data is kept unchanged. (Q13, Q16)
 - **FR14.5** Operators may open an organisation's knowledge for support. Every such access shall record the operator, the time, what was opened and the reason given, shall be visible to that organisation's Admins, and cannot be edited or deleted. (Q17)
@@ -234,7 +238,7 @@ Every setting below belongs to one organisation and is changed only by that orga
 | A4 | Contributors, Approvers and Admins can be owners; Readers cannot (FR11.4) | An owner must be able to propose; follows the role model you left to me |
 | A5 | Metric targets from the intent statement stay unset for this MVP | You said they are not important at this stage |
 | A6 | ChatGPT projects automated access is unconfirmed; file import is the fallback (FR5.5) | Feasibility hypothesis |
-| A7 | Signing in names the organisation (for example by its own address or a name entered first), so one email can hold accounts in several organisations (FR14.2) | Needed for "one account per organisation" (Q14) with Google and Microsoft sign-in, where the same email is common |
+| A7 | Signing in names the organisation (for example by its own address or a name entered first) (FR14.2). Since 2026-11-30 an email has an account in only one organisation; third parties use a distinct address per organisation | Needed for "one account per organisation" (Q14) |
 | A8 | Each hosted organisation has the same size target as NFR4 (100 people); the hosted service's total capacity target is set before the hosted service launches | Not stated; see Open questions |
 
 ## Out of scope
@@ -257,4 +261,6 @@ Every setting below belongs to one organisation and is changed only by that orga
 
 ## Change log
 
+- 2026-11-30: FR1.5 and FR1.6 (contexts, approval rules, temporary contexts) and FR3.7 and FR3.8 (proposal support, weight, and the context review loop) added from `construction/u3-knowledge-graph/functional-design/functional-design-questions.md` (Q3 to Q6 and the requested-changes feedback). U3 stores contexts, rules and temporary-context data; U6 builds support, weight and the review loop; U4 and U7 build the scheduled temporary-context check; U19 shows them.
+- 2026-11-30: FR14.2 changed: an email address has an account in at most one organisation on the whole service; third parties are invited with a distinct address per organisation (for example name+hostorg@domain). Decided in `construction/u2-identity-admin/nfr-requirements/nfr-requirements-questions.md` Q3. US7.3 AC7.3.1 updated to match.
 - 2026-11-26: hosted multi-organisation service added (FR14, FR11.6, NFR14, NFR15; FR12, FR13.1, FR13.2 and Constraints updated; "one shared hosted service for many organisations" removed from Out of scope). Decided during U1 Infrastructure Design (`construction/u1-walking-skeleton/infrastructure-design/infrastructure-design-questions.md` Q1, Q2) and detailed in Q11 to Q17 here.

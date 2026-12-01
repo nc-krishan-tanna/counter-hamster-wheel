@@ -14,7 +14,9 @@ export interface Principal {
   role: string;
   organisationId: string;
   /** How the credential arrived; the Origin rule applies to sessions only. */
-  via?: 'session' | 'bearer';
+  via?: 'session' | 'bearer' | 'system';
+  /** U2 support reads (BR7.4): every query runs in a read-only transaction. */
+  readOnly?: boolean;
 }
 
 const unauthenticated = () => new ProblemError('unauthenticated');

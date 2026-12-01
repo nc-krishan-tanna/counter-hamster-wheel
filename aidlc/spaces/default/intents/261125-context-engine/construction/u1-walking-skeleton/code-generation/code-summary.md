@@ -48,14 +48,52 @@ Built from the approved `code-generation-plan.md` (19 steps), tests first (team 
 
 Written after Green rather than before: coverage tests for the entry points (`api/test/http/main.u1.test.ts`, `web/test/app.u1.test.tsx`, the worker's start and config tests, after startup moved into `startApi`/`startWorker` and `App.tsx` split from `main.tsx`), the `ownersGroupId` seed change, and the fix for a shutdown crash the SIGTERM test caught (Better Auth's background trusted-origins lookup ran after the pool closed; it now fails closed and logs).
 
+## Second attempt (2026-11-30): review-01 findings
+
+Review `reviews/review-01.md` was NOT-READY with R-01 to R-08. This attempt fixed each one, tests first.
+
+### Files changed in this attempt
+
+- New: `api/src/domain/knowledge.ts`, `scripts/check-workflows.ts`.
+- Changed: `api/src/app.ts`, `api/src/routes/v1.ts`, `api/src/mcp/server.ts`, `api/src/domain/read.ts`, `api/src/repo/proposals.ts`, `api/src/jobs/job-queue.ts`, `worker/src/main.ts`, `eslint.config.js`, `.github/workflows/deploy.yml`, `.github/workflows/release.yml`.
+- Tests: `api/test/domain/read.u1.test.ts` (new R-06 test); the Red tests `api/test/lint/module-boundaries.u1.test.ts`, `worker/test/job-queue.u1.test.ts`, `worker/test/job-expiry.u1.test.ts` and `scripts/test/check-workflows.u1.test.ts` were already in the workspace, failing, and only reformatted by Prettier.
+- Contract: an "Additive changes made by U1's implementation" paragraph under C3 in `inception/contract-design/contract-summary.md`.
+
+### How each finding was handled
+
+| ID | Resolution |
+|---|---|
+| R-01 | The deploy job runs only when `workflow_run.event == 'push'` and `head_repository.full_name == github.repository` (or on `workflow_dispatch`). Its first step after checkout (`fetch-depth: 0`) is `git merge-base --is-ancestor "$SHA" origin/main`, before `npm ci` or any build. `scripts/check-workflows.ts` reads the deploy job's own `if:` (comments do not count). Its test "passes on this repository" runs in `npm test`, so CI fails if the gate is removed. |
+| R-02 | `RouteContext` now holds `knowledge` (from `createKnowledge(db)` in `domain/knowledge.ts`), `metrics` and `logError`, and no `Db`. Every knowledge operation runs inside `withOrganisation` in the domain layer. The ESLint rule for `api/src/routes/**` and `api/src/mcp/**` now refuses `**/db/pool*`, `pg`, `pg-boss` and `kysely`, type imports included. `module-boundaries.u1.test.ts` checks both the type and the lint rule. |
+| R-03 | The worker is the one process that runs pg-boss maintenance (`supervise: true`, as `ce_worker`, which needs only its existing DML rights on `pgboss`). The api and `migrate` keep `supervise: false`. Retention: finished jobs are archived 12 hours after completion and the archive is deleted after 7 days (pg-boss defaults). After each maintenance run the worker sets a dead letter's `keep_until` to 30 days after it was dead-lettered (`applyDeadLetterRetention`, C3 `retentionDays: 30`). Tests: an abandoned active job comes back as attempt 2 after its expiry, and a dead letter is kept exactly 30 days. |
+| R-04 | Implemented rather than recorded as omissions. `enqueue` takes `idempotencyKey` (scoped to the organisation and job type, serialised with a transaction advisory lock), `runAfter` and `version`. `Job` has `version`, `idempotencyKey`, `maxAttempts`, `createdAt` and `runAfter`. `fail(..., retryable: false)` ends the job at once as its final attempt. `defer` logs its reason with the job id only. `deadLetters` takes `{ type, cursor, limit }` (default 50, at most 200) and returns `{ deadLetters, nextCursor }`; a bad cursor is refused. The additive parts (`version`, `limit` and `nextCursor`, the idempotency window, where maintenance runs) are recorded under C3. |
+| R-05 | NFR4.2 now targets `api/src/jobs/job-queue.ts` (tests: `worker/test/job-leases.u1.test.ts`, `worker/test/job-expiry.u1.test.ts`). The crash-recovery part is covered now that R-03 is fixed. NFR10.2 targets `api/src/domain/decide.ts` (test: `api/test/domain/decide-concurrency.u1.test.ts`). |
+| R-06 | The visibility rule for open create proposals is now a SQL condition (`visibleTo` in `repo/proposals.ts`), used by both the list and the single-proposal read, so `limit` counts visible rows only. The old in-memory `canSee` was removed. |
+| R-07 | `deploy` has `run-name: deploy <sha>`. `release` also requires a successful `deploy` run with that name. A deploy succeeds only after the live health check and W7 pass, and a rolled-back deploy ends as a failure. |
+| R-08 | Ran on this machine (pulls work now): `docker compose build` built all four Compose images, `docker compose up -d --wait` brought every service up healthy (`migrate` exited 0), and the W7 check passed: `E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE=<Caddy root> npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts` gave 1 file, 5 tests passed. The `.env` was generated with CI's own script and deleted afterwards, and the stack was taken down with `-v`. Not run: the `web-hosted` image, the hosted shape, the restart step and the rollback rehearsal. |
+
+### TDD record for this attempt (Red runs)
+
+`npx vitest run --coverage.enabled=false u1.test` before any fix: 4 files failed, 30 passed; 9 tests failed, 202 passed, 2 skipped.
+- `module-boundaries`: `import type { Kysely } from 'kysely'` was not refused in `api/src/routes` or `api/src/mcp`.
+- `job-queue`: `expected { …(5) } to deeply equal { …(9) }` (missing Job fields); idempotent enqueue gave two ids; `runAfter` not held; the non-retryable failure was retried; `deadLetters` returned no page (`Cannot read properties of undefined (reading 'map')`); `defer` logged nothing.
+- `job-expiry`: `Cannot read properties of undefined (reading 'on')` (the worker exposed no supervising boss).
+- `check-workflows`: `Cannot find module '../check-workflows.ts'`.
+- R-06, a new test: `expected [] to have a length of 1 but got +0`.
+
+### Results of this attempt
+
+- `npx vitest run --coverage.enabled=false u1.test`: 34 files, 219 tests passed.
+- Full suite with coverage (`npx vitest run --coverage.enabled=true`): 219 passed, exit 0 with every threshold met. V8 lines: all files 93.07%. Per package, counted from `coverage-final.json`: api about 95%, worker 83.8%, web about 95%, db about 82%.
+- `npm run typecheck`: passes (root and five workspaces). `npm run lint`: no problems. `npm run format:check`: all files formatted.
+
 ## Tests written but not executed in this stage
 
 | Test or check | Reason |
 |---|---|
-| Docker image builds (`api`, `worker`, `db`, `web`, `web-hosted`) | This machine could not pull base images (`docker pull` stalls at the Docker credential helper); `docker compose config` passes for both shapes |
-| `docker compose up` and the W7 end-to-end check (`e2e/w7.u1.test.ts`) | Needs the images above; the test runs only when `E2E_BASE_HOSTS` is set. This is the skeleton's recorded verification; it runs in CI and in Build and Test |
-| Caddy configuration | Never parsed by Caddy here (no image); directive order checked by reading |
-| GitHub Actions workflows (`ci`, `deploy`, `release`, `uptime`) | Run on the first pull request; the gitleaks and oasdiff tags (v8.28.0, v1.11.7) are not yet checked against their registries |
+| `web-hosted` image, hosted-shape W7, restart (NFR10.7) and rollback rehearsal | Not in this attempt's scope (R-08 asked for compose up and W7). They run in CI's end-to-end job. |
+| Caddy configuration for the hosted shape (`Caddyfile.hosted`) | Needs the `web-hosted` image and DNS; the self-hosted `Caddyfile` did run in the W7 check above. |
+| GitHub Actions workflows (`ci`, `deploy`, `release`, `uptime`) | Run on the first pull request. The deploy and release gates are checked statically by `scripts/check-workflows.ts`. The gitleaks and oasdiff tags (v8.28.0, v1.11.7) are not yet checked against their registries. |
 
 ## Deviations from the plan
 

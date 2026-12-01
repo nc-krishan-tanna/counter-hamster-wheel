@@ -412,6 +412,8 @@ shared-schema:
     organisations: "every job belongs to one organisation (job.organisationId); scheduled work (connection.sync, freshness.daily-check) is enqueued once per active organisation by a scheduler that lists organisations through U2's Tenancy interface; payloads never carry another organisation's ids"
 ```
 
+**Additive changes made by U1's implementation (code review R-04, 2026-11-30):** `enqueue` also takes `version?` (the job type's payload version, default 1). `deadLetters` also takes `limit` (default 50, at most 200) and returns `{ deadLetters, nextCursor }`, following the C1 pagination rule. An idempotency key is scoped to the organisation and job type, and a repeat is recognised while the first job is still in the queue table (until it is archived, 12 hours after it finishes). pg-boss maintenance (expiry of abandoned jobs, archiving, deletion) runs in the `worker`; a dead letter is kept 30 days from when it was dead-lettered, then archived, and the archive is deleted after 7 days.
+
 **Job types:**
 
 ```yaml
@@ -597,6 +599,10 @@ shared-schema:
     operations:
       notify: "recipientId, kind, subjectRef -> notificationId; writes the inbox entry and enqueues notification.deliver in the caller's transaction"
 ```
+
+**Additive operations added to `Access` by U2's design (2026-11-30, `construction/u2-identity-admin/functional-design/functional-spec.md`):** `organisationForChatWorkspace(platform, externalWorkspaceId) -> organisationId | none` and `activeOrganisations() -> organisationIds[]`, both under the `ce_system` role only; `recordChatIdentity(platform, externalUserId, email)`, which creates or refreshes the chat user's work email in the current organisation; and `canOwn(ownerEntry) -> allow | deny(reason)`. The four operations above keep their signatures.
+
+**Additive operations added by U3's design (2026-11-30, `construction/u3-knowledge-graph/functional-design/functional-spec.md`):** `KnowledgeGraphWriter.approversFor(itemId) -> approver userIds, the approval rule used, and the governing context id or none` (FR1.5, FR3.8; consumer U6); `KnowledgeGraphReader.typeDefinitions() -> active item and link types` (consumers U6, U19); `KnowledgeGraphReader.temporaryContexts(asOf) -> contexts due for a relevance check` (FR1.6; consumers U4, U7); `KnowledgeGraphWriter.recordConfirmation(itemId, userId)` (FR10.4; consumer U7). `approversFor` also accepts, for a create proposal, the proposed owners and context instead of an itemId. Additive changes to existing operations: `owners` returns each item's current owners list or unowned (owners are a list since U1); `getItems` also takes `atTime`; `neighbours` also takes `includeArchived` (default false).
 
 ### C8 Health and metrics
 

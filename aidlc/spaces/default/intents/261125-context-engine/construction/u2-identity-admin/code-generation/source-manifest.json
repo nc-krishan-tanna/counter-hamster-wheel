@@ -1,0 +1,33 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-identity-admin",
+  "version": 1,
+  "writes": [
+    { "path": "db/init/02-ce-system.sql" },
+    { "path": "db/better-auth-operator.config.ts" },
+    { "path": "db/src/" },
+    { "path": "db/test/" },
+    { "path": "api/openapi/" },
+    { "path": "api/src/" },
+    { "path": "api/test/" },
+    { "path": "worker/src/" },
+    { "path": "worker/test/" },
+    { "path": "worker/package.json" },
+    { "path": "package-lock.json" },
+    { "path": "e2e/w8.u2.test.ts" },
+    { "path": "test/postgres.ts" },
+    { "path": "scripts/check-isolation.ts" },
+    { "path": "scripts/test/check-isolation.u2.test.ts" },
+    { "path": "deploy/upgrade-u2.sql" },
+    { "path": "deploy/bootstrap-supabase.sql" },
+    { "path": "deploy/Caddyfile.hosted" },
+    { "path": "deploy/caddy-routes.caddy" },
+    { "path": "deploy/README.md" },
+    { "path": "compose.yaml" },
+    { "path": ".env.example" },
+    { "path": ".prettierignore" },
+    { "path": "eslint.config.js" },
+    { "path": ".github/workflows/deploy.yml" },
+    { "path": ".github/workflows/uptime.yml" }
+  ]
+}

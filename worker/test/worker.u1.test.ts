@@ -106,7 +106,16 @@ describe('worker', () => {
     const main = fileURLToPath(new URL('../src/main.ts', import.meta.url));
     const port = String(39_000 + Math.floor(Math.random() * 1000));
     const child = spawn(process.execPath, [main], {
-      env: { PATH: process.env.PATH, DATABASE_URL_WORKER: t.url('ce_worker'), PORT: port },
+      env: {
+        PATH: process.env.PATH,
+        DATABASE_URL_WORKER: t.url('ce_worker'),
+        PORT: port,
+        // U2 required keys (worker/src/config.ts mailConfig); Mailpit is never called here.
+        MAIL_PROVIDER: 'mailpit',
+        MAILPIT_URL: 'http://127.0.0.1:9',
+        MAIL_FROM_ADDRESS: 'noreply@ce.example',
+        SYSTEM_TOKEN_WORKER: 'worker-token-for-tests-only-0123456789',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';

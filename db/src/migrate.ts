@@ -1,30 +1,83 @@
 /**
  * The `migrate` image entry point (one-shot, as ce_migrate): Kysely migrations (tables, row-level
- * security, the definer function), pg-boss schema and queues, grants, then the seed. Every part is
+ * security, the definer functions), pg-boss schema and queues, grants, then the seed. Every part is
  * idempotent, so running the same release's migrate twice changes nothing; then it exits 0.
+ * `migrate --check` (U2, infrastructure CI/CD) only verifies the deploy is ready and changes nothing.
  */
 import { Kysely, PostgresDialect } from 'kysely';
 import { Migrator, type Migration } from 'kysely/migration';
 import pg from 'pg';
 import { createAuth } from './auth.ts';
-import { migrateConfig } from './config.ts';
+import { deployMissingKeys, migrateConfig } from './config.ts';
 import { applyGrants } from './grants.ts';
 import * as m0001 from './migrations/0001_organisations.ts';
 import * as m0002 from './migrations/0002_better_auth.ts';
 import * as m0003 from './migrations/0003_knowledge.ts';
 import * as m0004 from './migrations/0004_row_level_security.ts';
+import * as m0005 from './migrations/0005_tenancy.ts';
+import * as m0006 from './migrations/0006_identity.ts';
+import * as m0007 from './migrations/0007_settings.ts';
+import * as m0008 from './migrations/0008_rate_limits_and_operators.ts';
+import * as m0009 from './migrations/0009_policies_grants_functions.ts';
+import * as m0010 from './migrations/0010_item_types.ts';
+import * as m0011 from './migrations/0011_versions_and_links.ts';
+import * as m0012 from './migrations/0012_ownership_confirmations_search.ts';
+import * as m0013 from './migrations/0013_u3_policies_grants.ts';
+import * as m0014 from './migrations/0014_owner_groups_contributor.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
-import { runSeed } from './seed.ts';
+import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
 
-const MIGRATIONS: Record<string, Migration> = {
+/** Every release's migrations by name, in order (exported for the U1-to-U2 upgrade test). */
+export const MIGRATIONS: Record<string, Migration> = {
   '0001_organisations': m0001,
   '0002_better_auth': m0002,
   '0003_knowledge': m0003,
   '0004_row_level_security': m0004,
+  '0005_tenancy': m0005,
+  '0006_identity': m0006,
+  '0007_settings': m0007,
+  '0008_rate_limits_and_operators': m0008,
+  '0009_policies_grants_functions': m0009,
+  '0010_item_types': m0010,
+  '0011_versions_and_links': m0011,
+  '0012_ownership_confirmations_search': m0012,
+  '0013_u3_policies_grants': m0013,
+  '0014_owner_groups_contributor': m0014,
 };
 
+const SYSTEM_ROLE = 'ce_system';
+const missingRole = (role: string) => `role ${role} (run deploy/upgrade-u2.sql)`;
+
+async function roleExists(url: string, role: string) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rowCount } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
+    return rowCount === 1;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * The deploy preflight: every required key present (by name) and the ce_system role created.
+ * Returns what is missing; reads only, so the running copy is untouched either way.
+ */
+export async function checkMigrate(input: {
+  url: string;
+  env: NodeJS.ProcessEnv;
+  systemRole?: string;
+}): Promise<string[]> {
+  const role = input.systemRole ?? SYSTEM_ROLE;
+  const missing = deployMissingKeys(input.env);
+  if (!(await roleExists(input.url, role))) missing.push(missingRole(role));
+  return missing;
+}
+
 export async function runMigrate({ url, env }: { url: string; env: NodeJS.ProcessEnv }) {
+  // Stop before changing anything when the U2 upgrade script has not been run.
+  if (!(await roleExists(url, SYSTEM_ROLE))) throw new Error(`missing ${missingRole(SYSTEM_ROLE)}`);
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
   try {
@@ -33,6 +86,7 @@ export async function runMigrate({ url, env }: { url: string; env: NodeJS.Proces
     if (error) throw error;
     await setupJobQueue(url);
     await applyGrants(db);
+    await ensureSelfHostedOrganisation(db, env);
     if (env.BETTER_AUTH_SECRET) {
       await runSeed(db, createAuth({ pool, secret: env.BETTER_AUTH_SECRET }), env);
     }
@@ -42,6 +96,20 @@ export async function runMigrate({ url, env }: { url: string; env: NodeJS.Proces
 }
 
 if (import.meta.main) {
+  if (process.argv.includes('--check')) {
+    const url = process.env.DATABASE_URL_MIGRATE ?? '';
+    const missing = url
+      ? await checkMigrate({ url, env: process.env }).catch(() => [
+          'DATABASE_URL_MIGRATE (unreachable)',
+        ])
+      : deployMissingKeys(process.env);
+    if (missing.length > 0) {
+      console.error(`migrate --check: missing ${missing.join(', ')}`);
+      process.exit(1);
+    }
+    console.log('migrate --check: ready');
+    process.exit(0);
+  }
   const config = migrateConfig();
   runMigrate({ url: config.DATABASE_URL_MIGRATE, env: process.env }).then(
     () => process.exit(0),

@@ -8,10 +8,15 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import type pg from 'pg';
 
 /**
- * Sign-up is only allowed while this context is set, which only the seed does: U1 has no public
- * sign-up (U2 adds it), and organisation, role and status are never taken from a request.
+ * Sign-up with a fixed organisation and role is allowed while this context is set: the seed, and
+ * U2's first-run claim. Organisation, role and status are never taken from a request.
  */
 export const seedSignUp = new AsyncLocalStorage<{ organisationId: string; role: string }>();
+
+export interface NewUser {
+  email: string;
+  [field: string]: unknown;
+}
 
 export interface AuthSettings {
   pool: pg.Pool;
@@ -19,9 +24,21 @@ export interface AuthSettings {
   baseURL?: BetterAuthOptions['baseURL'];
   trustedOrigins?: BetterAuthOptions['trustedOrigins'];
   advanced?: BetterAuthOptions['advanced'];
+  /**
+   * U2 (BR1.3): outside the seed context, the organisation and role a new account gets, from its
+   * pending invitation; false refuses the account.
+   */
+  onUserCreate?: (user: NewUser) => Promise<{ organisationId: string; role: string } | false>;
+  /** U2: after an account is created (marks its invitation accepted). */
+  afterUserCreate?: (user: { id: string; email: string }) => Promise<void>;
+  /** U2 (BR1.2, BR1.3): false refuses a session (wrong organisation, deactivated). */
+  onSessionCreate?: (session: { userId: string }) => Promise<boolean>;
+  /** U2: the rest of the organisation instance's options (email, providers, plugins). */
+  extra?: Partial<BetterAuthOptions>;
 }
 
 export function createAuth(settings: AuthSettings) {
+  const extra = settings.extra ?? {};
   return betterAuth({
     database: settings.pool,
     secret: settings.secret,
@@ -30,7 +47,8 @@ export function createAuth(settings: AuthSettings) {
     trustedOrigins: settings.trustedOrigins,
     advanced: settings.advanced,
     telemetry: { enabled: false },
-    emailAndPassword: { enabled: true },
+    ...extra,
+    emailAndPassword: { enabled: true, ...extra.emailAndPassword },
     user: {
       additionalFields: {
         organisationId: {
@@ -47,15 +65,33 @@ export function createAuth(settings: AuthSettings) {
       user: {
         create: {
           before: async (user) => {
+            const email = String(user.email).toLowerCase();
             const seed = seedSignUp.getStore();
-            if (!seed) return false;
-            return { data: { ...user, ...seed } };
+            if (seed) return { data: { ...user, email, ...seed } };
+            const placed = settings.onUserCreate
+              ? await settings.onUserCreate({ ...user, email })
+              : false;
+            if (!placed) return false;
+            return { data: { ...user, email, ...placed } };
+          },
+          after: async (user) => {
+            if (!seedSignUp.getStore() && settings.afterUserCreate)
+              await settings.afterUserCreate({ id: user.id, email: user.email });
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            if (seedSignUp.getStore() || !settings.onSessionCreate) return;
+            return (await settings.onSessionCreate({ userId: session.userId })) ? undefined : false;
           },
         },
       },
     },
-    // Rate limits on the public API come with U20.
-    plugins: [apiKey({ rateLimit: { enabled: false } })],
+    // Rate limits on the public API come with U20; U2's own limiter covers sign-in.
+    rateLimit: { enabled: false },
+    plugins: [apiKey({ rateLimit: { enabled: false } }), ...(extra.plugins ?? [])],
   });
 }
 

@@ -10,7 +10,17 @@ import {
 } from '../../test/fixtures.ts';
 
 const EXPECTED_COLUMNS: Record<string, string[]> = {
-  organisations: ['organisation_id', 'name', 'address', 'status', 'created_at'],
+  // U2 adds the columns after created_at (0005 and 0006 migrations).
+  organisations: [
+    'organisation_id',
+    'name',
+    'address',
+    'status',
+    'created_at',
+    'suspended_reason',
+    'hosting_region',
+    'setup_completed_at',
+  ],
   service_accounts: [
     'service_account_id',
     'organisation_id',
@@ -19,8 +29,10 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'status',
     'api_key_id',
     'created_at',
+    'purpose',
+    'created_by',
   ],
-  groups: ['group_id', 'organisation_id', 'name', 'created_at'],
+  groups: ['group_id', 'organisation_id', 'name', 'created_at', 'role'],
   group_members: ['organisation_id', 'group_id', 'user_id'],
   items: [
     'item_id',
@@ -30,6 +42,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'status',
     'last_reviewed_at',
     'created_at',
+    // U3 (0010).
+    'last_reviewed_by',
   ],
   item_versions: [
     'version_id',
@@ -45,6 +59,17 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'approved_by',
     'approved_at',
     'flags',
+    // U3 (0011).
+    'type_version',
+    'type_fields',
+    'applies_to',
+    'review_period_days',
+    'status',
+    'approval_rule',
+    'valid_until',
+    'still_relevant_while',
+    'proposed_by',
+    'reason',
   ],
   links: [
     'link_id',
@@ -54,6 +79,9 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'link_type',
     'added_in_version_id',
     'removed_in_version_id',
+    // U3 (0011).
+    'added_at',
+    'removed_at',
   ],
   proposals: [
     'proposal_id',

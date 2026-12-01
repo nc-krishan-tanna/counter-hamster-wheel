@@ -13,11 +13,14 @@ export function findMissing(input: {
   routes: string[];
   tools: string[];
   testNames: string[];
+  /** U2 (NFR14.3): every job type needs `isolation: job <type>` too. */
+  jobs?: string[];
 }): string[] {
   const names = new Set(input.testNames);
   return [
     ...input.routes.map((r) => `isolation: ${r}`),
     ...input.tools.map((t) => `isolation: tool ${t}`),
+    ...(input.jobs ?? []).map((j) => `isolation: job ${j}`),
   ].filter((expected) => !names.has(expected));
 }
 
@@ -37,7 +40,13 @@ export async function collectFromRepo(root = ROOT) {
         (m) => m[1] ?? '',
       ),
     );
-  return { routes, tools: [...(TOOL_NAMES as readonly string[])], testNames };
+  const { JOB_TYPES } = await import(join(root, 'db/src/queues.ts'));
+  return {
+    routes,
+    tools: [...(TOOL_NAMES as readonly string[])],
+    jobs: [...(JOB_TYPES as readonly string[])],
+    testNames,
+  };
 }
 
 if (import.meta.main) {
@@ -48,5 +57,5 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log('Every route and MCP tool has an isolation test.');
+  console.log('Every route, MCP tool and job type has an isolation test.');
 }

@@ -15,6 +15,22 @@ import /etc/caddy/caddy-routes.caddy
 
 import internal-health
 
+# U2: the operator console's own address (C9); more specific than the wildcard below, so only
+# the operator API and its sign-in reach the api here. Organisation routes are never served at it.
+operator.{$SERVICE_ADDRESS} {
+	import tls-{$TLS_MODE:dns}
+	@operator path /operator /operator/* /api/operator-auth/*
+	handle @operator {
+		reverse_proxy {$API_UPSTREAMS:api:3000}
+	}
+	handle {
+		root * /srv
+		file_server
+	}
+}
+
+# The bare service address serves sign-up (/v1/signup) and Google and Microsoft's one registered
+# return address (/api/auth/callback/*), both through the shared routes.
 {$SERVICE_ADDRESS}, *.{$SERVICE_ADDRESS} {
 	import tls-{$TLS_MODE:dns}
 	import routes

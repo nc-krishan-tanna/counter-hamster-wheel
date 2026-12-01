@@ -1,0 +1,896 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-identity-admin",
+  "upstream_ids": [
+    "US4.6",
+    "US5.5",
+    "US6.1",
+    "US6.2",
+    "US6.3",
+    "US6.4",
+    "US6.5",
+    "US7.1",
+    "US7.2",
+    "US7.3",
+    "US7.4",
+    "US7.5",
+    "US7.6",
+    "US7.7",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR1.6",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR2.4",
+    "BR2.5",
+    "BR2.6",
+    "BR2.7",
+    "BR3.1",
+    "BR3.2",
+    "BR3.3",
+    "BR3.4",
+    "BR3.5",
+    "BR3.6",
+    "BR3.7",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR4.5",
+    "BR4.6",
+    "BR5.1",
+    "BR5.2",
+    "BR5.3",
+    "BR5.4",
+    "BR5.5",
+    "BR5.6",
+    "BR5.7",
+    "BR5.8",
+    "BR6.1",
+    "BR6.2",
+    "BR6.3",
+    "BR6.4",
+    "BR6.5",
+    "BR6.6",
+    "BR6.7",
+    "BR6.8",
+    "BR6.9",
+    "BR6.10",
+    "BR7.1",
+    "BR7.2",
+    "BR7.3",
+    "BR7.4",
+    "BR7.5",
+    "BR7.6",
+    "BR7.7",
+    "BR7.8",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR5.12",
+    "NFR5.13",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR13.1",
+    "NFR13.2",
+    "NFR13.3",
+    "NFR13.4",
+    "NFR13.5",
+    "NFR14.1",
+    "NFR14.2",
+    "NFR14.3",
+    "NFR14.4",
+    "NFR15.1",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3",
+    "AC5.5.1",
+    "AC5.5.2",
+    "AC5.5.3",
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC6.3.3",
+    "AC6.4.1",
+    "AC6.4.2",
+    "AC6.4.3",
+    "AC6.5.1",
+    "AC6.5.2",
+    "AC6.5.3",
+    "AC7.1.1",
+    "AC7.1.2",
+    "AC7.1.3",
+    "AC7.1.4",
+    "AC7.2.1",
+    "AC7.2.2",
+    "AC7.2.3",
+    "AC7.3.1",
+    "AC7.3.2",
+    "AC7.3.3",
+    "AC7.4.1",
+    "AC7.4.2",
+    "AC7.4.3",
+    "AC7.5.1",
+    "AC7.5.2",
+    "AC7.5.3",
+    "AC7.6.1",
+    "AC7.6.2",
+    "AC7.6.3",
+    "AC7.7.1",
+    "AC7.7.2",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3"
+  ],
+  "coverage": [
+    {
+      "id": "US4.6",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "US5.5",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "US6.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "US6.2",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "US6.3",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "US6.4",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "US6.5",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "US7.1",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "US7.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "US7.3",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "US7.4",
+      "status": "OK",
+      "target": "api/src/routes/operator.ts"
+    },
+    {
+      "id": "US7.5",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "US7.6",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "US7.7",
+      "status": "OK",
+      "target": "db/src/migrations/0005_tenancy.ts"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR1.6",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "BR2.5",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR2.6",
+      "status": "OK",
+      "target": "api/src/identity/repo.ts"
+    },
+    {
+      "id": "BR2.7",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.5",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.6",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR3.7",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR4.5",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR4.6",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "db/src/organisations.ts"
+    },
+    {
+      "id": "BR5.3",
+      "status": "N/A",
+      "target": "u8-connections-ingestion"
+    },
+    {
+      "id": "BR5.4",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "BR5.5",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "BR5.6",
+      "status": "OK",
+      "target": "api/src/settings/repo.ts"
+    },
+    {
+      "id": "BR5.7",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "BR5.8",
+      "status": "OK",
+      "target": "api/src/app.ts"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR6.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR6.3",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR6.4",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "BR6.5",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR6.6",
+      "status": "OK",
+      "target": "scripts/check-isolation.ts"
+    },
+    {
+      "id": "BR6.7",
+      "status": "OK",
+      "target": "api/src/access/index.ts"
+    },
+    {
+      "id": "BR6.8",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR6.9",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR6.10",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR7.1",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "BR7.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR7.3",
+      "status": "OK",
+      "target": "api/src/tenancy/repo.ts"
+    },
+    {
+      "id": "BR7.4",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR7.5",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR7.6",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "BR7.7",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "BR7.8",
+      "status": "OK",
+      "target": "api/src/tenancy/operator-auth.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "api/src/identity/repo.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "api/src/metrics.ts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "db/src/migrations/0007_settings.ts"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "worker/src/mailer/index.ts"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "db/src/migrations/0006_identity.ts"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "api/src/access/rate-limits.ts"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "api/src/tenancy/operator-auth.ts"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "api/src/access/rate-limits.ts"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "NFR5.12",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "NFR5.13",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "api/src/app.ts"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "N/A",
+      "target": "u8-connections-ingestion"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "worker/src/mailer/index.ts"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "api/src/health.ts"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "api/src/metrics.ts"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "OK",
+      "target": "api/src/metrics.ts"
+    },
+    {
+      "id": "NFR13.3",
+      "status": "OK",
+      "target": "worker/src/mailer/index.ts"
+    },
+    {
+      "id": "NFR13.4",
+      "status": "OK",
+      "target": "api/src/routes/operator.ts"
+    },
+    {
+      "id": "NFR13.5",
+      "status": "OK",
+      "target": "api/src/app.ts"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "NFR14.2",
+      "status": "OK",
+      "target": "api/src/tenancy/system-db.ts"
+    },
+    {
+      "id": "NFR14.3",
+      "status": "OK",
+      "target": "api/test/isolation/isolation.u2.test.ts"
+    },
+    {
+      "id": "NFR14.4",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "db/src/migrations/0005_tenancy.ts"
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "AC4.6.3",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "AC5.5.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "AC5.5.2",
+      "status": "N/A",
+      "target": "u6-proposal-workflow"
+    },
+    {
+      "id": "AC5.5.3",
+      "status": "N/A",
+      "target": "u6-proposal-workflow"
+    },
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "N/A",
+      "target": "u19-web-change-admin"
+    },
+    {
+      "id": "AC6.2.1",
+      "status": "OK",
+      "target": "api/src/identity/services.ts"
+    },
+    {
+      "id": "AC6.2.2",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "AC6.2.3",
+      "status": "OK",
+      "target": "api/src/access/rate-limits.ts"
+    },
+    {
+      "id": "AC6.3.1",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "AC6.3.3",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "AC6.4.1",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "AC6.4.2",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "AC6.4.3",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "AC6.5.1",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "AC6.5.2",
+      "status": "OK",
+      "target": "api/src/settings/service.ts"
+    },
+    {
+      "id": "AC6.5.3",
+      "status": "OK",
+      "target": "api/test/http/logs.u2.test.ts"
+    },
+    {
+      "id": "AC7.1.1",
+      "status": "OK",
+      "target": "api/test/isolation/isolation.u2.test.ts"
+    },
+    {
+      "id": "AC7.1.2",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "AC7.1.3",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "AC7.1.4",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.2.1",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.2.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.2.3",
+      "status": "OK",
+      "target": "api/src/routes/u2.ts"
+    },
+    {
+      "id": "AC7.3.1",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "AC7.3.2",
+      "status": "OK",
+      "target": "api/src/identity/roles.ts"
+    },
+    {
+      "id": "AC7.3.3",
+      "status": "OK",
+      "target": "api/src/auth.ts"
+    },
+    {
+      "id": "AC7.4.1",
+      "status": "OK",
+      "target": "api/src/access/pipeline.ts"
+    },
+    {
+      "id": "AC7.4.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.4.3",
+      "status": "OK",
+      "target": "api/src/routes/operator.ts"
+    },
+    {
+      "id": "AC7.5.1",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.5.2",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.5.3",
+      "status": "OK",
+      "target": "db/src/migrations/0009_policies_grants_functions.ts"
+    },
+    {
+      "id": "AC7.6.1",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    },
+    {
+      "id": "AC7.6.2",
+      "status": "OK",
+      "target": "api/src/routes/u2.ts"
+    },
+    {
+      "id": "AC7.6.3",
+      "status": "OK",
+      "target": "api/src/routes/u2.ts"
+    },
+    {
+      "id": "AC7.7.1",
+      "status": "OK",
+      "target": "api/src/routes/u2.ts"
+    },
+    {
+      "id": "AC7.7.2",
+      "status": "N/A",
+      "target": "hosted backups in the same EU region are U1's Supabase setup (infrastructure design)"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "api/src/access/rate-limits.ts"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "db/src/migrations/0006_identity.ts"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "api/src/tenancy/services.ts"
+    }
+  ]
+}

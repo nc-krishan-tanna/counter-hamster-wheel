@@ -33,6 +33,55 @@ E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE=./caddy-root.crt \
 Upgrading a self-hosted install: set `IMAGE_PREFIX=ghcr.io/<owner>/context-engine` and
 `IMAGE_TAG=<version>` in `.env`, then `docker compose pull && docker compose up -d --wait`.
 
+## Upgrading to U2 (identity, organisations, operators, email)
+
+U2 needs a new database role and new settings that only someone with access can add, so do this
+**before** starting the new version. If you skip it, `migrate --check` (and `migrate` itself) stops
+with the missing names and changes nothing.
+
+1. **Create the `ce_system` role** (Tenancy's cross-organisation lookups; it reads no table):
+   - Self-hosted: `docker compose exec -T postgres psql -U postgres -d ce -v system_password='<new password>' -f /deploy/upgrade-u2.sql`
+     (the file is mounted by `compose.yaml`; new installs run it at first start).
+   - Hosted: paste `deploy/upgrade-u2.sql` into Supabase's SQL editor as `postgres`, replacing
+     `:'system_password'` with the quoted new password.
+     It is safe to run again; an existing role is left as it is.
+2. **Add the new `.env` values** (names in `.env.example`, never committed):
+   `DATABASE_URL_SYSTEM` (the `ce_system` connection), `CE_SYSTEM_PASSWORD` (self-hosted),
+   `SYSTEM_TOKEN_WORKER` (32+ random characters), `MAIL_PROVIDER=resend`, `MAIL_PROVIDER_API_KEY`,
+   `MAIL_FROM_ADDRESS`; hosted only: `INSTALL_MODE=hosted`, `HOSTING_REGION`,
+   `OPERATOR_BASE_ADDRESS=operator.<service address>`, `BETTER_AUTH_OPERATOR_SECRET`; self-hosted:
+   `INSTALL_MODE=self-hosted`, and on a brand-new install `ORGANISATION_ADDRESS` and
+   `ORGANISATION_NAME`. Optional pairs: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`,
+   `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`.
+3. **Check, then deploy:** `docker compose run --rm migrate node db/src/migrate.ts --check`, then
+   `docker compose pull && docker compose up -d --wait`.
+
+**First run (self-hosted).** The first person to complete first-run setup at the install's address
+becomes its Admin. Until someone has, the api logs `first-run setup is open` at every start: finish
+it before anyone else can reach the install.
+
+**Google and Microsoft sign-in (optional).** Google: create an OAuth client (web application),
+consent screen "external", scopes `openid email profile`. Microsoft Entra: one app registration for
+"accounts in any organisational directory". Register one return address per provider:
+`https://<service address>/api/auth/callback/google` (or `/microsoft`) on the hosted service, where
+the OAuth proxy hands the result to the organisation's address; a self-hosted install registers its
+own address. Without the ids, those sign-in buttons are hidden and the providers are not registered.
+
+**Email (Resend).** Create a Resend account, add the sending domain and publish its SPF and DKIM DNS
+records, then put the API key in `MAIL_PROVIDER_API_KEY`. Local development and CI use Mailpit
+instead (`docker compose --profile dev up -d`, `MAIL_PROVIDER=mailpit`,
+`MAILPIT_URL=http://mailpit:8025`; the inbox is at http://localhost:8025).
+
+**Operators (hosted).** Create each operator on the server, never through an API:
+`docker compose exec -e OPERATOR_PASSWORD=... api node api/src/tenancy/operator-auth.ts <email> <name>`;
+it prints the authenticator-app secret once. Operators sign in at the operator address with the
+password and a code.
+
+**Release notes (U2).** Sign-in by invitation only (email and password, Google, Microsoft); roles
+and group roles checked on every request; service accounts; chat identity matching; organisation
+settings with GDPR presets, personal-data export and erasure; on the hosted service, sign-up,
+suspension, operators with a second factor and the support access log. Upgrade steps above.
+
 ## The hosted service: first-time setup (a tech lead, once)
 
 1. **Supabase.** Create a project on the Pro plan in the EU region nearest the VM (for example

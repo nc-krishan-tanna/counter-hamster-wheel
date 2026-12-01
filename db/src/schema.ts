@@ -9,6 +9,7 @@ type CreatedAt = ColumnType<Date, Date | string | undefined, never>;
 type Json<T> = ColumnType<T, string, string>;
 type Immutable<T> = ColumnType<T, T, never>;
 
+/** The built-in item types (U3 BR1.1); organisations add their own in `item_types`. */
 export const ITEM_TYPES = [
   'business-rule-or-policy',
   'process',
@@ -17,11 +18,43 @@ export const ITEM_TYPES = [
   'team',
   'system',
   'decision',
+  'context',
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
-export const LINK_TYPES = ['relates-to', 'depends-on', 'part-of', 'applies-to'] as const;
+/** The built-in link types new links may use (U3 BR3.1); `applies-to` is retired. */
+export const LINK_TYPES = [
+  'governs',
+  'part-of',
+  'depends-on',
+  'owned-by',
+  'relates-to',
+  'supersedes',
+  'in-context',
+] as const;
 export type LinkType = (typeof LINK_TYPES)[number];
+
+export const APPROVAL_RULES = [
+  'item-owners-only',
+  'item-or-context-owners',
+  'context-owners-only',
+] as const;
+export type ApprovalRule = (typeof APPROVAL_RULES)[number];
+
+/** U3 BR8.5: who a rule covers (people, groups or roles) and its exceptions (people or groups). */
+export interface AppliesTo {
+  include: { kind: 'user' | 'group' | 'role'; ref: string }[];
+  except?: { kind: 'user' | 'group'; ref: string }[];
+}
+
+/** U3 entities ItemType.fields. */
+export interface TypeField {
+  key: string;
+  label: string;
+  kind: 'text' | 'long-text' | 'number' | 'date' | 'choice' | 'person' | 'item';
+  required: boolean;
+  choices?: string[];
+}
 
 export const PROPOSAL_KINDS = ['create', 'change', 'add-link', 'remove-link'] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
@@ -40,14 +73,24 @@ export interface Source {
   author?: string;
   channel?: 'web' | 'mcp';
   recordedAt?: string;
+  /** U3 BR8.1: an excerpt of the original, shown only to readers the source is visible to. */
+  excerpt?: string;
+  /** U3 BR8.1: under the keep-raw-admin-only policy, only Admins see this source's excerpt. */
+  adminOnly?: boolean;
 }
+
+export const ROLES = ['Reader', 'Contributor', 'Approver', 'Admin'] as const;
+export type Role = (typeof ROLES)[number];
 
 export interface OrganisationsTable {
   organisation_id: Generated<string>;
   name: string;
   address: string;
-  status: Generated<'active'>;
+  status: Generated<'active' | 'suspended'>;
   created_at: CreatedAt;
+  suspended_reason: string | null;
+  hosting_region: string | null;
+  setup_completed_at: Timestamp | null;
 }
 
 export interface UserTable {
@@ -61,6 +104,139 @@ export interface UserTable {
   organisation_id: string;
   role: Generated<string>;
   status: Generated<string>;
+  deactivated_at: Timestamp | null;
+  erased_at: Timestamp | null;
+}
+
+export interface SessionTable {
+  id: string;
+  expiresAt: Timestamp;
+  token: string;
+  createdAt: CreatedAt;
+  updatedAt: Timestamp;
+  ipAddress: string | null;
+  userAgent: string | null;
+  userId: string;
+}
+
+export interface AccountTable {
+  id: string;
+  accountId: string;
+  providerId: string;
+  userId: string;
+  password: string | null;
+  createdAt: CreatedAt;
+  updatedAt: Timestamp;
+}
+
+export interface VerificationTable {
+  id: string;
+  identifier: string;
+  value: string;
+  expiresAt: Timestamp;
+}
+
+export type InvitationStatus = 'pending' | 'accepted' | 'cancelled';
+
+export interface InvitationsTable {
+  invitation_id: Generated<string>;
+  organisation_id: string;
+  email: string | null;
+  role: Role;
+  status: Generated<InvitationStatus>;
+  invited_by: string;
+  created_at: CreatedAt;
+  expires_at: Timestamp;
+  accepted_user_id: string | null;
+}
+
+export interface ChatWorkspaceLinksTable {
+  chat_workspace_link_id: Generated<string>;
+  organisation_id: string;
+  platform: 'slack' | 'teams';
+  external_workspace_id: string;
+  linked_by: string;
+  linked_at: CreatedAt;
+}
+
+export interface ChatIdentityLinksTable {
+  chat_identity_link_id: Generated<string>;
+  organisation_id: string;
+  chat_workspace_link_id: string;
+  external_user_id: string;
+  email: string;
+  refreshed_at: Timestamp;
+}
+
+export type PrivacyPreset = 'none' | 'gdpr' | 'uk-gdpr';
+export type SensitiveContentPolicy = 'keep-raw-admin-only' | 'discard-raw-keep-excerpt';
+
+export interface OrganisationSettingsTable {
+  settings_id: Generated<string>;
+  organisation_id: string;
+  privacy_preset: Generated<PrivacyPreset>;
+  security_classifications: ColumnType<string[], string[] | undefined, string[]>;
+  sensitive_content_policy: Generated<SensitiveContentPolicy>;
+  raw_content_retention_days: number | null;
+  personal_data_requests: Generated<boolean>;
+  default_review_period_days: Generated<number>;
+  logo_ref: string | null;
+  primary_colour: string | null;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
+export interface AdminActivityTable {
+  entry_id: Generated<string>;
+  organisation_id: string;
+  actor_id: string;
+  action: string;
+  subject_ref: string;
+  changed_fields: ColumnType<unknown, string | null, never> | null;
+  occurred_at: CreatedAt;
+}
+
+export interface OrganisationStatusChangesTable {
+  status_change_id: Generated<string>;
+  organisation_id: string;
+  operator_id: string;
+  from_status: 'active' | 'suspended';
+  to_status: 'active' | 'suspended';
+  reason: string;
+  changed_at: CreatedAt;
+}
+
+export interface SupportSessionsTable {
+  support_session_id: Generated<string>;
+  organisation_id: string;
+  operator_id: string;
+  reason: string;
+  opened_at: CreatedAt;
+  expires_at: Timestamp;
+}
+
+export interface SupportAccessEntriesTable {
+  support_access_id: Generated<string>;
+  organisation_id: string;
+  support_session_id: string;
+  operator_id: string;
+  subject_ref: string;
+  reason: string;
+  opened_at: CreatedAt;
+}
+
+export interface RateLimitCountersTable {
+  key: string;
+  window_start: Timestamp;
+  count: number;
+}
+
+export interface OperatorUserTable {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  twoFactorEnabled: boolean | null;
 }
 
 export interface ApiKeyTable {
@@ -86,6 +262,8 @@ export interface ServiceAccountsTable {
   status: Generated<'active' | 'deactivated'>;
   api_key_id: string;
   created_at: CreatedAt;
+  purpose: Generated<'agent' | 'extraction'>;
+  created_by: string | null;
 }
 
 export interface GroupsTable {
@@ -93,6 +271,7 @@ export interface GroupsTable {
   organisation_id: string;
   name: string;
   created_at: CreatedAt;
+  role: Generated<Role>;
 }
 
 export interface GroupMembersTable {
@@ -104,11 +283,13 @@ export interface GroupMembersTable {
 export interface ItemsTable {
   item_id: Immutable<string>;
   organisation_id: Immutable<string>;
+  /** The type key (U3 entities Item.typeKey); never changes after creation (BR1.1). */
   type: string;
   current_version_id: string;
-  status: Generated<'active'>;
+  status: Generated<'active' | 'archived'>;
   last_reviewed_at: Timestamp | null;
   created_at: CreatedAt;
+  last_reviewed_by: string | null;
 }
 
 export interface ItemVersionsTable {
@@ -125,6 +306,17 @@ export interface ItemVersionsTable {
   approved_by: Immutable<string>;
   approved_at: ColumnType<Date, Date | string, never>;
   flags: ColumnType<string[], string[] | undefined, never>;
+  // U3 (filled from the proposal and settings when left out).
+  type_version: ColumnType<number, number | undefined, never>;
+  type_fields: ColumnType<Record<string, unknown>, string | undefined, never>;
+  applies_to: ColumnType<AppliesTo | null, string | null | undefined, never>;
+  review_period_days: ColumnType<number, number | undefined, never>;
+  status: ColumnType<'active' | 'archived', 'active' | 'archived' | undefined, never>;
+  approval_rule: ColumnType<ApprovalRule | null, ApprovalRule | null | undefined, never>;
+  valid_until: ColumnType<string | null, string | null | undefined, never>;
+  still_relevant_while: ColumnType<string | null, string | null | undefined, never>;
+  proposed_by: ColumnType<string, string | undefined, never>;
+  reason: ColumnType<string, string | undefined, never>;
 }
 
 export interface LinksTable {
@@ -135,6 +327,58 @@ export interface LinksTable {
   link_type: string;
   added_in_version_id: string;
   removed_in_version_id: string | null;
+  added_at: Timestamp;
+  removed_at: Timestamp | null;
+}
+
+export interface ItemTypesTable {
+  organisation_id: string;
+  type_key: string;
+  version: number;
+  name: string;
+  built_in: boolean;
+  fields: ColumnType<TypeField[], string | undefined, never>;
+  status: Generated<'active' | 'retired'>;
+  proposal_id: string | null;
+  approved_by: string | null;
+  approved_at: Timestamp | null;
+}
+
+export interface LinkTypesTable {
+  organisation_id: string;
+  link_type_key: string;
+  version: number;
+  name: string;
+  built_in: boolean;
+  status: Generated<'active' | 'retired'>;
+  proposal_id: string | null;
+  approved_by: string | null;
+  approved_at: Timestamp | null;
+}
+
+export interface OwnershipChangesTable {
+  ownership_change_id: Generated<string>;
+  organisation_id: string;
+  item_id: string;
+  removed_owner: string;
+  reason: 'owner-deactivated';
+  became_unowned: boolean;
+  occurred_at: CreatedAt;
+}
+
+export interface ReviewConfirmationsTable {
+  confirmation_id: Generated<string>;
+  organisation_id: string;
+  item_id: string;
+  version_id: string;
+  confirmed_by: string;
+  confirmed_at: CreatedAt;
+}
+
+export interface ItemSearchTable {
+  organisation_id: string;
+  item_id: string;
+  document: string;
 }
 
 export interface ProposalsTable {
@@ -164,6 +408,15 @@ export interface ProposalChanges {
   sources?: { title: string; url?: string }[];
   addLinks?: { toItemId: string; linkType: string }[];
   removeLinks?: { toItemId: string; linkType: string }[];
+  // U3: type fields (BR1.2), applies-to (BR8.5), review period (BR7.1), archive (BR4.1), and a
+  // context's approval rule and temporary-context fields (BR6.2, BR6.6).
+  typeFields?: Record<string, unknown>;
+  appliesTo?: AppliesTo | null;
+  reviewPeriodDays?: number;
+  status?: 'archived';
+  approvalRule?: ApprovalRule | null;
+  validUntil?: string | null;
+  stillRelevantWhile?: string | null;
 }
 
 export interface DecisionsTable {
@@ -189,4 +442,22 @@ export interface Database {
   links: LinksTable;
   proposals: ProposalsTable;
   decisions: DecisionsTable;
+  session: SessionTable;
+  account: AccountTable;
+  verification: VerificationTable;
+  invitations: InvitationsTable;
+  chat_workspace_links: ChatWorkspaceLinksTable;
+  chat_identity_links: ChatIdentityLinksTable;
+  organisation_settings: OrganisationSettingsTable;
+  admin_activity: AdminActivityTable;
+  organisation_status_changes: OrganisationStatusChangesTable;
+  support_sessions: SupportSessionsTable;
+  support_access_entries: SupportAccessEntriesTable;
+  rate_limit_counters: RateLimitCountersTable;
+  operator_user: OperatorUserTable;
+  item_types: ItemTypesTable;
+  link_types: LinkTypesTable;
+  ownership_changes: OwnershipChangesTable;
+  review_confirmations: ReviewConfirmationsTable;
+  item_search: ItemSearchTable;
 }

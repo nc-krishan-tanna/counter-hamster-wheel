@@ -20,13 +20,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: The tag is on main and ci passed on its commit
+      - name: The tag is on main, and ci and the live deploy passed on its commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
           conclusion=$(gh run list --workflow ci --commit "$GITHUB_SHA" --branch main --json conclusion --jq '.[0].conclusion')
           test "$conclusion" = success
+          # R-07: a deploy succeeds only after the live health check and W7 pass, so an image whose
+          # live deploy failed and was rolled back is never published to self-hosters.
+          gh run list --workflow deploy --status success --limit 200 --json displayTitle --jq '.[].displayTitle' \
+            | grep -qx "deploy $GITHUB_SHA" \
+            || { echo "::error::No successful deploy of $GITHUB_SHA; release refused."; exit 1; }
       - name: Tag the commit's images with the version
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin

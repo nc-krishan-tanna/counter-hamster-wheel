@@ -21,6 +21,7 @@ env:
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,8 +48,11 @@ jobs:
         run: |
           if git cat-file -e origin/main:api/openapi/v1.yaml 2>/dev/null; then
             git show origin/main:api/openapi/v1.yaml > "$RUNNER_TEMP/base-v1.yaml"
+            # breaking-ignore.txt lists reviewed false alarms only: U3 moved item types into a
+            # per-organisation table, so the `type` filter accepts any type key instead of a fixed
+            # list. Every value accepted before is still accepted. Add an entry only with that proof.
             docker run --rm -v "$RUNNER_TEMP:/base" -v "$PWD/api/openapi:/head" tufin/oasdiff:v1.11.7 \
-              breaking /base/base-v1.yaml /head/v1.yaml --fail-on ERR
+              breaking /base/base-v1.yaml /head/v1.yaml --fail-on ERR --err-ignore /head/breaking-ignore.txt
           else
             echo "No api/openapi/v1.yaml on main yet: nothing to compare."
           fi
@@ -56,6 +60,7 @@ jobs:
   # 3. Rust jobs, only once a crate exists (tech-stack decision Q5).
   rust:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - id: crate
@@ -63,8 +68,45 @@ jobs:
       - if: steps.crate.outputs.exists == 'true'
         run: cargo fmt --check && cargo clippy -- -D warnings && cargo test
 
+  # U3 (infrastructure design Q1): the knowledge-graph load test at 10,000 items, only when a pull
+  # request changes a path in test/load/u3-paths.txt. A missed target fails the job and blocks the
+  # merge. The test starts its own throwaway PostgreSQL 16 (testcontainers) with generated passwords.
+  load-u3:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed paths that trigger the load test
+        id: paths
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          run=false
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            while IFS= read -r file; do
+              # In [[ == ]], * also matches /, so "dir/**" covers everything below dir.
+              if [[ -n "$file" && "$file" == $pattern ]]; then run=true; fi
+            done <<< "$changed"
+          done < test/load/u3-paths.txt
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Load test needed: $run"
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Load test (every target in u3 performance-requirements.md)
+        run: npx vitest run --coverage.enabled=false test/load/u3.load.ts
+
   end-to-end:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: checks
     steps:
       - uses: actions/checkout@v4
@@ -79,8 +121,15 @@ jobs:
           rand() { openssl rand -base64 24 | tr -d '/+='; }
           {
             echo "POSTGRES_PASSWORD=$(rand)"
-            for r in MIGRATE API WORKER; do echo "CE_${r}_PASSWORD=$(rand)"; done
+            for r in MIGRATE API WORKER SYSTEM; do echo "CE_${r}_PASSWORD=$(rand)"; done
             echo "BETTER_AUTH_SECRET=$(rand)$(rand)"
+            echo "BETTER_AUTH_OPERATOR_SECRET=$(rand)$(rand)"
+            echo "SYSTEM_TOKEN_WORKER=$(rand)$(rand)"
+            echo "SYSTEM_TOKEN_CHATBOT=$(rand)$(rand)"
+            # No real email in CI: mailpit is the local catcher (U2); W7 sends no mail.
+            echo "MAIL_PROVIDER=mailpit"
+            echo "MAILPIT_URL=http://mailpit:8025"
+            echo "MAIL_FROM_ADDRESS=noreply@localhost"
             echo "PUBLIC_BASE_DOMAIN=localhost"
             for v in SEED_ACME_CONTRIBUTOR_PASSWORD SEED_ACME_OWNER_PASSWORD SEED_GLOBEX_OWNER_PASSWORD; do echo "$v=$(rand)"; done
             echo "SEED_ACME_AGENT_TOKEN=ce_$(rand)"
@@ -91,6 +140,7 @@ jobs:
             echo "DATABASE_URL_MIGRATE=postgres://ce_migrate:${CE_MIGRATE_PASSWORD}@postgres:5432/ce"
             echo "DATABASE_URL_API=postgres://ce_api:${CE_API_PASSWORD}@postgres:5432/ce"
             echo "DATABASE_URL_WORKER=postgres://ce_worker:${CE_WORKER_PASSWORD}@postgres:5432/ce"
+            echo "DATABASE_URL_SYSTEM=postgres://ce_system:${CE_SYSTEM_PASSWORD}@postgres:5432/ce"
           } >> .env
       # 8. Build the five images.
       - run: docker compose build
@@ -116,17 +166,26 @@ jobs:
           set -a; . ./.env; set +a
           docker network create ce-hosted
           docker run -d --name supabase-standin --network ce-hosted -e POSTGRES_DB=ce -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-            -e CE_MIGRATE_PASSWORD -e CE_API_PASSWORD -e CE_WORKER_PASSWORD \
-            -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" postgres:16-bookworm
-          until docker exec supabase-standin pg_isready -U postgres -d ce; do sleep 1; done
+            -e CE_MIGRATE_PASSWORD -e CE_API_PASSWORD -e CE_WORKER_PASSWORD -e CE_SYSTEM_PASSWORD \
+            -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" -v "$PWD/deploy/upgrade-u2.sql:/deploy/upgrade-u2.sql:ro" \
+            postgres:16-bookworm
+          # Bounded wait: a stand-in whose init script fails exits, and pg_isready would never succeed.
+          timeout 90 bash -c 'until docker exec supabase-standin pg_isready -U postgres -d ce; do sleep 1; done' \
+            || { docker logs supabase-standin; exit 1; }
           sleep 2
           docker exec supabase-standin psql -U postgres -d ce -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
-          for v in MIGRATE API WORKER; do
+          for v in MIGRATE API WORKER SYSTEM; do
             lower=$(echo "$v" | tr 'A-Z' 'a-z'); pw_var="CE_${v}_PASSWORD"
             echo "DATABASE_URL_${v}=postgres://ce_${lower}:${!pw_var}@supabase-standin:5432/ce" >> .env
           done
-          echo "SERVICE_ADDRESS=localhost" >> .env
+          # Three labels: Caddy issues one *.ce.localhost certificate here, and Node refuses a
+          # wildcard directly under a top-level name (*.localhost).
+          echo "SERVICE_ADDRESS=ce.localhost" >> .env
+          echo "PUBLIC_BASE_DOMAIN=ce.localhost" >> .env
           echo "TLS_MODE=internal" >> .env
+          # Reload: the stand-in addresses appended above must replace the self-hosted ones already
+          # in this shell, because Compose prefers shell variables over the .env file.
+          set -a; . ./.env; set +a
           cat > compose.ci-network.yaml <<'EOF'
           networks:
             default:
@@ -135,9 +194,9 @@ jobs:
           EOF
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --wait
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
-          E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
+          E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
-      - if: failure()
+      - if: failure() && hashFiles('compose.ci-network.yaml') != ''
         run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
       # 10. Rollback rehearsal: this change's migrate, then main's api and worker images.
       - name: Rollback rehearsal
@@ -154,5 +213,6 @@ jobs:
           docker tag "$IMAGE_PREFIX-worker:$MAIN_SHA" "$IMAGE_PREFIX-worker:previous"
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml stop api worker
           IMAGE_TAG=previous docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --no-deps --no-build --wait api worker
-          E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
+          set -a; . ./.env; set +a
+          E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts

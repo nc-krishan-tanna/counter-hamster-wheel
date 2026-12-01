@@ -1,4 +1,5 @@
 import { sql, type Kysely } from 'kysely';
+import { enableOrganisationPolicy } from './policy.ts';
 
 export const KNOWLEDGE_TABLES = [
   'items',
@@ -12,19 +13,11 @@ export const KNOWLEDGE_TABLES = [
 ] as const;
 
 /**
- * NFR14.1: row-level security on every knowledge table. NULLIF turns both an unset setting (null)
- * and a pooled connection's leftover '' into null, so a forgotten organisation matches no row.
- * Plus the one definer function the bearer-token check needs before an organisation is known.
+ * NFR14.1: row-level security on every knowledge table (`enableOrganisationPolicy`), plus the one
+ * definer function the bearer-token check needs before an organisation is known.
  */
 export async function up(db: Kysely<unknown>) {
-  for (const table of KNOWLEDGE_TABLES) {
-    await sql`ALTER TABLE ${sql.table(table)} ENABLE ROW LEVEL SECURITY`.execute(db);
-    await sql`
-      CREATE POLICY organisation_only ON ${sql.table(table)}
-        USING (organisation_id = NULLIF(current_setting('app.organisation_id', true), '')::uuid)
-        WITH CHECK (organisation_id = NULLIF(current_setting('app.organisation_id', true), '')::uuid)
-    `.execute(db);
-  }
+  for (const table of KNOWLEDGE_TABLES) await enableOrganisationPolicy(db, table);
 
   await sql`
     CREATE FUNCTION auth_service_account(p_api_key_id text)

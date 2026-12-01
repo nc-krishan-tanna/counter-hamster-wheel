@@ -75,13 +75,11 @@ describe('job maintenance by the worker', () => {
     await taker.fail(job!.jobId, { code: 'bad-input', message: 'never works' }, false);
 
     const keptDays = async () => {
-      const { rows } = await t
-        .pool('ce_migrate')
-        .query<{ days: number }>(
-          `SELECT EXTRACT(EPOCH FROM keep_until - created_on) / 86400 AS days
+      const { rows } = await t.pool('ce_migrate').query<{ days: number }>(
+        `SELECT EXTRACT(EPOCH FROM keep_until - created_on) / 86400 AS days
              FROM pgboss.job WHERE name = $1 AND state = 'created'`,
-          [`${TYPE}.dead`],
-        );
+        [`${TYPE}.dead`],
+      );
       return rows.map((r) => Math.round(Number(r.days) * 1000) / 1000);
     };
     const deadline = Date.now() + 10_000;

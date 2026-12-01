@@ -140,9 +140,7 @@ describe('JobQueue', () => {
         }),
       }),
     ]);
-    expect((await inGlobex((trx) => api.deadLetters(trx, { type: TYPE }))).deadLetters).toEqual(
-      [],
-    );
+    expect((await inGlobex((trx) => api.deadLetters(trx, { type: TYPE }))).deadLetters).toEqual([]);
 
     // Another organisation can neither retry nor discard it.
     await expect(

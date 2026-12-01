@@ -17,6 +17,8 @@
 <!-- A project that merges into another branch than team.md names says so on its own line, read before team.md's: -->
 <!-- - **Integration branch**: develop -->
 
+- At the end of each Unit (after its checkpoint is approved), stop: commit the Unit's work on its own branch, push it and open a pull request; the person merges the Unit branch themselves after approval, and the next Unit starts only after that. (learned 2026-12-01) <!-- cid:261125-context-engine:code-generation:a27a414558324509e15f27f82732a6c4ec23ae1d198b7418f3e3f52018427ca7 -->
+
 ## Walking Skeleton
 
 <!-- Project-specific specialisation. Example: -->
@@ -73,3 +75,4 @@
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - Use established, proven libraries and services instead of building our own (for example authentication); stand on the shoulders of giants. (learned 2026-11-25) <!-- cid:261125-context-engine:requirements-analysis:76850f50632f2a0d6c1182b12850e0511958a2d21b9ebc0711422e6cef2e6e20 -->
+- Once a plan is approved or a gate is passed, do not spend effort re-checking or reworking that approved work; revisit it only when a fundamental assumption has changed and its blast radius reaches what was previously approved. (learned 2026-11-30) <!-- cid:261125-context-engine:functional-design:cdb6cbe3c264ea8b2f479f2a22cf5abdfbb9a7e000589d94312857d31bda97c7 -->

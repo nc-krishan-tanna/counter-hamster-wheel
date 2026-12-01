@@ -1,7 +1,10 @@
 import PgBoss from 'pg-boss';
 
-/** Production job types. U1 ships none (reliability design, Jobs); later units add theirs here. */
-export const JOB_TYPES: readonly string[] = [];
+/**
+ * Production job types (reliability design, Jobs; contract C3). U2 publishes `email.send`
+ * (consumed by its worker handler) and `user.deactivated` (consumed by U3 and U6).
+ */
+export const JOB_TYPES: readonly string[] = ['email.send', 'user.deactivated'];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
 export const QUEUE_DEFAULTS = { retryLimit: 2, retryBackoff: true } as const;

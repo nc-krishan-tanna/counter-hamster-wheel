@@ -74,6 +74,12 @@ describe('search repository (BR4.2)', () => {
       .set({ current_version_id: v2 })
       .where('item_id', '=', invoice.itemId)
       .execute();
+    // U3: search reads the search row, which the knowledge graph rewrites with each version.
+    await t.pool('ce_migrate').query(
+      `UPDATE item_search s SET document = item_search_document(v.title, v.why, v.content, v.type_fields)
+         FROM item_versions v WHERE v.version_id = $1 AND s.item_id = v.item_id`,
+      [v2],
+    );
     db = createDb(t.url('ce_api'));
   });
   afterAll(async () => {

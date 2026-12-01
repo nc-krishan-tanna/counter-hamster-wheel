@@ -47,7 +47,7 @@ export const originHook =
       baseDomain: config.baseDomain,
       publicPort: config.publicPort,
       method: request.method,
-      via: request.principal.via ?? 'bearer',
+      via: request.principal.via === 'session' ? 'session' : 'bearer',
       origin: request.headers.origin,
     });
   };

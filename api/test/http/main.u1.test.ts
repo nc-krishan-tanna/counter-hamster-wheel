@@ -78,6 +78,9 @@ describe('api entry point', () => {
         BETTER_AUTH_SECRET: seedEnv().BETTER_AUTH_SECRET,
         PUBLIC_BASE_DOMAIN: 'localhost',
         PORT: '0',
+        // U2 required keys (api/src/config.ts installConfig).
+        DATABASE_URL_SYSTEM: t.url('ce_system'),
+        SYSTEM_TOKEN_WORKER: 'worker-token-for-tests-only-0123456789',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

@@ -24,6 +24,11 @@ export const openApiDocument = JSON.parse(
   readFileSync(new URL('../openapi/v1.yaml', import.meta.url), 'utf8'),
 ) as OpenApiDocument;
 
+/** C9, the operator API (U2), served under `/operator` at the operator address only. */
+export const operatorApiDocument = JSON.parse(
+  readFileSync(new URL('../openapi/operator.yaml', import.meta.url), 'utf8'),
+) as OpenApiDocument;
+
 /** Inlines every local `$ref` (`#/components/...`), so Fastify gets self-contained schemas. */
 function deref(node: Node, doc: OpenApiDocument): Node {
   if (Array.isArray(node)) return node.map((n) => deref(n, doc));
@@ -60,7 +65,8 @@ export function routeSchema(path: string, method: string, doc: OpenApiDocument =
       required: list.filter((p) => p.required).map(key),
     };
   };
-  const body = operation.requestBody?.content['application/json'].schema;
+  const requestBody = deref(operation.requestBody, doc) as Operation['requestBody'];
+  const body = requestBody?.content['application/json'].schema;
   const parts = {
     params: group('path'),
     querystring: group('query'),

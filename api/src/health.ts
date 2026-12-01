@@ -27,15 +27,16 @@ export async function within(ms: number, check: () => Promise<unknown>): Promise
 }
 
 export function registerHealth(app: FastifyInstance, deps: { db: Db; registry: Registry }) {
-  app.get('/healthz', async () => ({ status: 'ok' }));
-  app.get('/readyz', async (request, reply) => {
+  const health = { config: { routeClass: 'health' as const } };
+  app.get('/healthz', health, async () => ({ status: 'ok' }));
+  app.get('/readyz', health, async (request, reply) => {
     if (await within(2000, () => sql`SELECT 1`.execute(deps.db))) return { status: 'ready' };
     return reply
       .code(503)
       .type('application/problem+json')
       .send(problemBody(new ProblemError('dependency-unavailable'), request.id));
   });
-  app.get('/metrics', async (_request, reply) =>
+  app.get('/metrics', health, async (_request, reply) =>
     reply.type(deps.registry.contentType).send(await deps.registry.metrics()),
   );
 }

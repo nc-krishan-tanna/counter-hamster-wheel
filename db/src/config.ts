@@ -31,6 +31,33 @@ export function requireEnvOrExit<const K extends string>(
   }
 }
 
+/**
+ * Every key a deployed copy needs before U2's images start (infrastructure CI/CD, first deploy):
+ * the keys `migrate --check` verifies by name, never printing a value. Sorted.
+ */
+export function deployMissingKeys(env: NodeJS.ProcessEnv): string[] {
+  const hosted = env.INSTALL_MODE === 'hosted';
+  const required = [
+    'DATABASE_URL_MIGRATE',
+    'BETTER_AUTH_SECRET',
+    'DATABASE_URL_API',
+    'DATABASE_URL_WORKER',
+    'DATABASE_URL_SYSTEM',
+    'PUBLIC_BASE_DOMAIN',
+    'SYSTEM_TOKEN_WORKER',
+    'MAIL_PROVIDER',
+    'MAIL_FROM_ADDRESS',
+    ...(env.MAIL_PROVIDER === 'resend' ? ['MAIL_PROVIDER_API_KEY'] : []),
+    ...(env.MAIL_PROVIDER === 'mailpit' ? ['MAILPIT_URL'] : []),
+    ...(hosted ? ['HOSTING_REGION', 'OPERATOR_BASE_ADDRESS', 'BETTER_AUTH_OPERATOR_SECRET'] : []),
+  ];
+  const invalidMode = env.INSTALL_MODE && !['hosted', 'self-hosted'].includes(env.INSTALL_MODE);
+  return [
+    ...required.filter((name) => !env[name]),
+    ...(invalidMode ? ['INSTALL_MODE'] : []),
+  ].sort();
+}
+
 /** The migrate step's variables; the seed variables are optional and read by the seed. */
 export const MIGRATE_ENV = ['DATABASE_URL_MIGRATE', 'BETTER_AUTH_SECRET'] as const;
 

@@ -365,7 +365,7 @@ As Alex, I want to sign up on the hosted service and create our organisation, so
 
 ### US7.3 Sign in to my organisation
 As Theo, who works with two client organisations, I want to sign in to each with its own account, so that I only ever see one organisation at a time. **Must.** Traces: FR14.2, FR11.6.
-- **AC7.3.1** Given Theo has accounts in A and B with the same email, when he signs in to A, then he sees only A and holds only his A role.
+- **AC7.3.1** Given Theo has accounts in A and B under distinct addresses (for example theo+a@consult.example and theo+b@consult.example), when he signs in to A, then he sees only A and holds only his A role; an invitation in B to the address he already uses in A is refused without naming A. (Changed 2026-11-30: one organisation per email, FR14.2.)
 - **AC7.3.2** Given Theo is an Admin in A and a Reader in B, when he signs in to B, then he cannot propose there.
 - **AC7.3.3** Given an email with no account in A, when it tries to sign in to A, then access is refused.
 

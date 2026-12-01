@@ -1,0 +1,29 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-knowledge-graph",
+  "upstream_ids": ["NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR3.1", "NFR5.1", "NFR5.2", "NFR5.3", "NFR6.1", "NFR9.1", "NFR9.2", "NFR14.1", "NFR14.2", "NFR14.3", "NFR4.1", "NFR4.2", "NFR4.3", "NFR10.1", "NFR10.2", "NFR10.3", "NFR10.4", "NFR10.5"],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "performance-design.md: item_search tsvector with GIN index" },
+    { "id": "NFR2.2", "status": "OK", "target": "performance-design.md: primary-key reads plus link indexes" },
+    { "id": "NFR2.3", "status": "OK", "target": "performance-design.md: partial live-link indexes, recursive context walk" },
+    { "id": "NFR2.4", "status": "OK", "target": "performance-design.md: one locked transaction per change" },
+    { "id": "NFR3.1", "status": "OK", "target": "performance-design.md: paged map, 2,000 per page, consistent asOf cursor" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: declared actions checked by U2's Access" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: KnowledgeGraphWriter exported to U6 only" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: validation in applyApprovedChange" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: restricted excerpts, id-only logs" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: insert-only grants and trigger" },
+    { "id": "NFR9.2", "status": "OK", "target": "security-design.md: no delete route or grant" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: row-level security on new tables, no system role" },
+    { "id": "NFR14.2", "status": "OK", "target": "security-design.md: isolation tests per route and handler" },
+    { "id": "NFR14.3", "status": "OK", "target": "security-design.md: composite foreign keys on context links" },
+    { "id": "NFR4.1", "status": "OK", "target": "scalability-design.md: organisation-first indexes, bounded pages" },
+    { "id": "NFR4.2", "status": "OK", "target": "scalability-design.md: stateless cursor" },
+    { "id": "NFR4.3", "status": "OK", "target": "scalability-design.md: composite keys" },
+    { "id": "NFR10.1", "status": "OK", "target": "reliability-design.md: inside U6's decision transaction" },
+    { "id": "NFR10.2", "status": "OK", "target": "reliability-design.md: item row lock and base version check" },
+    { "id": "NFR10.3", "status": "OK", "target": "reliability-design.md: idempotent locked handler" },
+    { "id": "NFR10.4", "status": "OK", "target": "security-design.md and reliability-design.md: organisation context advisory lock" },
+    { "id": "NFR10.5", "status": "OK", "target": "reliability-design.md: in-process, in-transaction calls only" }
+  ]
+}

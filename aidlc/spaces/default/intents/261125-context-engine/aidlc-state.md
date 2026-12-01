@@ -74,11 +74,40 @@
 
 
 
-- **Active Unit**: u1-walking-skeleton
 
-- **Unit Stage**: code-generation
 
-- **Unit State**: in-progress
+
+- **Construction Verification Command**: docker compose --profile dev up -d --wait && docker compose cp web:/data/caddy/pki/authorities/local/root.crt node_modules/.cache/caddy-root.crt && set -a && . ./.env && set +a && E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE=node_modules/.cache/caddy-root.crt E2E_MAILPIT_URL=http://localhost:8025 npx vitest run --coverage.enabled=false e2e/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
@@ -140,7 +169,9 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-11-26T16:04:51Z
+- **Last Updated**: 2026-12-01T08:16:29Z
+
+- **Construction Autonomy Mode**: gated
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

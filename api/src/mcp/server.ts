@@ -6,16 +6,22 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
-import { ITEM_TYPES } from '@ce/db/schema';
 import type { RouteContext } from '../app.ts';
 import type { Principal } from '../access/principal.ts';
 import { ProblemError, problemBody } from '../domain/errors.ts';
-import { propose, type ProposalInput } from '../domain/propose.ts';
-import { readItem, searchKnowledge } from '../domain/read.ts';
+import type { ProposalInput } from '../domain/propose.ts';
 import { itemView } from '../views.ts';
 
 /** The tool registry the CI isolation check reads (NFR14.3). */
-export const TOOL_NAMES = ['search_knowledge', 'get_item', 'propose_change'] as const;
+export const TOOL_NAMES = [
+  'search_knowledge',
+  'get_item',
+  'get_item_links',
+  'propose_change',
+] as const;
+
+/** U3: a built-in or organisation type key (BR1.1). */
+const typeKey = z.string().regex(/^[a-z][a-z0-9-]{1,39}$/);
 
 const ownerRef = z.object({ kind: z.enum(['user', 'group', 'agent']), ref_id: z.string().max(64) });
 const linkRef = z.object({ toItemId: z.string().max(64), linkType: z.string().max(40) });
@@ -28,7 +34,8 @@ export function createMcpServer(
   itemUrl: (itemId: string) => string,
 ) {
   const server = new McpServer({ name: 'context-engine', version: '1.0.0' });
-  const { db, metrics } = ctx;
+  const { metrics } = ctx;
+  const { propose, readItem, searchKnowledge, itemLinks } = ctx.knowledge;
 
   /** Times each call; returns problems as `isError` with the C1 code (C2 errors). */
   const tool =
@@ -64,12 +71,12 @@ export function createMcpServer(
         'Search approved organisational knowledge by title and content. Returns at most 50 items.',
       inputSchema: {
         query: z.string().max(200),
-        type: z.enum(ITEM_TYPES).optional(),
+        type: typeKey.optional(),
         limit: z.number().int().min(1).max(50).optional(),
       },
     },
     tool('search_knowledge', async (args: { query: string; type?: string; limit?: number }) => {
-      const results = await searchKnowledge(db, principal, args.query, {
+      const results = await searchKnowledge(principal, args.query, {
         type: args.type,
         limit: args.limit,
       });
@@ -96,7 +103,7 @@ export function createMcpServer(
       inputSchema: { itemId: z.string().max(64) },
     },
     tool('get_item', async (args: { itemId: string }) => {
-      const v = itemView(await readItem(db, principal, args.itemId));
+      const v = itemView(await readItem(principal, args.itemId));
       return {
         itemId: v.itemId,
         type: v.type,
@@ -104,8 +111,12 @@ export function createMcpServer(
         content: v.content,
         why: v.why,
         owners: v.owners,
+        unowned: v.unowned,
         sources: v.sources,
         lastReviewedAt: v.lastReviewedAt,
+        reviewPeriodDays: v.reviewPeriodDays,
+        freshness: v.freshness,
+        appliesTo: v.appliesTo,
         version: v.version,
         links: v.links,
         url: itemUrl(v.itemId),
@@ -119,6 +130,32 @@ export function createMcpServer(
         })),
       };
     }),
+  );
+
+  server.registerTool(
+    'get_item_links',
+    {
+      description:
+        'The links of one item, both ways, with archived items marked, and the items one or two links away.',
+      inputSchema: {
+        itemId: z.string().max(64),
+        depth: z.number().int().min(1).max(2).optional(),
+        includeArchived: z.boolean().optional(),
+      },
+    },
+    tool(
+      'get_item_links',
+      async (args: { itemId: string; depth?: number; includeArchived?: boolean }) => {
+        const r = await itemLinks(principal, args.itemId, {
+          depth: args.depth ?? 1,
+          includeArchived: args.includeArchived ?? false,
+        });
+        return {
+          links: r.links.map((l) => ({ ...l, url: itemUrl(l.itemId) })),
+          neighbours: r.neighbours,
+        };
+      },
+    ),
   );
 
   server.registerTool(
@@ -143,13 +180,37 @@ export function createMcpServer(
             .optional(),
           addLinks: z.array(linkRef).max(50).optional(),
           removeLinks: z.array(linkRef).max(50).optional(),
+          // U3: the same knowledge fields as POST /v1/proposals.
+          typeFields: z.record(z.string().max(40), z.unknown()).optional(),
+          appliesTo: z
+            .object({
+              include: z
+                .array(
+                  z.object({ kind: z.enum(['user', 'group', 'role']), ref: z.string().max(64) }),
+                )
+                .max(100),
+              except: z
+                .array(z.object({ kind: z.enum(['user', 'group']), ref: z.string().max(64) }))
+                .max(100)
+                .optional(),
+            })
+            .nullable()
+            .optional(),
+          reviewPeriodDays: z.number().int().min(1).max(3650).optional(),
+          status: z.enum(['archived']).optional(),
+          approvalRule: z
+            .enum(['item-owners-only', 'item-or-context-owners', 'context-owners-only'])
+            .nullable()
+            .optional(),
+          validUntil: z.string().max(10).nullable().optional(),
+          stillRelevantWhile: z.string().max(2000).nullable().optional(),
         }),
         idempotencyKey: z.string().min(1).max(200),
       },
     },
     tool('propose_change', async (args: ProposalInput & { idempotencyKey: string }) => {
       const { idempotencyKey, ...input } = args;
-      const p = await propose(db, principal, input, { idempotencyKey, channel: 'mcp' });
+      const p = await propose(principal, input, { idempotencyKey, channel: 'mcp' });
       return {
         proposalId: p.proposalId,
         itemId: p.itemId,
