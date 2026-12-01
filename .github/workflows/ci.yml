@@ -178,8 +178,14 @@ jobs:
             lower=$(echo "$v" | tr 'A-Z' 'a-z'); pw_var="CE_${v}_PASSWORD"
             echo "DATABASE_URL_${v}=postgres://ce_${lower}:${!pw_var}@supabase-standin:5432/ce" >> .env
           done
-          echo "SERVICE_ADDRESS=localhost" >> .env
+          # Three labels: Caddy issues one *.ce.localhost certificate here, and Node refuses a
+          # wildcard directly under a top-level name (*.localhost).
+          echo "SERVICE_ADDRESS=ce.localhost" >> .env
+          echo "PUBLIC_BASE_DOMAIN=ce.localhost" >> .env
           echo "TLS_MODE=internal" >> .env
+          # Reload: the stand-in addresses appended above must replace the self-hosted ones already
+          # in this shell, because Compose prefers shell variables over the .env file.
+          set -a; . ./.env; set +a
           cat > compose.ci-network.yaml <<'EOF'
           networks:
             default:
@@ -188,7 +194,7 @@ jobs:
           EOF
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --wait
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
-          E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
+          E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
       - if: failure() && hashFiles('compose.ci-network.yaml') != ''
         run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
@@ -207,5 +213,6 @@ jobs:
           docker tag "$IMAGE_PREFIX-worker:$MAIN_SHA" "$IMAGE_PREFIX-worker:previous"
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml stop api worker
           IMAGE_TAG=previous docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --no-deps --no-build --wait api worker
-          E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
+          set -a; . ./.env; set +a
+          E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
