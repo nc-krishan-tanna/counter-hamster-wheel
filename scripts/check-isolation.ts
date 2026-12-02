@@ -14,8 +14,18 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** Routes outside /v1 that act for an organisation (internal address only). */
 export const INTERNAL_ROUTES = ['POST /internal/ai/complete'];
 
-/** U4 (NFR14.2): organisation tables that carry their own isolation tests. */
-export const ISOLATED_TABLES = ['ai_model_configs', 'ai_provider_credentials'];
+/** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 adds its one. */
+export const ISOLATED_TABLES = ['ai_model_configs', 'ai_provider_credentials', 'risk_settings'];
+
+/**
+ * U5 (infrastructure review finding 1): routes that must keep an isolation test. They are in
+ * api/openapi/v1.yaml too; listing them here keeps the check even if the document moves them.
+ */
+export const REQUIRED_ROUTES = [
+  'POST /v1/assessments',
+  'GET /v1/settings/risk',
+  'PUT /v1/settings/risk',
+];
 
 export function findMissing(input: {
   routes: string[];
@@ -45,6 +55,7 @@ export async function collectFromRepo(root = ROOT) {
     ),
     ...INTERNAL_ROUTES,
   ];
+  for (const route of REQUIRED_ROUTES) if (!routes.includes(route)) routes.push(route);
   const { TOOL_NAMES } = await import(join(root, 'api/src/mcp/server.ts'));
   const dir = join(root, 'api/test/isolation');
   const testNames = readdirSync(dir)

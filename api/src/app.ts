@@ -18,6 +18,11 @@ import {
   registerAiGatewayRoutes,
   type GatewayDeps,
 } from './ai-gateway/index.ts';
+import {
+  createImpactAssessment,
+  createRiskSettings,
+  registerImpactAssessmentRoutes,
+} from './impact-assessment/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
 import { createAlerts, type Alerts } from './alerts.ts';
@@ -203,8 +208,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (error instanceof ProblemError) return sendProblem(reply, error);
     if (error.validation)
       return sendProblem(reply, new ProblemError('validation-failed', validationErrors(error)));
+    // U5 (C1 additive): a body over the route's limit is 413, not a field fault.
+    if (error.statusCode === 413) return sendProblem(reply, new ProblemError('payload-too-large'));
     if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
-      // Malformed JSON, wrong content type, body too large: the request itself is not valid.
+      // Malformed JSON or wrong content type: the request itself is not valid.
       return sendProblem(
         reply,
         new ProblemError('validation-failed', [
@@ -266,6 +273,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const gateway = createAiGateway(aiDeps);
   registerAiGatewayRoutes(app, { gateway, settings: createModelSettings(aiDeps, gateway) });
+
+  // U5: the live assessment preview and the Admin's risk settings.
+  registerImpactAssessmentRoutes(app, {
+    db: deps.db,
+    assessment: createImpactAssessment({
+      db: deps.db,
+      gateway,
+      registry: metrics.registry,
+      log: ({ msg, ...line }) => app.log.info(line, String(msg)),
+    }),
+    riskSettings: createRiskSettings({ db: deps.db, now: services.now }),
+  });
 
   // MCP is for agents' bearer tokens (C2).
   app.post(

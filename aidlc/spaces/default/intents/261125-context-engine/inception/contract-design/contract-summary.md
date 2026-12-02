@@ -130,6 +130,9 @@ paths:
     delete: { tags: [settings], summary: "Remove the settings and their keys (Admin, U4)", operationId: deleteModelConfig }
   /settings/ai-model/test:
     post: { tags: [settings], summary: Test the model connection, operationId: testModel }
+  /settings/risk:
+    get: { tags: [settings], summary: "The organisation's risk settings, or the defaults when none are saved (Admin, U5)", operationId: getRiskSettings }
+    put: { tags: [settings], summary: "Save the risk settings (Admin, U5); high count above medium count, active types only", operationId: putRiskSettings }
   /items:
     get:
       tags: [items]
@@ -198,7 +201,7 @@ paths:
   /gap-requests:
     post: { tags: [proposals], operationId: createGapRequest, parameters: [ { $ref: "#/components/parameters/idempotencyKey" } ] }
   /assessments:
-    post: { tags: [assessments], summary: Assess a draft or described change (live preview); never stored as a proposal, operationId: assessChange }
+    post: { tags: [assessments], summary: "Assess a draft or described change (live preview); never stored as a proposal. Contributor or higher; 30 calls a minute per organisation, then 429 rate-limited with Retry-After; 1 to 20 changes, title at most 200 and content at most 20,000 characters (422), body at most 256 KB (413 payload-too-large) (U5)", operationId: assessChange }
   /query/search:
     get: { tags: [query], summary: Role-checked search over approved knowledge, operationId: search }
   /query/answers:
@@ -252,7 +255,7 @@ components:
         status: { type: integer }
         detail: { type: string }
         instance: { type: string }
-        code: { type: string, enum: [unauthenticated, forbidden, not-found, validation-failed, reason-required, proposal-out-of-date, already-decided, not-an-approver, conflict, rate-limited, ai-unavailable, dependency-unavailable, organisation-suspended, address-taken, address-reserved, internal] }
+        code: { type: string, enum: [unauthenticated, forbidden, not-found, validation-failed, reason-required, proposal-out-of-date, already-decided, not-an-approver, conflict, rate-limited, ai-unavailable, dependency-unavailable, organisation-suspended, address-taken, address-reserved, internal, payload-too-large] }
         errors: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
     ItemType: { type: string, enum: [rule, process, glossary-term, person, team, system, decision] }
     Item:
@@ -321,7 +324,11 @@ components:
         directlyAffected: { type: array, items: { type: string } }
         oneLinkFurther: { type: array, items: { type: string } }
         contradictions: { type: array, items: { type: object, properties: { itemId: { type: string }, explanation: { type: string } } } }
+        assessedAt: { type: string, format: date-time, description: "When the assessment was made (U5, additive)" }
+        subjectRevision: { type: integer, description: "The subject revision the caller passed, copied back (U5, additive)" }
 ```
+
+**C1 updated by U5's Code Generation (2026-12-02)** from `construction/u5-impact-assessment/functional-design/functional-spec.md` ("Additive changes to contracts"): `Assessment.assessedAt` and `Assessment.subjectRevision`, `GET`/`PUT /settings/risk` (Admin) with the `RiskSettings` schema, and the role, limit and size bounds on `POST /assessments`. The problem `code` list gains `payload-too-large` (`413`, any request body over a route's limit). All additive inside `/v1`; `api/openapi/v1.yaml` is the full document.
 
 **C1 rules every unit follows:**
 - **Versioning (Q3).** Major version in the path. Inside `/v1` only additive changes: new paths, new optional fields, new enum values. Consumers ignore unknown fields and treat unknown enum values as "other". A breaking change needs `/v2`, and `/v1` is kept for at least one release after `/v2` ships, with a `Deprecation` header and a `Sunset` date.
@@ -482,6 +489,8 @@ components:
 
 Delivery failures to Slack, Teams or email are retried per the policy and never block the action that caused them (components: Notifications). The web-app inbox entry is written in `api` directly, so it never waits on the queue.
 
+**C3 updated by U5's Code Generation (2026-12-02)** from `construction/u5-impact-assessment/functional-design/functional-spec.md`: an additive job type `proposal.reassess` (payload: proposal id and revision; the organisation on the job), published and handled by U6, whose handler calls `ImpactAssessment.assess` again when an earlier assessment was unavailable. U5 itself publishes and consumes no job; U6 adds the channel, its payload schema and its isolation test when it builds the handler.
+
 ### C4 Connector contract (U8 to U10 to U13)
 
 The standard way to add a source without changing the core (FR5.1). Every connector is a library inside `worker` that implements this interface; U8 owns scheduling, storage under the sensitive-content policy, health and failure isolation (FR5.8).
@@ -589,7 +598,7 @@ shared-schema:
     owner: u5-impact-assessment
     consumer: [u6-proposal-workflow, u14-knowledge-query, u17-simulation]
     operations:
-      assess: "subject (proposal | draft | sandbox), changes[] -> Assessment; status contradiction-check-unavailable when C5 is unavailable (FR4)"
+      assess: "subject (proposal | draft | sandbox), subjectRevision?, actorRole, changes[] -> Assessment (with subjectRevision copied back); status contradiction-check-unavailable when C5 is unavailable (FR4); input subjectRevision and actorRole and the result's subjectRevision added by U5 (2026-12-02, additive)"
   - interface: Access
     owner: u2-identity-admin
     consumer: "every unit in api"

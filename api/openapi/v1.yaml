@@ -19,7 +19,8 @@
     { "name": "query", "description": "Owner: U14 (U1 first slice). Search over approved knowledge." },
     { "name": "identity", "description": "Owner: U2. Users, roles, groups, invitations, service accounts, chat identities, personal data." },
     { "name": "organisation", "description": "Owner: U2 (Tenancy). The current organisation, hosted sign-up, first run, support access log, Admin activity." },
-    { "name": "settings", "description": "Owner: U2 (OrgSettings) and U4 (AI model)." }
+    { "name": "settings", "description": "Owner: U2 (OrgSettings), U4 (AI model) and U5 (risk settings)." },
+    { "name": "assessments", "description": "Owner: U5. Impact and risk of a proposed change." }
   ],
   "paths": {
     "/me": {
@@ -92,6 +93,13 @@
     },
     "/settings/ai-model/test": {
       "post": { "tags": ["settings"], "operationId": "testModel", "summary": "Owner U4. Rerun the connection test (Admin, BR4.1); 404 when not configured; 429 past 10 tests or saves per minute (NFR5.7).", "responses": { "200": { "description": "ModelSettingsView with the test result." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/risk": {
+      "get": { "tags": ["settings"], "operationId": "getRiskSettings", "summary": "Owner U5. The risk thresholds and item types (Admin, BR3.5); the defaults when none were saved.", "responses": { "200": { "description": "RiskSettings.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["settings"], "operationId": "putRiskSettings", "summary": "Owner U5. Save the risk thresholds and item types (Admin, BR3.5). 422 validation-failed names the field: highAffectedCount must be greater than mediumAffectedCount, counts are at least 1, type keys must be active item types. Each save is recorded in the Admin activity record with the old and new values; last write wins.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettingsInput" } } } }, "responses": { "200": { "description": "RiskSettings as saved, with updatedBy and updatedAt.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/assessments": {
+      "post": { "tags": ["assessments"], "operationId": "assessChange", "summary": "Owner U5. Assess a draft or described change (live preview); never stored. Contributor or higher (403 forbidden for a Reader). 30 calls a minute per organisation, then 429 rate-limited with Retry-After. A body over 256 KB is refused with 413 payload-too-large. The actor's role is the signed-in principal's; the organisation comes from the address. When the AI model is unavailable the status is contradiction-check-unavailable with the directly affected items only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["changes"], "properties": { "changes": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/components/schemas/ProposedChange" } } } } } } }, "responses": { "200": { "description": "The assessment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Assessment" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/items": {
       "get": {
@@ -311,7 +319,7 @@
           "instance": { "type": "string", "description": "The request id." },
           "code": {
             "type": "string",
-            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved"]
+            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved", "payload-too-large"]
           },
           "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" }, "code": { "type": "string", "description": "U4: a fixed reason for the field, such as invalid-endpoint or address-not-allowed." } } } }
         }
@@ -393,6 +401,60 @@
               "stillRelevantWhile": { "type": ["string", "null"], "maxLength": 2000, "description": "Context items only: the plain-language condition (U3 BR6.6)." }
             }
           }
+        }
+      },
+      "ProposedChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "typeKey"],
+        "description": "Owner U5. One change to one item, in the shape U3 applies.",
+        "properties": {
+          "action": { "type": "string", "enum": ["create", "update", "archive", "link", "unlink"] },
+          "itemId": { "type": "string", "maxLength": 64, "description": "Empty when creating." },
+          "typeKey": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,39}$" },
+          "title": { "type": "string", "maxLength": 200 },
+          "content": { "type": "string", "maxLength": 20000 },
+          "links": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "description": "Items the change links to or unlinks from." }
+        }
+      },
+      "Assessment": {
+        "type": "object",
+        "required": ["status", "reasons", "directlyAffected", "oneLinkFurther", "contradictions", "assessedAt"],
+        "description": "Owner U5 (contract C1).",
+        "properties": {
+          "status": { "type": "string", "enum": ["complete", "contradiction-check-unavailable"] },
+          "riskLevel": { "type": "string", "enum": ["low", "medium", "high"], "description": "Absent when the status is contradiction-check-unavailable." },
+          "reasons": { "type": "array", "items": { "type": "string" } },
+          "directlyAffected": { "type": "array", "items": { "type": "string" } },
+          "oneLinkFurther": { "type": "array", "items": { "type": "string" } },
+          "contradictions": { "type": "array", "items": { "type": "object", "required": ["itemId", "explanation"], "properties": { "itemId": { "type": "string" }, "explanation": { "type": "string", "maxLength": 500 } } } },
+          "assessedAt": { "type": "string", "format": "date-time", "description": "Additive (U5)." },
+          "subjectRevision": { "type": "integer", "description": "Additive (U5): the proposal revision assessed; absent for previews." }
+        }
+      },
+      "RiskSettingsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mediumAffectedCount", "highAffectedCount", "mediumTypes", "highContradictionTypes"],
+        "description": "Owner U5 (BR3.2 to BR3.5).",
+        "properties": {
+          "mediumAffectedCount": { "type": "integer", "minimum": 1 },
+          "highAffectedCount": { "type": "integer", "minimum": 1, "description": "Must be greater than mediumAffectedCount." },
+          "mediumTypes": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 40 } },
+          "highContradictionTypes": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 40 } }
+        }
+      },
+      "RiskSettings": {
+        "type": "object",
+        "required": ["mediumAffectedCount", "highAffectedCount", "mediumTypes", "highContradictionTypes"],
+        "description": "Owner U5. Defaults 5, 15, [business-rule-or-policy, decision, context], [business-rule-or-policy, decision].",
+        "properties": {
+          "mediumAffectedCount": { "type": "integer" },
+          "highAffectedCount": { "type": "integer" },
+          "mediumTypes": { "type": "array", "items": { "type": "string" } },
+          "highContradictionTypes": { "type": "array", "items": { "type": "string" } },
+          "updatedBy": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "NewDecision": {

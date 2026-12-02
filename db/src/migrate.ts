@@ -26,6 +26,7 @@ import * as m0012 from './migrations/0012_ownership_confirmations_search.ts';
 import * as m0013 from './migrations/0013_u3_policies_grants.ts';
 import * as m0014 from './migrations/0014_owner_groups_contributor.ts';
 import * as m0015 from './migrations/0015_ai_gateway.ts';
+import * as m0016 from './migrations/0016_risk_settings.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
 import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
@@ -47,6 +48,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0013_u3_policies_grants': m0013,
   '0014_owner_groups_contributor': m0014,
   '0015_ai_gateway': m0015,
+  '0016_risk_settings': m0016,
 };
 
 const SYSTEM_ROLE = 'ce_system';

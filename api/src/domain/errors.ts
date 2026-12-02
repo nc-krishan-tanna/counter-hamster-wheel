@@ -67,6 +67,12 @@ export const PROBLEMS = {
     title: 'Address reserved',
     detail: 'This address is reserved; choose another.',
   },
+  // U5 (C1 additive): a request body over the route's limit (POST /assessments: 256 KB).
+  'payload-too-large': {
+    status: 413,
+    title: 'Payload too large',
+    detail: 'The request body is larger than this address accepts.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',

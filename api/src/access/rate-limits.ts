@@ -26,6 +26,8 @@ export const LIMITS = {
   reset: { name: 'reset', windowSeconds: 3600, max: 3 },
   // U4 (NFR5.7): connection tests per organisation; a save runs one, so it counts too.
   aiModelTest: { name: 'ai_model_test', windowSeconds: 60, max: 10 },
+  // U5 (BR4.4, NFR5.2): live assessment previews per organisation.
+  assessmentPreview: { name: 'assessment_preview', windowSeconds: 60, max: 30 },
 } as const satisfies Record<string, LimitRule>;
 
 export interface LimitResult {
