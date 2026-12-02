@@ -55,6 +55,7 @@ export async function startApi(
     auth,
     config: access,
     logStream,
+    ...(install ? { ai: { keyring: install.aiKeys } } : {}),
     ...(install && sys && queue
       ? {
           u2: {

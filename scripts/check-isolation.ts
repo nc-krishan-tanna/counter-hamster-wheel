@@ -1,6 +1,8 @@
 /**
  * NFR14.3 CI check: every route in api/openapi/v1.yaml and every MCP tool must have an isolation
  * test named `isolation: <METHOD> <path>` or `isolation: tool <name>` under api/test/isolation/.
+ * U4 (NFR14.2) adds the internal routes outside /v1 and the organisation tables listed below
+ * (`isolation: table <name>`).
  * Exits 1 listing the missing ones.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -9,18 +11,27 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
+/** Routes outside /v1 that act for an organisation (internal address only). */
+export const INTERNAL_ROUTES = ['POST /internal/ai/complete'];
+
+/** U4 (NFR14.2): organisation tables that carry their own isolation tests. */
+export const ISOLATED_TABLES = ['ai_model_configs', 'ai_provider_credentials'];
+
 export function findMissing(input: {
   routes: string[];
   tools: string[];
   testNames: string[];
   /** U2 (NFR14.3): every job type needs `isolation: job <type>` too. */
   jobs?: string[];
+  /** U4 (NFR14.2): organisation tables need `isolation: table <name>`. */
+  tables?: string[];
 }): string[] {
   const names = new Set(input.testNames);
   return [
     ...input.routes.map((r) => `isolation: ${r}`),
     ...input.tools.map((t) => `isolation: tool ${t}`),
     ...(input.jobs ?? []).map((j) => `isolation: job ${j}`),
+    ...(input.tables ?? []).map((t) => `isolation: table ${t}`),
   ].filter((expected) => !names.has(expected));
 }
 
@@ -28,9 +39,12 @@ export async function collectFromRepo(root = ROOT) {
   const doc = JSON.parse(readFileSync(join(root, 'api/openapi/v1.yaml'), 'utf8')) as {
     paths: Record<string, Record<string, unknown>>;
   };
-  const routes = Object.entries(doc.paths).flatMap(([path, ops]) =>
-    Object.keys(ops).map((method) => `${method.toUpperCase()} /v1${path}`),
-  );
+  const routes = [
+    ...Object.entries(doc.paths).flatMap(([path, ops]) =>
+      Object.keys(ops).map((method) => `${method.toUpperCase()} /v1${path}`),
+    ),
+    ...INTERNAL_ROUTES,
+  ];
   const { TOOL_NAMES } = await import(join(root, 'api/src/mcp/server.ts'));
   const dir = join(root, 'api/test/isolation');
   const testNames = readdirSync(dir)
@@ -45,6 +59,7 @@ export async function collectFromRepo(root = ROOT) {
     routes,
     tools: [...(TOOL_NAMES as readonly string[])],
     jobs: [...(JOB_TYPES as readonly string[])],
+    tables: [...ISOLATED_TABLES],
     testNames,
   };
 }
@@ -57,5 +72,5 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log('Every route, MCP tool and job type has an isolation test.');
+  console.log('Every route, MCP tool, job type and listed table has an isolation test.');
 }

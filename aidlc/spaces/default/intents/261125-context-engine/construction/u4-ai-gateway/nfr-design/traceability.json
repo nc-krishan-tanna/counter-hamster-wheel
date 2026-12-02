@@ -1,0 +1,20 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-ai-gateway",
+  "upstream_ids": ["NFR5.1", "NFR5.2", "NFR14.1", "NFR14.2", "NFR5.4", "NFR5.3", "NFR5.6", "NFR5.7", "NFR15.1", "NFR14.3", "NFR5.5", "NFR6.1", "NFR10.1"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: Keys at rest (AES-256-GCM, versioned environment keys, required at start, reseal command)" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: Keys at rest, write-only row; provider error bodies discarded" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: Access, Admin role on settings routes" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: Outbound connections, guarded fetch with blocked ranges, pinning, no redirects" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design.md: Outbound connections, https for providers, http notice when self-hosted" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md: Untrusted output, delimited content, token and 1 MB caps, zod check" },
+    { "id": "NFR5.7", "status": "OK", "target": "security-design.md: Limits, per-copy slots released in finally, ai_model_test counter rule" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: Logging and metrics, metadata-only log line" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design.md: Limits, one abort signal, maxRetries 0, parallel 15 s connection test" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: Layers step 1, organisation from request context" },
+    { "id": "NFR14.2", "status": "OK", "target": "security-design.md: Access, row-level security and isolation check on both tables" },
+    { "id": "NFR14.3", "status": "OK", "target": "security-design.md: Access, internal route class, system credential, X-Organisation-Id" },
+    { "id": "NFR15.1", "status": "OK", "target": "security-design.md: Logging and metrics, provider notice in the settings read" }
+  ]
+}

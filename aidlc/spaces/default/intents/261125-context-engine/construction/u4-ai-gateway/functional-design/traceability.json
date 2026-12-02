@@ -1,0 +1,29 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-ai-gateway",
+  "upstream_ids": [
+    "AC6.6.1",
+    "AC6.6.2",
+    "AC6.6.3"
+  ],
+  "coverage": [
+    { "id": "AC6.6.1", "status": "OK", "target": "BR3.1, BR3.2" },
+    { "id": "AC6.6.2", "status": "OK", "target": "BR1.3, BR1.5, BR4.1" },
+    { "id": "AC6.6.3", "status": "OK", "target": "BR2.1, BR2.2" }
+  ],
+  "reverse": [
+    { "id": "BR1.1", "status": "N/A", "target": "FR12.3: only Admins configure the AI model" },
+    { "id": "BR1.2", "status": "N/A", "target": "FR12.3 with Q3: main plus optional light model" },
+    { "id": "BR1.4", "status": "N/A", "target": "FR14.1 and FR14.6 with Q6: hosted-service address safety" },
+    { "id": "BR1.6", "status": "N/A", "target": "FR12.3: record of settings changes" },
+    { "id": "BR2.3", "status": "N/A", "target": "NFR10 with Q5: encryption key missing or unreadable" },
+    { "id": "BR2.4", "status": "N/A", "target": "AC6.6.3 follow-on: replacing and removing keys" },
+    { "id": "BR3.3", "status": "N/A", "target": "FR13.2 with Q1 and Q4: no model set up" },
+    { "id": "BR3.4", "status": "N/A", "target": "NFR10 and contract C5: result kinds" },
+    { "id": "BR3.5", "status": "N/A", "target": "FR6.1 and contract C5: structured output check" },
+    { "id": "BR3.6", "status": "N/A", "target": "NFR10 and contract C5: 30-second timeout" },
+    { "id": "BR3.7", "status": "N/A", "target": "NFR6: no content in logs" },
+    { "id": "BR3.8", "status": "N/A", "target": "FR14.1 and NFR14 with Q7: worker calls run in api" },
+    { "id": "BR5.1", "status": "N/A", "target": "FR13.2 with Q1: no default model on the hosted service" }
+  ]
+}

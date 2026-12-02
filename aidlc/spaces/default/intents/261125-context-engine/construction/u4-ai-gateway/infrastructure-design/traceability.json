@@ -1,0 +1,20 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-ai-gateway",
+  "upstream_ids": ["NFR14.3", "NFR14.1", "NFR5.7", "NFR10.1", "NFR5.1", "NFR5.4", "NFR5.6", "NFR6.1", "NFR5.2", "NFR5.3", "NFR5.5", "NFR15.1", "NFR12.1"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "OK", "target": "cicd-pipeline.md: The new secret, Deploy job change, Rotation" },
+    { "id": "NFR5.2", "status": "OK", "target": "cicd-pipeline.md: Deploy job change step 1 (secret never on a command line or in logs); Tests in CI (no real provider key)" },
+    { "id": "NFR5.3", "status": "N/A", "target": "application role check; no infrastructure change (security-design.md, Access)" },
+    { "id": "NFR5.4", "status": "OK", "target": "cicd-pipeline.md: Tests in CI (address guard with a stubbed resolver)" },
+    { "id": "NFR5.5", "status": "N/A", "target": "application transport choice; no infrastructure change beyond outbound HTTPS from api" },
+    { "id": "NFR5.6", "status": "N/A", "target": "application output handling; tested in the unit stage of CI" },
+    { "id": "NFR5.7", "status": "N/A", "target": "application limits; uses the existing rate_limit_counters table" },
+    { "id": "NFR6.1", "status": "N/A", "target": "application logging; existing log stream unchanged" },
+    { "id": "NFR10.1", "status": "N/A", "target": "call deadlines are application code; the one infrastructure effect, a wrong key value stopping the deploy instead of failing calls, is in cicd-pipeline.md: migrate check" },
+    { "id": "NFR12.1", "status": "OK", "target": "cicd-pipeline.md: no new job, image, container, volume or port" },
+    { "id": "NFR14.1", "status": "OK", "target": "cicd-pipeline.md: Tests in CI (isolation check)" },
+    { "id": "NFR14.3", "status": "OK", "target": "cicd-pipeline.md: Tests in CI (internal route in the isolation check)" },
+    { "id": "NFR15.1", "status": "N/A", "target": "settings notice is application text; no infrastructure change" }
+  ]
+}

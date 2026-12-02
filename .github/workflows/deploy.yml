@@ -72,6 +72,20 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      # U4 (cicd-pipeline.md): the AI key encryption key goes into the VM's .env on every deploy,
+      # before the preflight checks it. It travels on the SSH connection's standard input, never
+      # as an argument, and GitHub masks it in the log.
+      - name: Write the AI encryption key
+        env:
+          HOST: deploy@${{ vars.SERVICE_ADDRESS }}
+          AI_KEY: ${{ secrets.AI_KEY_ENCRYPTION_KEYS }}
+        run: |
+          if [ -z "$AI_KEY" ]; then
+            echo "AI_KEY_ENCRYPTION_KEYS is not set in the live environment" >&2
+            exit 1
+          fi
+          scp deploy/set-env-key.sh "$HOST:/opt/context-engine/"
+          printf '%s' "$AI_KEY" | ssh "$HOST" "sh /opt/context-engine/set-env-key.sh /opt/context-engine/.env AI_KEY_ENCRYPTION_KEYS"
       # U2 preflight (infrastructure CI/CD, first deploy): before anything changes, the new migrate
       # image checks that every required .env key (by name) and the ce_system role exist. A miss
       # fails here with the missing names, and the running copy is untouched.

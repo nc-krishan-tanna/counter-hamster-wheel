@@ -126,6 +126,8 @@ jobs:
             echo "BETTER_AUTH_OPERATOR_SECRET=$(rand)$(rand)"
             echo "SYSTEM_TOKEN_WORKER=$(rand)$(rand)"
             echo "SYSTEM_TOKEN_CHATBOT=$(rand)$(rand)"
+            # U4: a fresh random encryption key every run, never a real one.
+            echo "AI_KEY_ENCRYPTION_KEYS=1:$(openssl rand -base64 32)"
             # No real email in CI: mailpit is the local catcher (U2); W7 sends no mail.
             echo "MAIL_PROVIDER=mailpit"
             echo "MAILPIT_URL=http://mailpit:8025"
@@ -152,7 +154,7 @@ jobs:
           docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root.crt"
           set -a; . ./.env; set +a
           E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root.crt" \
-            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
+            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts
       - name: Restart keeps the data (NFR10.7)
         run: |
           docker compose restart api worker
@@ -195,7 +197,7 @@ jobs:
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --wait
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
           E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
-            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts
+            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts
       - if: failure() && hashFiles('compose.ci-network.yaml') != ''
         run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
       # 10. Rollback rehearsal: this change's migrate, then main's api and worker images.

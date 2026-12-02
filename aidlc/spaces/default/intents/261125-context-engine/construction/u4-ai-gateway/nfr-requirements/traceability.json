@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-ai-gateway",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15"],
+  "coverage": [
+    { "id": "NFR1", "status": "N/A", "target": "time to a proposal belongs to U9; U4's 30-second call limit is its ceiling" },
+    { "id": "NFR2", "status": "N/A", "target": "answer speed belongs to U14; U4's 30-second call limit is its ceiling" },
+    { "id": "NFR3", "status": "N/A", "target": "no screens in U4" },
+    { "id": "NFR4", "status": "N/A", "target": "no state outside the database; the per-copy call limit needs no sharing" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.1, NFR5.2, NFR5.3, NFR5.4, NFR5.5, NFR5.6, NFR5.7" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.1" },
+    { "id": "NFR7", "status": "N/A", "target": "no screens in U4" },
+    { "id": "NFR8", "status": "N/A", "target": "no screens in U4" },
+    { "id": "NFR9", "status": "N/A", "target": "U4 stores no history" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.1" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.1" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.1" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.1" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.1, NFR14.2" },
+    { "id": "NFR15", "status": "OK", "target": "NFR15.1" }
+  ]
+}

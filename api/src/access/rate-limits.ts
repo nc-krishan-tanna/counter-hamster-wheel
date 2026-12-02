@@ -24,6 +24,8 @@ export const LIMITS = {
   signup: { name: 'signup', windowSeconds: 3600, max: 5 },
   invitation: { name: 'invitation', windowSeconds: 86_400, max: 100 },
   reset: { name: 'reset', windowSeconds: 3600, max: 3 },
+  // U4 (NFR5.7): connection tests per organisation; a save runs one, so it counts too.
+  aiModelTest: { name: 'ai_model_test', windowSeconds: 60, max: 10 },
 } as const satisfies Record<string, LimitRule>;
 
 export interface LimitResult {

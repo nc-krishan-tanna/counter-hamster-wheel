@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Kysely, PostgresDialect } from 'kysely';
 import { Migrator } from 'kysely/migration';
@@ -186,6 +187,8 @@ const fullEnv = (): Record<string, string> => ({
   HOSTING_REGION: 'x',
   OPERATOR_BASE_ADDRESS: 'x',
   BETTER_AUTH_OPERATOR_SECRET: 'x',
+  // U4: required by migrate --check; a fresh random value per run.
+  AI_KEY_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
 });
 
 describe('U2 upgrade path', () => {

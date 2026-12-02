@@ -231,6 +231,45 @@ export interface RateLimitCountersTable {
   count: number;
 }
 
+/** U4 (entities.md ProviderCredential): a provider key sealed with AES-256-GCM, never returned. */
+export interface AiProviderCredentialsTable {
+  id: Generated<string>;
+  organisation_id: string;
+  key_version: number;
+  nonce: Buffer;
+  ciphertext: Buffer;
+  auth_tag: Buffer;
+  needs_reentry: Generated<boolean>;
+  created_by: string;
+  created_at: CreatedAt;
+}
+
+export type AiConnection = 'provider' | 'openai-compatible';
+export type AiProvider = 'anthropic' | 'openai' | 'google' | 'mistral';
+export type AiModelStatus = 'untested' | 'passing' | 'failing';
+
+/** U4 (entities.md ModelConfig): one per organisation; the light tier's columns may be null. */
+export interface AiModelConfigsTable {
+  id: Generated<string>;
+  organisation_id: string;
+  main_connection: AiConnection;
+  main_provider: AiProvider | null;
+  main_endpoint: string | null;
+  main_model: string;
+  main_credential_id: string | null;
+  light_connection: AiConnection | null;
+  light_provider: AiProvider | null;
+  light_endpoint: string | null;
+  light_model: string | null;
+  light_credential_id: string | null;
+  status: Generated<AiModelStatus>;
+  last_tested_at: Timestamp | null;
+  last_test_result: ColumnType<unknown, string | null, string | null> | null;
+  updated_by: string;
+  updated_at: Timestamp;
+  created_at: CreatedAt;
+}
+
 export interface OperatorUserTable {
   id: string;
   name: string;
@@ -460,4 +499,6 @@ export interface Database {
   ownership_changes: OwnershipChangesTable;
   review_confirmations: ReviewConfirmationsTable;
   item_search: ItemSearchTable;
+  ai_model_configs: AiModelConfigsTable;
+  ai_provider_credentials: AiProviderCredentialsTable;
 }

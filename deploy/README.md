@@ -82,6 +82,36 @@ and group roles checked on every request; service accounts; chat identity matchi
 settings with GDPR presets, personal-data export and erasure; on the hosted service, sign-up,
 suspension, operators with a second factor and the support access log. Upgrade steps above.
 
+## Upgrading to U4 (AI gateway) and the AI key encryption key
+
+Admins type their AI provider keys into the settings; U4 stores them encrypted with a key that
+lives only in the environment. Every install (self-hosted and hosted) needs it **before** starting
+the new version: `api` refuses to start without a valid value, and `migrate --check` (and
+`migrate` itself) stops naming it.
+
+1. **Generate a key:** `openssl rand -base64 32`.
+2. **Add it to `.env`** as a numbered list with one entry: `AI_KEY_ENCRYPTION_KEYS=1:<that value>`.
+   Keep a copy where you keep `BETTER_AUTH_SECRET`: losing it means every Admin enters their
+   provider keys again, nothing else. Never commit it.
+3. **Hosted service:** add the secret `AI_KEY_ENCRYPTION_KEYS` to the GitHub environment `live`;
+   each deploy writes it into `/opt/context-engine/.env` before the preflight
+   (`deploy/set-env-key.sh`, value on standard input).
+
+### Rotating the AI key encryption key
+
+1. Put the new version first and keep the old one: `AI_KEY_ENCRYPTION_KEYS=2:<new>,1:<old>`
+   (hosted: update the GitHub secret). The highest number seals new keys; every listed version
+   opens.
+2. Restart every `api` copy with the new value (hosted: deploy, or re-run the last deploy).
+3. Only then re-seal the stored keys with the newest version, as the owner role, from the
+   `migrate` image. It prints how many keys each version still seals and is safe to run again:
+   - Self-hosted: `docker compose run --rm --no-deps migrate node db/src/reseal-ai-keys.ts`
+   - Hosted, over SSH in `/opt/context-engine`:
+     `docker compose -f compose.yaml -f compose.hosted.yaml --env-file .env --env-file release.env run --rm --no-deps migrate node db/src/reseal-ai-keys.ts`
+4. When the old version shows 0 keys, remove it (`AI_KEY_ENCRYPTION_KEYS=2:<new>`) and restart or
+   deploy again. Removed too early, the affected keys read as needing re-entry and `migrate`
+   names the missing version.
+
 ## The hosted service: first-time setup (a tech lead, once)
 
 1. **Supabase.** Create a project on the Pro plan in the EU region nearest the VM (for example
@@ -102,8 +132,8 @@ suspension, operators with a second factor and the support access log. Upgrade s
    there), and the `SEED_E2E_A_*` / `SEED_E2E_B_*` values for the two test organisations.
    Never put real organisation content in the test organisations.
 6. **GitHub.** In the environment `live` (deployment branches: `main` only) add the secrets
-   `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` (the VM's pinned host key) and the same `SEED_E2E_*`
-   values, and the variable `SERVICE_ADDRESS`. Protect `main`: the `ci` workflow must pass and one
+   `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` (the VM's pinned host key), `AI_KEY_ENCRYPTION_KEYS`
+   (U4, above) and the same `SEED_E2E_*` values, and the variable `SERVICE_ADDRESS`. Protect `main`: the `ci` workflow must pass and one
    other tech lead must approve.
 
 From then on every merge to `main` deploys itself (`.github/workflows/deploy.yml`).
