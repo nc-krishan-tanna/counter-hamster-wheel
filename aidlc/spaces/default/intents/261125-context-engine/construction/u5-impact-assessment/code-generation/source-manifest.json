@@ -1,0 +1,22 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-impact-assessment",
+  "version": 1,
+  "writes": [
+    { "path": "db/src/migrations/0016_risk_settings.ts" },
+    { "path": "db/src/migrate.ts" },
+    { "path": "db/src/schema.ts" },
+    { "path": "db/test/risk-settings-schema.u5.test.ts" },
+    { "path": "api/src/impact-assessment/" },
+    { "path": "api/src/access/rate-limits.ts" },
+    { "path": "api/src/app.ts" },
+    { "path": "api/src/domain/errors.ts" },
+    { "path": "api/openapi/v1.yaml" },
+    { "path": "api/test/impact-assessment/" },
+    { "path": "api/test/isolation/isolation.u5.test.ts" },
+    { "path": "test/stub-model-provider.ts" },
+    { "path": "scripts/check-isolation.ts" },
+    { "path": "scripts/test/check-isolation.u4.test.ts" },
+    { "path": "e2e/w-assessment.u5.test.ts" }
+  ]
+}

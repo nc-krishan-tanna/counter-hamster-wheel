@@ -1,0 +1,44 @@
+{
+  "stage": "functional-design",
+  "unit": "u5-impact-assessment",
+  "upstream_ids": [
+    "AC2.9.1",
+    "AC2.9.2",
+    "AC2.9.3",
+    "AC2.10.1",
+    "AC2.10.2",
+    "AC2.10.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC2.9.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2, BR1.3, BR4.1, BR4.3, BR6.1"
+    },
+    {
+      "id": "AC2.9.2",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR3.3, BR3.4, BR3.5, BR4.2"
+    },
+    {
+      "id": "AC2.9.3",
+      "status": "OK",
+      "target": "BR2.3, BR5.1, BR5.2, BR5.3"
+    },
+    {
+      "id": "AC2.10.1",
+      "status": "OK",
+      "target": "BR2.1, BR2.2, BR2.4, BR2.5, BR2.6, BR3.4, BR4.4"
+    },
+    {
+      "id": "AC2.10.2",
+      "status": "OK",
+      "target": "BR2.2"
+    },
+    {
+      "id": "AC2.10.3",
+      "status": "OK",
+      "target": "BR2.2"
+    }
+  ]
+}

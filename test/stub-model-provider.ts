@@ -43,6 +43,11 @@ export interface StubProvider {
   mode: StubMode;
   /** The JSON value a successful reply carries (as text, or as the `json` tool's input). */
   reply: unknown;
+  /**
+   * U5 scripted mode: when set, a successful reply carries `respond(prompt)` instead of `reply`,
+   * so a test can script a model that obeys a hidden instruction or one that answers honestly.
+   */
+  respond?: (prompt: string) => unknown;
   /** Milliseconds the `slow` mode waits before answering. */
   delayMs: number;
   requests: StubRequest[];
@@ -96,6 +101,20 @@ function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
       }
     });
   });
+}
+
+/** The text of every message part, joined (Anthropic and OpenAI-compatible bodies alike). */
+export function promptOf(body: Record<string, unknown>): string {
+  const messages = (body.messages as { content: unknown }[] | undefined) ?? [];
+  return messages
+    .flatMap((m) =>
+      typeof m.content === 'string'
+        ? [m.content]
+        : Array.isArray(m.content)
+          ? (m.content as { text?: string }[]).map((p) => p.text ?? '')
+          : [],
+    )
+    .join('\n');
 }
 
 /** Anthropic: the SDK asks for a `json` tool for structured output, or plain text otherwise. */
@@ -205,7 +224,8 @@ export async function startStubProvider(options: { tls?: string } = {}): Promise
       case 'ok':
         break;
     }
-    return send(200, anthropic ? anthropicReply(body, stub.reply) : openAiReply(body, stub.reply));
+    const reply = stub.respond ? stub.respond(promptOf(body)) : stub.reply;
+    return send(200, anthropic ? anthropicReply(body, reply) : openAiReply(body, reply));
   };
 
   const server = tls

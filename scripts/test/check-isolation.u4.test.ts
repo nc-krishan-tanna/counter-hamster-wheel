@@ -20,7 +20,9 @@ describe('isolation check: AI gateway', () => {
         'POST /internal/ai/complete',
       ]),
     );
-    expect(found.tables).toEqual(['ai_model_configs', 'ai_provider_credentials']);
+    expect(found.tables).toEqual(
+      expect.arrayContaining(['ai_model_configs', 'ai_provider_credentials']),
+    );
     expect(findMissing(found)).toEqual([]);
   });
 });

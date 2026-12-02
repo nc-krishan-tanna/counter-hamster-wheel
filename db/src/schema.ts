@@ -270,6 +270,17 @@ export interface AiModelConfigsTable {
   created_at: CreatedAt;
 }
 
+/** U5 (entities.md RiskSettings): one row per organisation; none means the defaults. */
+export interface RiskSettingsTable {
+  organisation_id: string;
+  medium_affected_count: Generated<number>;
+  high_affected_count: Generated<number>;
+  medium_types: Generated<string[]>;
+  high_contradiction_types: Generated<string[]>;
+  updated_by: string | null;
+  updated_at: Timestamp | null;
+}
+
 export interface OperatorUserTable {
   id: string;
   name: string;
@@ -501,4 +512,5 @@ export interface Database {
   item_search: ItemSearchTable;
   ai_model_configs: AiModelConfigsTable;
   ai_provider_credentials: AiProviderCredentialsTable;
+  risk_settings: RiskSettingsTable;
 }

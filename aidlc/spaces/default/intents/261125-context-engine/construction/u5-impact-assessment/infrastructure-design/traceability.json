@@ -1,0 +1,18 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-impact-assessment",
+  "upstream_ids": ["NFR5.1", "NFR5.3", "NFR14.1", "NFR5.2", "NFR5.5", "NFR5.4", "NFR5.6", "NFR6.1", "NFR9.1", "NFR12.1", "NFR10.1"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "N/A", "target": "application role checks; tested in the existing test job (cicd-pipeline.md: Tests in CI)" },
+    { "id": "NFR5.2", "status": "N/A", "target": "application rate limit on U2's existing rate_limit_counters table; no infrastructure change" },
+    { "id": "NFR5.3", "status": "N/A", "target": "application visibility rule; tested in the existing test job" },
+    { "id": "NFR5.4", "status": "OK", "target": "cicd-pipeline.md: Tests in CI (hidden-instruction suite against U4's stub provider)" },
+    { "id": "NFR5.5", "status": "N/A", "target": "application input limits and deadline; no infrastructure change" },
+    { "id": "NFR5.6", "status": "N/A", "target": "no secrets added; cicd-pipeline.md: Tests in CI (no model key in CI)" },
+    { "id": "NFR6.1", "status": "N/A", "target": "application logging; existing log stream unchanged" },
+    { "id": "NFR9.1", "status": "N/A", "target": "application audit entry in the save transaction; tested in the existing test job" },
+    { "id": "NFR10.1", "status": "N/A", "target": "degraded result is application code; no infrastructure change" },
+    { "id": "NFR12.1", "status": "OK", "target": "cicd-pipeline.md: no new job, image, container, volume, port, secret or outbound connection" },
+    { "id": "NFR14.1", "status": "OK", "target": "cicd-pipeline.md: Database (row-level security on risk_settings) and Tests in CI (isolation check)" }
+  ]
+}

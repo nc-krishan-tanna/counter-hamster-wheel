@@ -1,0 +1,15 @@
+{
+  "stage": "nfr-design",
+  "unit": "u5-impact-assessment",
+  "upstream_ids": ["NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4", "NFR5.5", "NFR6.1", "NFR9.1", "NFR14.1"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: Access, Access.check roles on both routes" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: Limits, assessment_preview rule in rate_limit_counters" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: Access, actorRole from credential; prompt and result built without sources or excerpts" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: Untrusted model input and output, delimited data, zod check, dropped entries, hidden-instruction suite" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design.md: Limits, body, changes, text, candidates, explanation and 40-second deadline" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: Logging and audit, metadata-only log line" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: Logging and audit, save and audit entry in one transaction" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: Access, row-level security and isolation tests" }
+  ]
+}
