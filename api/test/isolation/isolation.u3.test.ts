@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { noInboxYet } from '../../src/deps.ts';
+import type { Notify } from '../../src/deps.ts';
 import { handleUserDeactivated } from '../../src/knowledge-graph/index.ts';
 import { u3Api, type U3Api } from '../http/u3-harness.ts';
+
+/** The handler's isolation is tested here; the notices themselves are U7's tests. */
+const noInboxYet: Notify = { notify: async () => undefined };
 
 /**
  * NFR14.2: every U3 route, MCP tool and job handler acts as organisation B (Globex) on organisation

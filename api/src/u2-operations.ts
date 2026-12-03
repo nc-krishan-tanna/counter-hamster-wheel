@@ -8,6 +8,7 @@ import { expectedOrigin } from './access/origin.ts';
 import { withOrganisation } from './db/with-organisation.ts';
 import type { ServiceDeps } from './deps.ts';
 import * as identity from './identity/index.ts';
+import { notificationEmail } from './notifications/index.ts';
 import * as settings from './settings/index.ts';
 import * as tenancy from './tenancy/index.ts';
 
@@ -36,6 +37,9 @@ export function createU2Operations(
     const org = await tenancy.findOrganisationById(d.db, organisationId);
     if (!org || !/^[0-9a-zA-Z-]{1,64}$/.test(subjectId)) return null;
     return withOrganisation(d.db, organisationId, async (trx) => {
+      // U7 (W2 step 4): a notification's email, looked up at send time.
+      if (kind === 'notification')
+        return notificationEmail(trx, subjectId, { origin: origin(org.address) });
       if (kind === 'invitation') {
         const inv = await trx
           .selectFrom('invitations')

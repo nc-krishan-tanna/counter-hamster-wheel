@@ -4,7 +4,7 @@
  * `<name> <severity> <firing|ok> <value>`. Counters reset on restart, so windows start empty.
  * shortcut: windows live in one api's memory; move to a Prometheus scraper with a second api copy (U20).
  */
-import type { ApiMetrics } from './metrics.ts';
+import { FRESHNESS_OVERDUE, type ApiMetrics } from './metrics.ts';
 
 interface HistogramSample {
   /** Cumulative histogram: bucket upper bound to count. */
@@ -115,6 +115,12 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       for (const [name, histogram, threshold] of KG_ALERTS) {
         const p = fifteen ? p95(fifteen, histogram) : 0;
         line(name, 'P2', p > threshold, p === Infinity ? 10 : p);
+      }
+      // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
+      const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
+      if (overdue) {
+        const value = (await overdue.get()).values[0]?.value;
+        line('freshness_check_overdue', 'P2', value === undefined || value > 0, value ?? 0);
       }
       return `${lines.join('\n')}\n`;
     },

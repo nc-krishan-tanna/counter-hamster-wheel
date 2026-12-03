@@ -281,6 +281,50 @@ export interface RiskSettingsTable {
   updated_at: Timestamp | null;
 }
 
+/** U7 entities.md: the kinds U7 serves (NFR design Q1). */
+export type NotificationKind = 'item-stale' | 'item.unowned' | 'support-session-opened';
+
+export interface NotificationsTable {
+  notification_id: Generated<string>;
+  organisation_id: string;
+  recipient_id: string;
+  kind: NotificationKind;
+  subject_type: 'item' | 'support-session';
+  subject_id: string;
+  created_at: CreatedAt;
+  /** The UTC date of `created_at`, set by the database (NFR design Q2). */
+  created_on: ColumnType<string, string | undefined, never>;
+  read_at: Timestamp | null;
+  run_date: ColumnType<string | null, string | null | undefined, string | null>;
+  email_queued_at: Timestamp | null;
+  more_waiting: number | null;
+}
+
+export interface NotificationPreferencesTable {
+  organisation_id: string;
+  user_id: string;
+  kind: NotificationKind;
+  email: Generated<boolean>;
+  updated_at: Timestamp;
+}
+
+export interface ReminderLogTable {
+  organisation_id: string;
+  item_id: string;
+  run_date: string;
+  reviewed_at: Timestamp;
+  recipient_count: number;
+  reminded_at: CreatedAt;
+}
+
+export interface FreshnessRunsTable {
+  organisation_id: string;
+  run_date: string;
+  attempt: 'first' | 'cont-1' | 'cont-2' | 'cont-3';
+  finished_at: Timestamp;
+  complete: boolean;
+}
+
 export interface OperatorUserTable {
   id: string;
   name: string;
@@ -513,4 +557,8 @@ export interface Database {
   ai_model_configs: AiModelConfigsTable;
   ai_provider_credentials: AiProviderCredentialsTable;
   risk_settings: RiskSettingsTable;
+  notifications: NotificationsTable;
+  notification_preferences: NotificationPreferencesTable;
+  reminder_log: ReminderLogTable;
+  freshness_runs: FreshnessRunsTable;
 }

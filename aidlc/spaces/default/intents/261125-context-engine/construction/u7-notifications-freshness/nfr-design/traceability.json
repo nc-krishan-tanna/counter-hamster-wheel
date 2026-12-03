@@ -1,0 +1,32 @@
+{
+  "stage": "nfr-design",
+  "unit": "u7-notifications-freshness",
+  "upstream_ids": ["NFR4.2", "NFR10.4", "NFR4.3", "NFR4.4", "NFR4.5", "NFR5.1", "NFR5.2", "NFR5.3", "NFR10.7", "NFR5.4", "NFR5.5", "NFR5.6", "NFR6.1", "NFR6.2", "NFR9.1", "NFR14.1", "NFR10.3", "NFR4.1", "NFR13.2", "NFR10.2", "NFR4.6", "NFR10.1", "NFR10.5", "NFR10.8", "NFR10.6"],
+  "coverage": [
+    { "id": "NFR4.2", "status": "OK", "target": "performance-design: 50 s deadline, follow-up enqueue" },
+    { "id": "NFR10.4", "status": "OK", "target": "reliability-design: 06:00 schedule, start-up catch-up, follow-ups" },
+    { "id": "NFR4.3", "status": "OK", "target": "performance-design: U2 10 s send timeout, single-row lookup" },
+    { "id": "NFR4.4", "status": "OK", "target": "performance-design: 1,000-id capped reads, 200 rows, leftOut" },
+    { "id": "NFR4.5", "status": "OK", "target": "performance-design: keyset cursor pagination and index" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design: route table with U2 route classes and principal checks" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design: U2 internal route class for the email lookup" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design: JSON schemas, additionalProperties false, job payload check" },
+    { "id": "NFR10.7", "status": "OK", "target": "reliability-design: runDate check, non-retryable failure" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design: recipient filter under RLS, 404" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design: Notify boundary checks under caller's RLS transaction" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design: no new secret" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design: ids-only payloads, logs and metrics; log-scan test" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design: email title and link to chosen recipients" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design: recordConfirmation only" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design: RLS on four tables, system-function gauge, isolation suite" },
+    { "id": "NFR10.3", "status": "OK", "target": "reliability-design: step 5 cap of 10 and more_waiting" },
+    { "id": "NFR4.1", "status": "OK", "target": "scalability-design: Postgres-only state, job keys, unique rows, pg-boss schedule" },
+    { "id": "NFR13.2", "status": "OK", "target": "observability-design: overdue gauge from system function at scrape time" },
+    { "id": "NFR10.2", "status": "OK", "target": "reliability-design: job keys, on-conflict inserts, upsert; concurrent test" },
+    { "id": "NFR4.6", "status": "OK", "target": "scalability-design: row bounds, indexes; retention to Operation" },
+    { "id": "NFR10.1", "status": "OK", "target": "reliability-design: enqueue in caller's transaction; step 5 per recipient" },
+    { "id": "NFR10.5", "status": "OK", "target": "reliability-design: per-item guard, archived skip, no-recipient count" },
+    { "id": "NFR10.8", "status": "OK", "target": "reliability-design: runner stop waits for the bounded job" },
+    { "id": "NFR10.6", "status": "OK", "target": "reliability-design: stale read outside the guard, job retry" }
+  ]
+}

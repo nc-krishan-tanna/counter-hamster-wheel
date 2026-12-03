@@ -220,7 +220,10 @@ paths:
     post: { tags: [simulation], summary: Turn the sandbox into a draft, operationId: sandboxToDraft }
   /notifications:
     get: { tags: [notifications], operationId: listNotifications }
+  /notifications/{notificationId}/read:
+    post: { tags: [notifications], summary: Mark one of my notifications read (U7), operationId: markNotificationRead }
   /notification-preferences:
+    get: { tags: [notifications], summary: My email switch per kind (U7), operationId: getNotificationPreferences }
     put: { tags: [notifications], operationId: putNotificationPreferences }
   /me/items/attention:
     get: { tags: [notifications], summary: My stale and due-soon items, operationId: listMyAttentionItems }
@@ -329,6 +332,8 @@ components:
 ```
 
 **C1 updated by U5's Code Generation (2026-12-02)** from `construction/u5-impact-assessment/functional-design/functional-spec.md` ("Additive changes to contracts"): `Assessment.assessedAt` and `Assessment.subjectRevision`, `GET`/`PUT /settings/risk` (Admin) with the `RiskSettings` schema, and the role, limit and size bounds on `POST /assessments`. The problem `code` list gains `payload-too-large` (`413`, any request body over a route's limit). All additive inside `/v1`; `api/openapi/v1.yaml` is the full document.
+
+**C1 updated by U7's Code Generation (2026-12-02)** from `construction/u7-notifications-freshness/functional-design/functional-spec.md` ("Contract changes"): the tag `notifications` serves five public routes: `GET /notifications` (`{ notifications, nextCursor }`, person or service account), `POST /notifications/{notificationId}/read` (`204`), `GET`/`PUT /notification-preferences` (`{ preferences: [{ kind, email }] }`, people only; an unknown kind or field, or a kind sent twice, is `422 validation-failed`), `GET /me/items/attention` (`{ entries: [{ itemId, title, dueAt, state }], upToDate, leftOut }`, people only, at most 200 entries) and `POST /items/{itemId}/confirmations` (`201 { itemId, lastReviewedAt, dueAt }`; `404` for an unknown or archived item before `403` for a Reader, a non-owner or a service account). On the internal address only, U2's `GET /internal/emails/{kind}/{subjectId}` gains the kind `notification`. All additive inside `/v1`.
 
 **C1 rules every unit follows:**
 - **Versioning (Q3).** Major version in the path. Inside `/v1` only additive changes: new paths, new optional fields, new enum values. Consumers ignore unknown fields and treat unknown enum values as "other". A breaking change needs `/v2`, and `/v1` is kept for at least one release after `/v2` ships, with a `Deprecation` header and a `Sunset` date.
@@ -455,7 +460,7 @@ operations:
   publishUserDeactivated: { action: send, channel: { $ref: "#/channels/userDeactivated" }, description: "U2 (api)" }
   consumeUserDeactivated: { action: receive, channel: { $ref: "#/channels/userDeactivated" }, description: "U3 unowns items; U6 reroutes waiting proposals (api)" }
   consumeConnectionSync: { action: receive, channel: { $ref: "#/channels/connectionSync" }, description: "U8 sync per connection on its schedule (worker)" }
-  consumeFreshnessDailyCheck: { action: receive, channel: { $ref: "#/channels/freshnessDailyCheck" }, description: "U7 daily staleness run (worker), scheduled once a day" }
+  consumeFreshnessDailyCheck: { action: receive, channel: { $ref: "#/channels/freshnessDailyCheck" }, description: "U7 daily staleness run (api job runner), enqueued once a day per organisation by a timer in api" }
 components:
   messages:
     ContentChanged:
@@ -490,6 +495,10 @@ components:
 Delivery failures to Slack, Teams or email are retried per the policy and never block the action that caused them (components: Notifications). The web-app inbox entry is written in `api` directly, so it never waits on the queue.
 
 **C3 updated by U5's Code Generation (2026-12-02)** from `construction/u5-impact-assessment/functional-design/functional-spec.md`: an additive job type `proposal.reassess` (payload: proposal id and revision; the organisation on the job), published and handled by U6, whose handler calls `ImpactAssessment.assess` again when an earlier assessment was unavailable. U5 itself publishes and consumes no job; U6 adds the channel, its payload schema and its isolation test when it builds the handler.
+
+**C3 updated by U7's Code Generation (2026-12-02)** from `construction/u7-notifications-freshness/functional-design/functional-spec.md`: U2's `email.send` job gains the kind `notification` (payload `{ kind: "notification", subjectId: <notificationId> }`; the worker looks the message up on the internal address at send time). `freshness.daily-check` is consumed in `api` by its own job runner (already recorded above) with payload `{ runDate }`, today or yesterday in UTC, enqueued by a 10-minute timer in `api` with key `freshness:<runDate>` and follow-ups `freshness:<runDate>:cont:<n>` (at most three). `notification.deliver` stays reserved for Slack and Teams (U16).
+
+**Release note for self-hosters (U7, infrastructure Q1):** the first daily freshness check after upgrading reminds owners about every item that is already stale, so expect a burst of reminders (at most 10 emails a person that day, the rest in the inbox).
 
 ### C4 Connector contract (U8 to U10 to U13)
 
@@ -611,8 +620,10 @@ shared-schema:
     owner: u7-notifications-freshness
     consumer: [u6-proposal-workflow, u7-notifications-freshness]
     operations:
-      notify: "recipientId, kind, subjectRef -> notificationId; writes the inbox entry and enqueues notification.deliver in the caller's transaction"
+      notify: "trx, recipientId, kind, subjectRef -> notificationId | none; writes the inbox entry and enqueues email.send (kind notification) in the caller's transaction when the recipient gets email; U16 adds notification.deliver for chat"
 ```
+
+**`Notify` updated by U7's Code Generation (2026-12-02)** from `construction/u7-notifications-freshness/nfr-design/security-design.md` (Notify's boundary): `Notify.notify(trx, recipientId, kind, subjectRef)` keeps its signature. Kinds: `item-stale`, `item.unowned` and `support-session-opened`; any other kind or a malformed `subjectRef` (`item:<uuid>` or `support-session:<uuid>`) throws. The subject must be an active item or a support session of the current organisation, and the recipient an active person or service account of it, otherwise not-found. Same-day rule: one notice per recipient, kind and subject per UTC day; a repeat writes nothing and answers none. It enqueues `email.send` (kind `notification`) in the caller's transaction for `item.unowned` and `support-session-opened` when the recipient is a person who has not switched email off for the kind; `item-stale` email is queued by the daily check under its cap of 10 a person a day. Additive reads on `KnowledgeGraphReader` for U7: `currentOwners`, `expandToPeople`, `itemsOwnedBy`, `groupsOf`.
 
 **Additive operations added to `Access` by U2's design (2026-11-30, `construction/u2-identity-admin/functional-design/functional-spec.md`):** `organisationForChatWorkspace(platform, externalWorkspaceId) -> organisationId | none` and `activeOrganisations() -> organisationIds[]`, both under the `ce_system` role only; `recordChatIdentity(platform, externalUserId, email)`, which creates or refreshes the chat user's work email in the current organisation; and `canOwn(ownerEntry) -> allow | deny(reason)`. The four operations above keep their signatures.
 

@@ -50,6 +50,14 @@ export async function activeOrganisations(sys: Db): Promise<string[]> {
   return rows.map((r) => r.v);
 }
 
+/** U7 (NFR13.2): active organisations whose daily freshness check is overdue. */
+export async function freshnessOverdueOrganisations(sys: Db): Promise<number> {
+  const { rows } = await sql<{
+    v: number;
+  }>`SELECT freshness_overdue_organisations() AS v`.execute(sys);
+  return Number(rows[0]?.v ?? 0);
+}
+
 /** The session's organisation while it is open and owned by this operator; otherwise null. */
 export async function supportSessionCheck(sys: Db, supportSessionId: string, operatorId: string) {
   if (!isUuid(supportSessionId)) return null;

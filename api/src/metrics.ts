@@ -3,13 +3,45 @@
  * and outcomes only: never ids, content or the organisation.
  */
 import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import type { Db } from './db/pool.ts';
+import { freshnessOverdueOrganisations } from './tenancy/index.ts';
+
+export const FRESHNESS_OVERDUE = 'ce_freshness_check_overdue_organisations';
+
+/**
+ * U7 (NFR13.2): read at scrape time through the system role. On a read error it logs the code
+ * and reports no sample, so the alert fires on the missing series rather than reading 0.
+ */
+function overdueGauge(registry: Registry, sys: Db, log: (line: Record<string, unknown>) => void) {
+  return new Gauge({
+    name: FRESHNESS_OVERDUE,
+    help: 'Active organisations whose daily freshness check is overdue (over 26 hours)',
+    registers: [registry],
+    async collect() {
+      try {
+        this.set(await freshnessOverdueOrganisations(sys));
+      } catch (error) {
+        // shortcut: prom-client has no public "no sample" for a label-less gauge; revisit on upgrade.
+        (this as unknown as { hashMap: object }).hashMap = {};
+        log({
+          msg: 'freshness overdue read failed',
+          errCode: (error as { code?: string }).code ?? 'unknown',
+        });
+      }
+    },
+  });
+}
 
 /** Seconds; lets later units read p95 against NFR2's 5 seconds (performance design). */
 const BUCKETS = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 
-export function createApiMetrics() {
+export function createApiMetrics(
+  options: { sys?: Db; log?: (line: Record<string, unknown>) => void } = {},
+) {
   const registry = new Registry();
   collectDefaultMetrics({ register: registry });
+  // Only an install has the system role (not U1's plain start).
+  if (options.sys) overdueGauge(registry, options.sys, options.log ?? (() => undefined));
   return {
     registry,
     httpRequests: new Counter({

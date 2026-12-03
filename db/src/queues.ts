@@ -2,9 +2,14 @@ import PgBoss from 'pg-boss';
 
 /**
  * Production job types (reliability design, Jobs; contract C3). U2 publishes `email.send`
- * (consumed by its worker handler) and `user.deactivated` (consumed by U3 and U6).
+ * (consumed by its worker handler) and `user.deactivated` (consumed by U3 and U6); U7's api timer
+ * publishes `freshness.daily-check`, consumed by its own runner in api.
  */
-export const JOB_TYPES: readonly string[] = ['email.send', 'user.deactivated'];
+export const JOB_TYPES: readonly string[] = [
+  'email.send',
+  'user.deactivated',
+  'freshness.daily-check',
+];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
 export const QUEUE_DEFAULTS = { retryLimit: 2, retryBackoff: true } as const;

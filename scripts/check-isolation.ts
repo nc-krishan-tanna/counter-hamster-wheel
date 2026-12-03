@@ -12,10 +12,22 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Routes outside /v1 that act for an organisation (internal address only). */
-export const INTERNAL_ROUTES = ['POST /internal/ai/complete'];
+export const INTERNAL_ROUTES = [
+  'POST /internal/ai/complete',
+  // U7: the worker's lookup for the `notification` email kind.
+  'GET /internal/emails/notification/{subjectId}',
+];
 
-/** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 adds its one. */
-export const ISOLATED_TABLES = ['ai_model_configs', 'ai_provider_credentials', 'risk_settings'];
+/** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 and U7 add theirs. */
+export const ISOLATED_TABLES = [
+  'ai_model_configs',
+  'ai_provider_credentials',
+  'risk_settings',
+  'notifications',
+  'notification_preferences',
+  'reminder_log',
+  'freshness_runs',
+];
 
 /**
  * U5 (infrastructure review finding 1): routes that must keep an isolation test. They are in
@@ -25,6 +37,13 @@ export const REQUIRED_ROUTES = [
   'POST /v1/assessments',
   'GET /v1/settings/risk',
   'PUT /v1/settings/risk',
+  // U7 (security design).
+  'GET /v1/notifications',
+  'POST /v1/notifications/{notificationId}/read',
+  'GET /v1/notification-preferences',
+  'PUT /v1/notification-preferences',
+  'GET /v1/me/items/attention',
+  'POST /v1/items/{itemId}/confirmations',
 ];
 
 export function findMissing(input: {
