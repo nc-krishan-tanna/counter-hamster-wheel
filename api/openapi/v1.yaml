@@ -20,7 +20,8 @@
     { "name": "identity", "description": "Owner: U2. Users, roles, groups, invitations, service accounts, chat identities, personal data." },
     { "name": "organisation", "description": "Owner: U2 (Tenancy). The current organisation, hosted sign-up, first run, support access log, Admin activity." },
     { "name": "settings", "description": "Owner: U2 (OrgSettings), U4 (AI model) and U5 (risk settings)." },
-    { "name": "assessments", "description": "Owner: U5. Impact and risk of a proposed change." }
+    { "name": "assessments", "description": "Owner: U5. Impact and risk of a proposed change." },
+    { "name": "notifications", "description": "Owner: U7. The web inbox, email preferences, \"still correct\" confirmations and each person's stale-and-due list." }
   ],
   "paths": {
     "/me": {
@@ -100,6 +101,22 @@
     },
     "/assessments": {
       "post": { "tags": ["assessments"], "operationId": "assessChange", "summary": "Owner U5. Assess a draft or described change (live preview); never stored. Contributor or higher (403 forbidden for a Reader). 30 calls a minute per organisation, then 429 rate-limited with Retry-After. A body over 256 KB is refused with 413 payload-too-large. The actor's role is the signed-in principal's; the organisation comes from the address. When the AI model is unavailable the status is contradiction-check-unavailable with the directly affected items only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["changes"], "properties": { "changes": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/components/schemas/ProposedChange" } } } } } } }, "responses": { "200": { "description": "The assessment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Assessment" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/notifications": {
+      "get": { "tags": ["notifications"], "operationId": "listNotifications", "summary": "Owner U7. The caller's inbox (person or service account), newest first, cursor-paged (BR2.5).", "parameters": [{ "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 300 } }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ notifications: [{ notificationId, kind, subjectType, subjectId, createdAt, read }], nextCursor }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/notifications/{notificationId}/read": {
+      "post": { "tags": ["notifications"], "operationId": "markNotificationRead", "summary": "Owner U7. Mark one of the caller's notifications read; another's or an unknown id is 404 (BR2.5).", "parameters": [{ "name": "notificationId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }], "responses": { "204": { "description": "Read." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/notification-preferences": {
+      "get": { "tags": ["notifications"], "operationId": "getNotificationPreferences", "summary": "Owner U7. The caller's email switch per kind; on when never set (BR2.6). People only (403 for a service account).", "responses": { "200": { "description": "{ preferences: [{ kind, email }] }, every kind." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["notifications"], "operationId": "putNotificationPreferences", "summary": "Owner U7. Switch email per kind; kinds not sent keep their setting. An unknown kind or field, or a kind sent twice, is 422 validation-failed (BR2.6). People only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["preferences"], "properties": { "preferences": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "object", "additionalProperties": false, "required": ["kind", "email"], "properties": { "kind": { "$ref": "#/components/schemas/NotificationKind" }, "email": { "type": "boolean" } } } } } } } } }, "responses": { "200": { "description": "{ preferences: [{ kind, email }] }, every kind." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/me/items/attention": {
+      "get": { "tags": ["notifications"], "operationId": "listMyAttentionItems", "summary": "Owner U7. The caller's stale items and those due within 7 days, earliest due first, at most 200; Approvers and Admins also see unowned ones (BR4.1, BR4.2). People only.", "responses": { "200": { "description": "{ entries: [{ itemId, title, dueAt, state: stale | due-soon }], upToDate, leftOut }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/items/{itemId}/confirmations": {
+      "post": { "tags": ["notifications"], "operationId": "confirmItem", "summary": "Owner U7. Confirm an item is still correct: resets its review date and is recorded in its history (BR3.2). 404 for an unknown or archived item, then 403 unless the caller is a human owner, or an Approver or Admin of an unowned item; never a Reader or a service account (BR3.1).", "parameters": [{ "$ref": "#/components/parameters/itemId" }], "responses": { "201": { "description": "{ itemId, lastReviewedAt, dueAt }." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/items": {
       "get": {
@@ -338,6 +355,7 @@
         }
       },
       "Role": { "type": "string", "enum": ["Reader", "Contributor", "Approver", "Admin"] },
+      "NotificationKind": { "type": "string", "enum": ["item-stale", "item.unowned", "support-session-opened"], "description": "Owner U7 (C7 Notify kinds)." },
       "ItemType": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9-]{1,39}$",

@@ -28,7 +28,13 @@ import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pip
 import { createAlerts, type Alerts } from './alerts.ts';
 import { authRequest } from './auth.ts';
 import type { Db } from './db/pool.ts';
-import { noInboxYet, type ServiceDeps } from './deps.ts';
+import type { ServiceDeps } from './deps.ts';
+import {
+  createAttention,
+  createConfirmations,
+  registerFreshnessRoutes,
+} from './freshness/index.ts';
+import { createInbox, createNotify, registerNotificationRoutes } from './notifications/index.ts';
 import { ProblemError, problemBody, type FieldError } from './domain/errors.ts';
 import { createKnowledge, type Knowledge } from './domain/knowledge.ts';
 import { registerHealth } from './health.ts';
@@ -111,21 +117,23 @@ function validationErrors(error: FastifyError): FieldError[] {
 
 /** U1 callers (tests, the walking skeleton) pass no U2 services: a self-hosted install, no queue. */
 function defaultServices(deps: AppDeps): ServiceDeps {
+  const queue = { enqueue: async () => Promise.reject(new Error('no job queue configured')) };
   return {
     db: deps.db,
     sys: deps.db,
     auth: deps.auth,
-    queue: { enqueue: async () => Promise.reject(new Error('no job queue configured')) },
-    notify: noInboxYet,
+    queue,
+    notify: createNotify({ queue }),
     install: { installMode: 'self-hosted' },
     now: () => new Date(),
   };
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const services = deps.u2?.services ?? defaultServices(deps);
+  // U7: main.ts passes metrics built with the system role (the overdue gauge).
   const metrics = deps.metrics ?? createApiMetrics();
   bindKnowledgeGraphMetrics(metrics);
-  const services = deps.u2?.services ?? defaultServices(deps);
   const app = Fastify({
     logger: {
       level: 'info',
@@ -284,6 +292,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       log: ({ msg, ...line }) => app.log.info(line, String(msg)),
     }),
     riskSettings: createRiskSettings({ db: deps.db, now: services.now }),
+  });
+
+  // U7: the inbox and preferences, the stale-and-due list and "still correct" confirmations.
+  registerNotificationRoutes(app, { inbox: createInbox({ db: deps.db }) });
+  registerFreshnessRoutes(app, {
+    attention: createAttention({ db: deps.db, now: services.now }),
+    confirmations: createConfirmations({ db: deps.db }),
   });
 
   // MCP is for agents' bearer tokens (C2).

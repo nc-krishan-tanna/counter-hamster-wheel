@@ -19,7 +19,8 @@ export const mailerFor = (c: MailConfig): Mailer =>
     ? mailpitMailer({ url: c.mailpitUrl ?? '', from: c.from })
     : resendMailer({ client: resendClient(c.apiKey ?? ''), from: c.from });
 
-export const EMAIL_KINDS = ['invitation', 'verification', 'reset'] as const;
+/** U2's kinds, and U7's `notification` (W2: inbox notices sent by email). */
+export const EMAIL_KINDS = ['invitation', 'verification', 'reset', 'notification'] as const;
 const SEND_TIMEOUT_MS = 10_000;
 
 /** A failure the runner retries (`retryable`) or dead-letters at once; code and message only. */

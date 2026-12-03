@@ -11,7 +11,8 @@ describe('isolation check: job types', () => {
 
   it("reads U2's job types and routes from the repository, all covered", async () => {
     const found = await collectFromRepo();
-    expect(found.jobs).toEqual(['email.send', 'user.deactivated']);
+    // U7 adds freshness.daily-check (C3, additive).
+    expect(found.jobs).toEqual(['email.send', 'user.deactivated', 'freshness.daily-check']);
     expect(found.routes).toContain('POST /v1/invitations');
     expect(findMissing(found)).toEqual([]);
   });

@@ -8,16 +8,18 @@ import type { Db } from './db/pool.ts';
 import type { OrgTransaction } from './db/with-organisation.ts';
 import type { JobQueue } from './jobs/job-queue.ts';
 
-/** C7 `Notify` (owned by U7): writes the notice in the caller's transaction. */
-export interface Notify {
-  notify(trx: OrgTransaction, recipientId: string, kind: string, subjectRef: string): Promise<void>;
-}
-
 /**
- * shortcut: no inbox until U7; U7 replaces this adapter. It is still called inside the
- * caller's transaction, once per recipient, so the call sites are final.
+ * C7 `Notify` (owned by U7, `api/src/notifications/`): writes the notice in the caller's
+ * transaction and answers its id, or undefined for a same-day repeat.
  */
-export const noInboxYet: Notify = { notify: async () => undefined };
+export interface Notify {
+  notify(
+    trx: OrgTransaction,
+    recipientId: string,
+    kind: string,
+    subjectRef: string,
+  ): Promise<string | undefined>;
+}
 
 export interface ServiceDeps {
   db: Db;

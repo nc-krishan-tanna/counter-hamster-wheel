@@ -23,7 +23,7 @@ export {
   findOrganisationRecordByAddress,
   type OrganisationRecord,
 } from './repo.ts';
-export { createSystemDb } from './system-db.ts';
+export { createSystemDb, freshnessOverdueOrganisations } from './system-db.ts';
 export {
   createOperatorAuth,
   createOperator,

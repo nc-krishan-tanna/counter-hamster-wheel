@@ -11,7 +11,7 @@ import { observe } from './metrics.ts';
 import { temporaryContexts } from './repo/contexts.ts';
 import { graphPage, type GraphKey } from './repo/graph.ts';
 import { liveLinksOf, neighbours as linkNeighbours } from './repo/links.ts';
-import { currentOwners, expandToPeople } from './repo/owners.ts';
+import { currentOwners, expandToPeople, groupsOf, itemsOwnedBy } from './repo/owners.ts';
 import { searchItems } from './repo/search.ts';
 import { activeTypeDefinitions } from './repo/types.ts';
 import { currentItems, getItems as itemRecords, getVersion, versionsAt } from './repo/versions.ts';
@@ -161,4 +161,9 @@ export const KnowledgeGraphReader = {
   history: itemHistory,
   graphPage: readGraphPage,
   version: getVersion,
+  // U7 (C7 additive): ownership reads for reminders, confirmations and the stale-and-due list.
+  currentOwners,
+  expandToPeople,
+  itemsOwnedBy,
+  groupsOf,
 };

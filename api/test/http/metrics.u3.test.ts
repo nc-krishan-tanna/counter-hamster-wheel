@@ -4,9 +4,12 @@ import {
   handleUserDeactivated,
   refreshKnowledgeGraphGauges,
 } from '../../src/knowledge-graph/index.ts';
-import { noInboxYet } from '../../src/deps.ts';
+import type { Notify } from '../../src/deps.ts';
 import { createApiMetrics } from '../../src/metrics.ts';
 import { u3Api, type U3Api } from './u3-harness.ts';
+
+/** This test counts owners removed; the notices themselves are U7's tests. */
+const noInboxYet: Notify = { notify: async () => undefined };
 
 /** NFR13.1 to NFR13.4: U3's histograms, counters, gauges and alerts. */
 describe('U3 metrics and alerts', () => {

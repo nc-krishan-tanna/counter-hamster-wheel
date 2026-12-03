@@ -1,0 +1,24 @@
+{
+  "stage": "functional-design",
+  "unit": "u7-notifications-freshness",
+  "upstream_ids": ["AC5.2.1", "AC5.2.2", "AC5.2.3", "AC5.3.1", "AC5.3.2", "AC5.3.3", "AC5.4.1", "AC5.4.2", "AC5.4.3"],
+  "coverage": [
+    { "id": "AC5.2.1", "status": "OK", "target": "BR1.2, BR1.3, BR1.4, BR2.1, BR2.2" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR1.4" },
+    { "id": "AC5.2.3", "status": "OK", "target": "BR1.2" },
+    { "id": "AC5.3.1", "status": "OK", "target": "BR4.1" },
+    { "id": "AC5.3.2", "status": "OK", "target": "BR4.2" },
+    { "id": "AC5.3.3", "status": "OK", "target": "BR4.1, BR4.2" },
+    { "id": "AC5.4.1", "status": "OK", "target": "BR3.2" },
+    { "id": "AC5.4.2", "status": "OK", "target": "BR3.2" },
+    { "id": "AC5.4.3", "status": "OK", "target": "BR3.1" }
+  ],
+  "reverse": [
+    { "id": "BR1.1", "status": "N/A", "target": "idempotent scheduled job (C3 handlers must be idempotent)" },
+    { "id": "BR1.5", "status": "N/A", "target": "no partial reminder when a write fails (NFR10)" },
+    { "id": "BR2.3", "status": "N/A", "target": "delivery retries and send-time lookup (C3, NFR10)" },
+    { "id": "BR2.4", "status": "N/A", "target": "no content in emails beyond title, logs or jobs (NFR6)" },
+    { "id": "BR2.5", "status": "N/A", "target": "own notifications only (FR14.1)" },
+    { "id": "BR2.6", "status": "N/A", "target": "email preferences per kind (Q4)" }
+  ]
+}

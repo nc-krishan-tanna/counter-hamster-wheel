@@ -1,0 +1,31 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u7-notifications-freshness",
+  "upstream_ids": ["NFR4.2", "NFR4.3", "NFR4.4", "NFR4.5", "NFR5.1", "NFR5.2", "NFR5.3", "NFR10.7", "NFR5.5", "NFR6.1", "NFR6.2", "NFR14.1", "NFR5.4", "NFR9.1", "NFR5.6", "NFR4.1", "NFR10.2", "NFR4.6", "NFR10.1", "NFR10.3", "NFR10.4", "NFR10.5", "NFR10.6", "NFR10.8"],
+  "coverage": [
+    { "id": "NFR4.2", "status": "OK", "target": "infrastructure-specification.md Resource sizing; monitoring-design.md duration metric" },
+    { "id": "NFR4.3", "status": "N/A", "target": "U2's existing worker send timeout; no infrastructure change" },
+    { "id": "NFR4.4", "status": "N/A", "target": "application bound; no infrastructure" },
+    { "id": "NFR4.5", "status": "N/A", "target": "application pagination; no infrastructure" },
+    { "id": "NFR5.1", "status": "OK", "target": "cicd-pipeline.md unit and integration tests for each refusal" },
+    { "id": "NFR5.2", "status": "OK", "target": "infrastructure-specification.md Shared Infrastructure, U2 internal route class" },
+    { "id": "NFR5.3", "status": "N/A", "target": "application validation; no infrastructure" },
+    { "id": "NFR10.7", "status": "N/A", "target": "application check; no infrastructure" },
+    { "id": "NFR5.5", "status": "OK", "target": "cicd-pipeline.md tests of Notify's checks and the U2 and U3 call sites" },
+    { "id": "NFR6.1", "status": "OK", "target": "cicd-pipeline.md log scan; monitoring-design.md Logs & Tracing" },
+    { "id": "NFR6.2", "status": "OK", "target": "infrastructure-specification.md mail provider (existing)" },
+    { "id": "NFR14.1", "status": "OK", "target": "infrastructure-specification.md PostgreSQL row-level security and system function grant; cicd-pipeline.md isolation harness" },
+    { "id": "NFR5.4", "status": "OK", "target": "cicd-pipeline.md isolation harness" },
+    { "id": "NFR9.1", "status": "N/A", "target": "U3's append-only history; no infrastructure" },
+    { "id": "NFR5.6", "status": "OK", "target": "cicd-pipeline.md Secrets; infrastructure-specification.md no new secret" },
+    { "id": "NFR4.1", "status": "OK", "target": "infrastructure-specification.md Compute model and Storage (all state in PostgreSQL)" },
+    { "id": "NFR10.2", "status": "OK", "target": "cicd-pipeline.md concurrent-run test" },
+    { "id": "NFR4.6", "status": "OK", "target": "infrastructure-specification.md Storage growth bounds" },
+    { "id": "NFR10.1", "status": "OK", "target": "infrastructure-specification.md pg-boss queues; monitoring-design.md email dead-letter alert" },
+    { "id": "NFR10.3", "status": "OK", "target": "monitoring-design.md capped emails metric; cicd-pipeline.md email cap test" },
+    { "id": "NFR10.4", "status": "OK", "target": "infrastructure-specification.md pg-boss JOB_TYPES; monitoring-design.md daily check overdue alert" },
+    { "id": "NFR10.5", "status": "OK", "target": "monitoring-design.md failed reminders and logs" },
+    { "id": "NFR10.6", "status": "OK", "target": "infrastructure-specification.md queue and dead-letter queue with C3 defaults" },
+    { "id": "NFR10.8", "status": "OK", "target": "cicd-pipeline.md Rollback; existing api graceful shutdown" }
+  ]
+}

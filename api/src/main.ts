@@ -4,10 +4,18 @@ import { buildApp } from './app.ts';
 import { createApiAuth } from './auth.ts';
 import { apiConfig, installConfigOrExit, type ApiConfig, type InstallConfig } from './config.ts';
 import { createDb } from './db/pool.ts';
-import { noInboxYet } from './deps.ts';
+import type { ServiceDeps } from './deps.ts';
+import {
+  createDailyCheck,
+  createFreshnessMetrics,
+  DAILY_CHECK,
+  startFreshnessTimer,
+} from './freshness/index.ts';
+import { createApiMetrics } from './metrics.ts';
 import { createJobQueue, startBoss } from './jobs/job-queue.ts';
 import { createRunner } from './jobs/runner.ts';
 import { handleUserDeactivated } from './knowledge-graph/index.ts';
+import { createNotify } from './notifications/index.ts';
 import { createOperatorAuth, createSystemDb } from './tenancy/index.ts';
 
 /**
@@ -26,6 +34,8 @@ export async function startApi(
   const hosted = install?.installMode === 'hosted';
   const boss = install ? await startBoss(config.databaseUrl, 2) : undefined;
   const queue = boss ? createJobQueue(boss) : undefined;
+  // U7: one Notify for U2's services, U3's deactivation job and the daily check (C7).
+  const notify = queue ? createNotify({ queue }) : undefined;
   const auth = createApiAuth({
     pool: authPool,
     db,
@@ -50,24 +60,35 @@ export async function startApi(
           trustedOrigins: [`https://${install.operatorAddress}`],
         })
       : undefined;
+  const services: ServiceDeps | undefined =
+    install && sys && queue && notify
+      ? {
+          db,
+          sys,
+          auth,
+          queue,
+          notify,
+          install: { installMode: install.installMode, hostingRegion: install.hostingRegion },
+          now: () => new Date(),
+        }
+      : undefined;
+  const logAs =
+    (level: 'info' | 'error') =>
+    ({ msg, ...line }: Record<string, unknown>) =>
+      app.log[level](line, String(msg));
+  // U7: with the system role, the overdue gauge (NFR13.2) is read at every scrape.
+  const metrics = createApiMetrics(sys ? { sys, log: logAs('error') } : {});
   const app = await buildApp({
     db,
     auth,
     config: access,
     logStream,
+    metrics,
     ...(install ? { ai: { keyring: install.aiKeys } } : {}),
-    ...(install && sys && queue
+    ...(install && services
       ? {
           u2: {
-            services: {
-              db,
-              sys,
-              auth,
-              queue,
-              notify: noInboxYet,
-              install: { installMode: install.installMode, hostingRegion: install.hostingRegion },
-              now: () => new Date(),
-            },
+            services,
             operatorAuth,
             operatorAddress: install.operatorAddress,
             systemTokens: install.systemTokens,
@@ -100,26 +121,49 @@ export async function startApi(
   }
 
   // U3: the api runs the job handlers that need the knowledge tables (logical components).
-  const runner = queue
-    ? createRunner({
-        queue,
-        handlers: {
-          'user.deactivated': (job) => handleUserDeactivated({ db, notify: noInboxYet }, job),
-        },
-        metrics: { attempts: { inc: () => undefined } },
-      })
-    : undefined;
+  const runner =
+    queue && notify
+      ? createRunner({
+          queue,
+          handlers: {
+            'user.deactivated': (job) => handleUserDeactivated({ db, notify }, job),
+          },
+          metrics: { attempts: { inc: () => undefined } },
+        })
+      : undefined;
+  // U7 (scalability design): its own runner, so a long daily check never delays user.deactivated.
+  const freshnessRunner =
+    queue && notify
+      ? createRunner({
+          queue,
+          handlers: {
+            [DAILY_CHECK]: createDailyCheck({
+              db,
+              queue,
+              notify,
+              metrics: createFreshnessMetrics(metrics.registry),
+              log: logAs('info'),
+            }),
+          },
+          metrics: { attempts: { inc: () => undefined } },
+        })
+      : undefined;
 
   // Listening is the last start-up step: the caller sets its signal handlers as soon as this
   // returns, so nothing slow may run between "listening" and the return.
   await app.listen({ host: '0.0.0.0', port: config.port });
   const stopAlerts = app.alerts.start();
   runner?.start();
+  freshnessRunner?.start();
+  // W1 step 1: started after the runners, stopped before them.
+  const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
 
   return {
     app,
     async stop() {
       stopAlerts();
+      timer?.stop();
+      await freshnessRunner?.stop();
       await runner?.stop();
       await app.close();
       await boss?.stop({ graceful: true, wait: true });

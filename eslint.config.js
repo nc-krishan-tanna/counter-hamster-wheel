@@ -8,8 +8,18 @@ import prettier from 'eslint-config-prettier';
  * because a later block's `no-restricted-imports` replaces an earlier one for the same file.
  */
 const moduleIndexOnly = {
-  group: ['**/identity/*', '**/tenancy/*', '**/settings/*', '**/ai-gateway/*', '!**/*/index.ts'],
-  message: 'Import identity, tenancy, settings and ai-gateway only through their index.ts (C7).',
+  group: [
+    '**/identity/*',
+    '**/tenancy/*',
+    '**/settings/*',
+    '**/ai-gateway/*',
+    // U7 (C7): freshness reaches notifications, and everyone else reaches both, through index.ts.
+    '**/notifications/*',
+    '**/freshness/*',
+    '!**/*/index.ts',
+  ],
+  message:
+    'Import identity, tenancy, settings, ai-gateway, notifications and freshness only through their index.ts (C7).',
 };
 /** U3 (C7): the knowledge graph is imported only through its index.ts. */
 const knowledgeGraphIndexOnly = {
@@ -76,8 +86,9 @@ export default defineConfig(
     },
   },
   {
-    // The one writer of approved knowledge until U6 (C7, NFR5.2).
-    files: ['api/src/domain/decide.ts'],
+    // The one writer of approved knowledge until U6 (C7, NFR5.2); U7's confirmation uses only
+    // `recordConfirmation` (U3 BR3.2 put confirmation on the writer).
+    files: ['api/src/domain/decide.ts', 'api/src/freshness/confirm.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

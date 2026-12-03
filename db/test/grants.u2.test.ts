@@ -7,6 +7,8 @@ const INSERT_ONLY = ['admin_activity', 'organisation_status_changes', 'support_a
 const SYSTEM_FUNCTIONS = [
   'active_organisations',
   'email_in_use_elsewhere',
+  // U7 (NFR13.2): the missed-run count behind the overdue gauge.
+  'freshness_overdue_organisations',
   'organisation_for_chat_workspace',
   'support_session_check',
   'workspace_linked_elsewhere',
@@ -74,7 +76,7 @@ describe('U2 grants', () => {
     expect(res.rows).toHaveLength(1);
   });
 
-  it('ce_system can execute exactly the five Tenancy functions', async () => {
+  it('ce_system can execute exactly the Tenancy functions', async () => {
     const { rows } = await t.pool('superuser').query(
       `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public' AND has_function_privilege('ce_system', p.oid, 'EXECUTE')

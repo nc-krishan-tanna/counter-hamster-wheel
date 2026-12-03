@@ -1,0 +1,20 @@
+# Reliability Requirements — U7 notifications and freshness
+
+Answers are in `nfr-requirements-questions.md` (summary confirmed).
+
+| ID | Requirement | Measure |
+|---|---|---|
+| NFR10.1 | A failed email never blocks what caused it | For every kind except `item-stale`, the inbox entry and the `email.send` job are written in the caller's transaction. For `item-stale`, the email is queued by the run's last step (W1 step 5) from reminders with no `emailQueuedAt`, so a retry or follow-up queues whatever an earlier request did not. Sending happens later in the worker: 3 attempts with backoff, then the dead-letter queue (C3) |
+| NFR10.2 | The daily check can run twice safely | A repeat for the same run date, a retry, a second worker copy, a follow-up or a catch-up reminds no one twice (BR1.1, BR1.5). Test: two daily-check requests for the same organisation and date, run at once, give one reminder per stale item |
+| NFR10.3 | Reminder emails are capped | At most 10 reminder emails per person per run date. Reminder notifications are written during the run without email; the run's last step (W1 step 5) queues email for each recipient's not-yet-emailed reminders of that date, oldest due first, up to 10 in all for the date. When any are held back, the last email queued in that step carries "and N more in your inbox", with N stored on that notification (BR2.2, BR2.4). N counts the reminders held back as of that request; a follow-up that adds more for the same date sends no further email for them and does not change N. The cap count comes from the database, so retries and follow-ups keep it. Every reminder still lands in the inbox (Q2). Test: 12 stale items owned by one person give 12 inbox entries, 10 emails, and "2 more" in the 10th |
+| NFR10.4 | The daily check runs at a fixed time and finishes | From 06:00 UTC every day, one job per active organisation, key `freshness:<runDate>` (Q1), enqueued by `api`'s 10-minute start timer for organisations with no FreshnessRun row for today. A truncated run (NFR4.2) enqueues a follow-up with key `freshness:<runDate>:cont:<n>`, at most 3 per date; after the third, the rest are left to the next day's run (they stay stale, so they are picked up then) and the run is recorded as incomplete. A run missed while `api` was down is started by the first tick after it comes back, with the same key. Every FreshnessRun write is an upsert on (organisation, run date, attempt), so a retry or a repeat never fails on it. Tests: a truncated run finishes through its follow-up; a fourth truncation stops; a catch-up after a missed 06:00 runs once; two `api` restarts in one day after a finished run add no work |
+| NFR10.7 | Only today's or yesterday's date can be run | The daily-check handler refuses a `runDate` that is not today or yesterday in UTC, failing the job at once without retry, so a wrong date cannot write ReminderLog rows that hide real reminders |
+| NFR10.5 | One bad item does not stop the run | Each item is reminded in its own transaction; a failing item is logged by id and the run carries on (W1). An item archived since the list was read is skipped, not failed. A run is "complete" when every stale item was handled: reminded, not due, skipped, or found to have no recipient. Items with no recipient write no ReminderLog row, so a follow-up looks at them again |
+| NFR10.8 | A stopping `api` does not cut a run in half | The daily check runs in `api`'s job runner (NFR design Q4); on shutdown the runner finishes the running job (it is bounded at 50 seconds plus the email step), and a job cut off anyway is retried, which BR1.1 makes safe |
+| NFR10.6 | A missing database or U3 read fails the job, not the data | When the stale items cannot be read, the job fails and retries; nothing is half-written |
+
+## Sources
+- `nfr-requirements-questions.md` Q1, Q2.
+- `../functional-design/rules.md` BR1.1, BR1.5; `functional-spec.md` W1, W2.
+- `inception/contract-design/contract-summary.md` C3.
+- `inception/requirements-analysis/requirements.md` NFR10.
