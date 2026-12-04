@@ -20,6 +20,14 @@ export default defineConfig({
       nodeProject('api', ['api/test/**/*.test.ts']),
       nodeProject('worker', ['worker/test/**/*.test.ts']),
       nodeProject('scripts', ['scripts/test/**/*.test.ts']),
+      // U8: the connector contract package needs no database.
+      {
+        test: {
+          name: 'connectors',
+          include: ['connectors/test/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
       {
         plugins: [react()],
         test: {
@@ -42,7 +50,7 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: 'v8',
-      include: ['db/src/**', 'api/src/**', 'worker/src/**', 'web/src/**'],
+      include: ['db/src/**', 'connectors/src/**', 'api/src/**', 'worker/src/**', 'web/src/**'],
       // NFR11.2 / team Testing Contract: at least 80% lines overall and in each of api, worker and
       // web. The floor is set here and never lowered.
       thresholds: {

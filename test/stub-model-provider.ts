@@ -56,7 +56,8 @@ export interface StubProvider {
 
 const OVERSIZE = 1024 * 1024 + 1024;
 
-function selfSignedFor(name: string): { key: string; cert: string } {
+/** Also used by U8's connector-fetch test. */
+export function selfSignedFor(name: string): { key: string; cert: string } {
   const dir = mkdtempSync(join(tmpdir(), 'ce-stub-tls-'));
   try {
     execFileSync(

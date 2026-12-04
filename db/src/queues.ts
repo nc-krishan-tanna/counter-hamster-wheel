@@ -3,12 +3,23 @@ import PgBoss from 'pg-boss';
 /**
  * Production job types (reliability design, Jobs; contract C3). U2 publishes `email.send`
  * (consumed by its worker handler) and `user.deactivated` (consumed by U3 and U6); U7's api timer
- * publishes `freshness.daily-check`, consumed by its own runner in api.
+ * publishes `freshness.daily-check`, consumed by its own runner in api. U8 adds the ingestion
+ * types: the worker runs the `connection.*` and `upload.process` jobs, api the `source.*` ones.
  */
 export const JOB_TYPES: readonly string[] = [
   'email.send',
   'user.deactivated',
   'freshness.daily-check',
+  'connection.sync',
+  'connection.push-setup',
+  'connection.listen',
+  'upload.process',
+  'source.remove-content',
+  'source.purge-raw',
+  'source.retention',
+  'source.orphan-cleanup',
+  // C3: published by U8 for every new source document version, consumed by U9 (Extraction).
+  'content.changed',
 ];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */

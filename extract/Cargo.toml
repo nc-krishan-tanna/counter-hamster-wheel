@@ -1,0 +1,25 @@
+[package]
+name = "ce-extract"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+license = "Apache-2.0"
+publish = false
+description = "Extracts plain text from one uploaded file, with memory and package limits (U8, BR5.3)."
+
+[[bin]]
+name = "ce-extract"
+path = "src/main.rs"
+
+[dependencies]
+# PDF (NFR12.3): lopdf reads the document and tells an encrypted one apart; pdf-extract gets text.
+lopdf = "0.47"
+pdf-extract = "0.12"
+# Word and PowerPoint (OOXML packages): zip plus quick-xml; deflate only, no encryption features.
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+# Excel.
+calamine = "0.39"
+serde_json = "1"
+# The address-space limit set before the input is opened (NFR5.8).
+rlimit = "0.12"

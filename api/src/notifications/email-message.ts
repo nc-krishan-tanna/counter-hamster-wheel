@@ -51,6 +51,42 @@ export async function notificationEmail(
     };
   }
 
+  // U8: the connection's name or the document's title, read now (never stored in the notice).
+  if (n.subjectType === 'connection') {
+    const c = await trx
+      .selectFrom('connections')
+      .select('display_name')
+      .where('connection_id', '=', n.subjectId)
+      .where('state', '<>', 'removed')
+      .executeTakeFirst();
+    if (!c) return null;
+    const link = `${site.origin}/#/settings/connections`;
+    return n.kind === 'connection-recovered'
+      ? {
+          to: person.email,
+          subject: `The connection "${c.display_name}" is working again`,
+          text: `"${c.display_name}" synced successfully again.\nSee your connections: ${link}`,
+        }
+      : {
+          to: person.email,
+          subject: `The connection "${c.display_name}" has stopped syncing`,
+          text: `"${c.display_name}" has stopped syncing. Check its credentials and try again.\nSee your connections: ${link}`,
+        };
+  }
+  if (n.subjectType === 'source-document') {
+    const d = await trx
+      .selectFrom('source_documents')
+      .select(['title', 'unreadable_reason'])
+      .where('source_document_id', '=', n.subjectId)
+      .executeTakeFirst();
+    if (!d) return null;
+    return {
+      to: person.email,
+      subject: `"${d.title}" could not be read`,
+      text: `The file you uploaded, "${d.title}", could not be read (${d.unreadable_reason ?? 'unreadable'}).\nSee its status: ${site.origin}/#/uploads/${n.subjectId}`,
+    };
+  }
+
   const [item] = await KnowledgeGraphReader.getItems(trx, [n.subjectId]);
   if (!item || item.status !== 'active') return null;
   const link = `${site.origin}/#/items/${n.subjectId}`;

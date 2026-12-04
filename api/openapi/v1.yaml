@@ -110,7 +110,7 @@
     },
     "/notification-preferences": {
       "get": { "tags": ["notifications"], "operationId": "getNotificationPreferences", "summary": "Owner U7. The caller's email switch per kind; on when never set (BR2.6). People only (403 for a service account).", "responses": { "200": { "description": "{ preferences: [{ kind, email }] }, every kind." }, "default": { "$ref": "#/components/responses/Problem" } } },
-      "put": { "tags": ["notifications"], "operationId": "putNotificationPreferences", "summary": "Owner U7. Switch email per kind; kinds not sent keep their setting. An unknown kind or field, or a kind sent twice, is 422 validation-failed (BR2.6). People only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["preferences"], "properties": { "preferences": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "object", "additionalProperties": false, "required": ["kind", "email"], "properties": { "kind": { "$ref": "#/components/schemas/NotificationKind" }, "email": { "type": "boolean" } } } } } } } } }, "responses": { "200": { "description": "{ preferences: [{ kind, email }] }, every kind." }, "default": { "$ref": "#/components/responses/Problem" } } }
+      "put": { "tags": ["notifications"], "operationId": "putNotificationPreferences", "summary": "Owner U7. Switch email per kind; kinds not sent keep their setting. An unknown kind or field, or a kind sent twice, is 422 validation-failed (BR2.6). People only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["preferences"], "properties": { "preferences": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "additionalProperties": false, "required": ["kind", "email"], "properties": { "kind": { "$ref": "#/components/schemas/NotificationKind" }, "email": { "type": "boolean" } } } } } } } } }, "responses": { "200": { "description": "{ preferences: [{ kind, email }] }, every kind." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/me/items/attention": {
       "get": { "tags": ["notifications"], "operationId": "listMyAttentionItems", "summary": "Owner U7. The caller's stale items and those due within 7 days, earliest due first, at most 200; Approvers and Admins also see unowned ones (BR4.1, BR4.2). People only.", "responses": { "200": { "description": "{ entries: [{ itemId, title, dueAt, state: stale | due-soon }], upToDate, leftOut }." }, "default": { "$ref": "#/components/responses/Problem" } } }
@@ -355,7 +355,7 @@
         }
       },
       "Role": { "type": "string", "enum": ["Reader", "Contributor", "Approver", "Admin"] },
-      "NotificationKind": { "type": "string", "enum": ["item-stale", "item.unowned", "support-session-opened"], "description": "Owner U7 (C7 Notify kinds)." },
+      "NotificationKind": { "type": "string", "enum": ["item-stale", "item.unowned", "support-session-opened", "connection-failed", "connection-recovered", "upload-unreadable"], "description": "Owner U7 (C7 Notify kinds); U8 adds connection-failed, connection-recovered and upload-unreadable." },
       "ItemType": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9-]{1,39}$",

@@ -1,0 +1,20 @@
+# U8 object store (infrastructure specification): Garage, single node, replication factor 1,
+# path-style S3 API on 3900 with region `garage`. Mounted read-only into the `garage` container.
+# The two secrets are NOT here: Garage reads GARAGE_RPC_SECRET and GARAGE_ADMIN_TOKEN from the
+# environment (set in .env by deploy/set-env-key.sh), so this file holds nothing secret.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+# Path-style only: requests name the bucket in the path, never in the host.
+root_domain = ".s3.garage.invalid"
+
+[admin]
+api_bind_addr = "[::]:3903"

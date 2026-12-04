@@ -281,15 +281,21 @@ export interface RiskSettingsTable {
   updated_at: Timestamp | null;
 }
 
-/** U7 entities.md: the kinds U7 serves (NFR design Q1). */
-export type NotificationKind = 'item-stale' | 'item.unowned' | 'support-session-opened';
+/** U7 entities.md: the kinds U7 serves (NFR design Q1); U8 adds its three (functional spec). */
+export type NotificationKind =
+  | 'item-stale'
+  | 'item.unowned'
+  | 'support-session-opened'
+  | 'connection-failed'
+  | 'connection-recovered'
+  | 'upload-unreadable';
 
 export interface NotificationsTable {
   notification_id: Generated<string>;
   organisation_id: string;
   recipient_id: string;
   kind: NotificationKind;
-  subject_type: 'item' | 'support-session';
+  subject_type: 'item' | 'support-session' | 'connection' | 'source-document';
   subject_id: string;
   created_at: CreatedAt;
   /** The UTC date of `created_at`, set by the database (NFR design Q2). */
@@ -524,6 +530,150 @@ export interface DecisionsTable {
   decided_at: CreatedAt;
 }
 
+// ---------- U8 ingestion (entities.md; migration 0018) ----------
+
+export type PushMode = 'none' | 'webhook' | 'listen';
+export type ConnectionState = 'active' | 'disabled' | 'removed';
+export type ConnectionHealth = 'waiting-first-sync' | 'ok' | 'retrying' | 'failed';
+export type FailureKind = 'access' | 'passing' | 'connector-unavailable';
+export type SyncTrigger = 'scheduled' | 'push' | 'sync-now' | 'first-run' | 'continuation';
+export type SourceDocumentKind = 'document' | 'message' | 'transcript' | 'export';
+export type SourceDocumentStatus = 'processing' | 'active' | 'unreadable' | 'deleted-at-source';
+export type UnreadableReason =
+  'empty' | 'no-text' | 'password-protected' | 'damaged' | 'too-much-text' | 'unsupported-type';
+
+/** A sealed secret as stored in jsonb: `sealKey`'s parts, base64 (security design). */
+import type { SealedJson } from './ai-key-seal.ts';
+export type { SealedJson };
+
+export interface ScopeSelection {
+  scopeId: string;
+  kind: 'folder' | 'channel' | 'meeting' | 'project';
+  label: string;
+}
+export interface CredentialFieldSpec {
+  name: string;
+  label: string;
+  secret: boolean;
+}
+export interface ExcerptEntry {
+  start: number;
+  end: number;
+  hash: string;
+}
+
+export interface ConnectorKindsTable {
+  kind_id: string;
+  display_name: string;
+  contract_version: number;
+  status: 'available' | 'refused';
+  refused_reason: string | null;
+  scope_kinds: string[];
+  credential_fields: Json<CredentialFieldSpec[]>;
+  push_mode: PushMode;
+  built_in: Generated<boolean>;
+  registered_at: Generated<Date>;
+}
+
+export interface ConnectorKindBreakersTable {
+  kind_id: string;
+  open_until: Timestamp;
+}
+
+export interface ConnectionsTable {
+  connection_id: Generated<string>;
+  organisation_id: string;
+  kind_id: string;
+  display_name: string;
+  external_account_id: string | null;
+  sealed_credentials: ColumnType<SealedJson | null, string | null | undefined, string | null>;
+  scopes: ColumnType<ScopeSelection[], string | undefined, string>;
+  state: Generated<ConnectionState>;
+  health: Generated<ConnectionHealth>;
+  failure_kind: FailureKind | null;
+  last_error_code: string | null;
+  last_error_message: string | null;
+  consecutive_failures: Generated<number>;
+  failed_since: Timestamp | null;
+  last_sync_at: Timestamp | null;
+  last_attempt_at: Timestamp | null;
+  next_check_at: Timestamp | null;
+  cursor: string | null;
+  push_active: Generated<boolean>;
+  sync_pending: Generated<boolean>;
+  sync_trigger: SyncTrigger | null;
+  sync_running_until: Timestamp | null;
+  push_setup_pending: Generated<boolean>;
+  push_setup_requested_at: Timestamp | null;
+  created_by: string | null;
+  created_at: CreatedAt;
+  removed_at: Timestamp | null;
+}
+
+export interface PushSubscriptionsTable {
+  connection_id: string;
+  organisation_id: string;
+  token_hash: string;
+  provider_subscription_id: string | null;
+  sealed_secret: ColumnType<SealedJson | null, string | null | undefined, string | null>;
+  expires_at: Timestamp | null;
+  last_push_at: Timestamp | null;
+  listener_until: Timestamp | null;
+}
+
+export interface SourceDocumentsTable {
+  source_document_id: Generated<string>;
+  organisation_id: string;
+  connection_id: string;
+  external_id: string;
+  scope_id: string | null;
+  kind: SourceDocumentKind;
+  title: string;
+  url: string | null;
+  author: string | null;
+  source_timestamp: Timestamp;
+  status: Generated<SourceDocumentStatus>;
+  unreadable_reason: UnreadableReason | null;
+  deleted_at_source_at: Timestamp | null;
+  current_version: number | null;
+  current_content_hash: string | null;
+  media_type: string | null;
+  byte_size: ColumnType<string | null, number | null | undefined, number | null>;
+  uploaded_by: string | null;
+  upload_object_ref: string | null;
+  first_seen_at: Generated<Date>;
+  last_seen_at: Timestamp;
+}
+
+export interface SourceDocumentVersionsTable {
+  source_document_id: string;
+  organisation_id: string;
+  version_number: number;
+  content_hash: string;
+  text_ref: string | null;
+  text_expires_at: Timestamp | null;
+  raw_content_ref: string | null;
+  excerpt_index: Json<ExcerptEntry[]>;
+  text_length: number;
+  changed_at: Timestamp;
+  stored_at: Generated<Date>;
+  released_at: Timestamp | null;
+}
+
+export interface SyncRunsTable {
+  sync_run_id: Generated<string>;
+  organisation_id: string;
+  connection_id: string;
+  trigger: SyncTrigger;
+  started_at: Generated<Date>;
+  finished_at: Timestamp | null;
+  outcome: 'ok' | 'partial' | 'failed' | null;
+  documents_seen: Generated<number>;
+  documents_changed: Generated<number>;
+  documents_skipped: Generated<number>;
+  error_code: string | null;
+}
+
 export interface Database {
   organisations: OrganisationsTable;
   user: UserTable;
@@ -561,4 +711,11 @@ export interface Database {
   notification_preferences: NotificationPreferencesTable;
   reminder_log: ReminderLogTable;
   freshness_runs: FreshnessRunsTable;
+  connector_kinds: ConnectorKindsTable;
+  connector_kind_breakers: ConnectorKindBreakersTable;
+  connections: ConnectionsTable;
+  push_subscriptions: PushSubscriptionsTable;
+  source_documents: SourceDocumentsTable;
+  source_document_versions: SourceDocumentVersionsTable;
+  sync_runs: SyncRunsTable;
 }

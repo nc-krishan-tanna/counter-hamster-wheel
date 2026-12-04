@@ -1,0 +1,6 @@
+# U8 (cicd-pipeline.md): one pinned stable toolchain for local builds, CI and the worker image's
+# `rust:1.92-bookworm` build stage.
+[toolchain]
+channel = "1.92.0"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"

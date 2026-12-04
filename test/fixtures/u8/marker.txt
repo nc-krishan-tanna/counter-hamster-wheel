@@ -1,0 +1,2 @@
+Generated fixture for the U8 log test.
+U8-MARKER-DO-NOT-LOG appears in this text and must never reach a log line.
