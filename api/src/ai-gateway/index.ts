@@ -9,6 +9,9 @@ export {
   type GatewayDeps,
 } from './complete.ts';
 export { promptWithData } from './prompt.ts';
+// U8 (security design NFR5.9): connectors reach providers through the same guard.
+export { createGuardedFetch, GuardError, type GuardKind } from './guarded-fetch.ts';
+export type { InstallMode, Resolver } from './address-guard.ts';
 export { registerAiGatewayRoutes } from './routes.ts';
 export { KeyringError, parseKeyring, type Keyring } from './seal.ts';
 export {

@@ -1,0 +1,588 @@
+/**
+ * U8 data access (entities.md; scalability design, run guard; performance design, hot paths).
+ * Kysely with bound values only, every statement inside the caller's `withOrganisation`
+ * transaction, so row-level security limits it to that organisation (NFR14.1). The install-wide
+ * tables (`connector_kinds`, `connector_kind_breakers`) are joined for reading only here.
+ */
+import { sql } from 'kysely';
+import type {
+  ConnectionHealth,
+  ConnectionState,
+  ExcerptEntry,
+  FailureKind,
+  ScopeSelection,
+  SealedJson,
+  SourceDocumentKind,
+  SyncTrigger,
+} from '@ce/db/schema';
+import type { OrgTransaction } from '../db/with-organisation.ts';
+import { currentOrganisation } from '../repo/current-organisation.ts';
+
+/** Ten minutes: a run's claim on its connection (scalability design). */
+export const RUN_CLAIM_MS = 10 * 60_000;
+/** Reliability design NFR10.6: clean-up and removal work in batches of 200. */
+export const BATCH = 200;
+
+export interface ConnectionView {
+  connectionId: string;
+  kindId: string;
+  displayName: string;
+  externalAccountId: string | null;
+  scopes: ScopeSelection[];
+  state: ConnectionState;
+  health: ConnectionHealth;
+  failureKind: FailureKind | null;
+  lastError: { code: string; message: string } | null;
+  lastSyncAt: Date | null;
+  failingOverAnHour: boolean;
+  providerUnavailable: boolean;
+  pushActive: boolean;
+  builtIn: boolean;
+  /** Security design, Never out: which credential fields are set, never their values. */
+  credentialFieldsSet: string[];
+  createdAt: Date;
+}
+
+export interface ConnectionRow {
+  connectionId: string;
+  organisationId: string;
+  kindId: string;
+  displayName: string;
+  externalAccountId: string | null;
+  sealedCredentials: SealedJson | null;
+  scopes: ScopeSelection[];
+  state: ConnectionState;
+  health: ConnectionHealth;
+  failureKind: FailureKind | null;
+  consecutiveFailures: number;
+  failedSince: Date | null;
+  lastSyncAt: Date | null;
+  cursor: string | null;
+  pushActive: boolean;
+  builtIn: boolean;
+  syncTrigger: SyncTrigger | null;
+}
+
+export async function insertConnection(
+  trx: OrgTransaction,
+  c: {
+    kindId: string;
+    displayName: string;
+    externalAccountId: string | null;
+    sealedCredentials: SealedJson | null;
+    createdBy: string;
+    connectionId?: string;
+  },
+): Promise<string> {
+  const row = await trx
+    .insertInto('connections')
+    .values({
+      ...(c.connectionId ? { connection_id: c.connectionId } : {}),
+      organisation_id: currentOrganisation(),
+      kind_id: c.kindId,
+      display_name: c.displayName,
+      external_account_id: c.externalAccountId,
+      sealed_credentials: c.sealedCredentials ? JSON.stringify(c.sealedCredentials) : null,
+      created_by: c.createdBy,
+    })
+    .returning('connection_id')
+    .executeTakeFirstOrThrow();
+  return row.connection_id;
+}
+
+/** BR4.4, AC1.9.3: health, last good sync, error, the hour flag and the breaker flag, in SQL. */
+export async function listConnections(trx: OrgTransaction, now: Date): Promise<ConnectionView[]> {
+  const rows = await trx
+    .selectFrom('connections as c')
+    .innerJoin('connector_kinds as k', 'k.kind_id', 'c.kind_id')
+    .leftJoin('connector_kind_breakers as b', 'b.kind_id', 'c.kind_id')
+    .select([
+      'c.connection_id as connectionId',
+      'c.kind_id as kindId',
+      'c.display_name as displayName',
+      'c.external_account_id as externalAccountId',
+      'c.scopes',
+      'c.state',
+      'c.health',
+      'c.failure_kind as failureKind',
+      'c.last_error_code as lastErrorCode',
+      'c.last_error_message as lastErrorMessage',
+      'c.last_sync_at as lastSyncAt',
+      'c.push_active as pushActive',
+      'k.built_in as builtIn',
+      'c.created_at as createdAt',
+      sql<boolean>`c.health = 'failed' AND c.failed_since < ${now}::timestamptz - interval '60 minutes'`.as(
+        'failingOverAnHour',
+      ),
+      sql<boolean>`coalesce(b.open_until > ${now}::timestamptz, false)`.as('providerUnavailable'),
+      sql<string[]>`CASE WHEN c.sealed_credentials IS NULL THEN '{}'::text[]
+        ELSE ARRAY(SELECT f->>'name' FROM jsonb_array_elements(k.credential_fields) f) END`.as(
+        'credentialFieldsSet',
+      ),
+    ])
+    .where('c.state', '<>', 'removed')
+    .orderBy('c.created_at')
+    .orderBy('c.connection_id')
+    .execute();
+  return rows.map(({ lastErrorCode, lastErrorMessage, ...r }) => ({
+    ...r,
+    lastError: lastErrorCode ? { code: lastErrorCode, message: lastErrorMessage ?? '' } : null,
+  }));
+}
+
+export async function getConnection(
+  trx: OrgTransaction,
+  connectionId: string,
+): Promise<ConnectionRow | undefined> {
+  return trx
+    .selectFrom('connections as c')
+    .innerJoin('connector_kinds as k', 'k.kind_id', 'c.kind_id')
+    .select([
+      'c.connection_id as connectionId',
+      'c.organisation_id as organisationId',
+      'c.kind_id as kindId',
+      'c.display_name as displayName',
+      'c.external_account_id as externalAccountId',
+      'c.sealed_credentials as sealedCredentials',
+      'c.scopes',
+      'c.state',
+      'c.health',
+      'c.failure_kind as failureKind',
+      'c.consecutive_failures as consecutiveFailures',
+      'c.failed_since as failedSince',
+      'c.last_sync_at as lastSyncAt',
+      'c.cursor',
+      'c.push_active as pushActive',
+      'k.built_in as builtIn',
+      'c.sync_trigger as syncTrigger',
+    ])
+    .where('c.connection_id', '=', connectionId)
+    .executeTakeFirst();
+}
+
+export interface ConnectionPatch {
+  displayName?: string;
+  scopes?: ScopeSelection[];
+  state?: ConnectionState;
+  sealedCredentials?: SealedJson | null;
+  externalAccountId?: string | null;
+  cursor?: string | null;
+  health?: ConnectionHealth;
+  pushActive?: boolean;
+}
+
+export async function updateConnection(
+  trx: OrgTransaction,
+  connectionId: string,
+  p: ConnectionPatch,
+) {
+  await trx
+    .updateTable('connections')
+    .set({
+      ...(p.displayName !== undefined ? { display_name: p.displayName } : {}),
+      ...(p.scopes !== undefined ? { scopes: JSON.stringify(p.scopes) } : {}),
+      ...(p.state !== undefined ? { state: p.state } : {}),
+      ...(p.sealedCredentials !== undefined
+        ? {
+            sealed_credentials: p.sealedCredentials ? JSON.stringify(p.sealedCredentials) : null,
+          }
+        : {}),
+      ...(p.externalAccountId !== undefined ? { external_account_id: p.externalAccountId } : {}),
+      ...(p.cursor !== undefined ? { cursor: p.cursor } : {}),
+      ...(p.health !== undefined ? { health: p.health } : {}),
+      ...(p.pushActive !== undefined ? { push_active: p.pushActive } : {}),
+    })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
+/** BR2.7: removed is final; the content-removal job deletes credentials and content after. */
+export async function markRemoved(trx: OrgTransaction, connectionId: string) {
+  await trx
+    .updateTable('connections')
+    .set({ state: 'removed', removed_at: sql`now()`, sync_pending: false, push_active: false })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
+// ---------- run guard (scalability design) ----------
+
+/** True when this call flipped `sync_pending`: only then is a job enqueued. */
+export async function requestSync(
+  trx: OrgTransaction,
+  connectionId: string,
+  trigger: SyncTrigger,
+): Promise<boolean> {
+  const row = await trx
+    .updateTable('connections')
+    .set({ sync_pending: true, sync_trigger: trigger })
+    .where('connection_id', '=', connectionId)
+    .where('sync_pending', '=', false)
+    .where('state', '=', 'active')
+    .returning('connection_id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+/** Claims the connection for one run when no other run holds it; clears `sync_pending`. */
+export async function claimRun(trx: OrgTransaction, connectionId: string, now: Date) {
+  const row = await trx
+    .updateTable('connections')
+    .set({
+      sync_pending: false,
+      sync_running_until: new Date(now.getTime() + RUN_CLAIM_MS),
+      last_attempt_at: now,
+    })
+    .where('connection_id', '=', connectionId)
+    .where((eb) =>
+      eb.or([eb('sync_running_until', 'is', null), eb('sync_running_until', '<', now)]),
+    )
+    .returning('connection_id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+export async function releaseRun(trx: OrgTransaction, connectionId: string) {
+  await trx
+    .updateTable('connections')
+    .set({ sync_running_until: null })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
+// ---------- sync runs (entities SyncRun) ----------
+
+export async function insertSyncRun(
+  trx: OrgTransaction,
+  connectionId: string,
+  trigger: SyncTrigger,
+): Promise<string> {
+  const row = await trx
+    .insertInto('sync_runs')
+    .values({ organisation_id: currentOrganisation(), connection_id: connectionId, trigger })
+    .returning('sync_run_id')
+    .executeTakeFirstOrThrow();
+  return row.sync_run_id;
+}
+
+export function getSyncRun(trx: OrgTransaction, syncRunId: string) {
+  return trx
+    .selectFrom('sync_runs')
+    .select([
+      'sync_run_id as syncRunId',
+      'connection_id as connectionId',
+      'trigger',
+      'started_at as startedAt',
+      'finished_at as finishedAt',
+    ])
+    .where('sync_run_id', '=', syncRunId)
+    .executeTakeFirst();
+}
+
+export async function finishSyncRun(
+  trx: OrgTransaction,
+  syncRunId: string,
+  r: {
+    outcome: 'ok' | 'partial' | 'failed';
+    seen: number;
+    changed: number;
+    skipped: number;
+    errorCode: string | null;
+  },
+) {
+  await trx
+    .updateTable('sync_runs')
+    .set({
+      finished_at: sql`now()`,
+      outcome: r.outcome,
+      documents_seen: r.seen,
+      documents_changed: r.changed,
+      documents_skipped: r.skipped,
+      error_code: r.errorCode,
+    })
+    .where('sync_run_id', '=', syncRunId)
+    .where('finished_at', 'is', null)
+    .execute();
+}
+
+// ---------- pages (BR3.5 to BR3.7) ----------
+
+export interface KnownDocument {
+  sourceDocumentId: string;
+  currentContentHash: string | null;
+  currentVersion: number | null;
+}
+
+/** Performance design: one indexed query per page. */
+export async function checkPage(
+  trx: OrgTransaction,
+  connectionId: string,
+  externalIds: readonly string[],
+): Promise<Map<string, KnownDocument>> {
+  if (externalIds.length === 0) return new Map();
+  const rows = await trx
+    .selectFrom('source_documents')
+    .select(['external_id', 'source_document_id', 'current_content_hash', 'current_version'])
+    .where('connection_id', '=', connectionId)
+    .where('external_id', 'in', [...externalIds])
+    .execute();
+  return new Map(
+    rows.map((r) => [
+      r.external_id,
+      {
+        sourceDocumentId: r.source_document_id,
+        currentContentHash: r.current_content_hash,
+        currentVersion: r.current_version,
+      },
+    ]),
+  );
+}
+
+export interface DocumentMetadata {
+  kind: SourceDocumentKind;
+  title: string;
+  url: string | null;
+  author: string | null;
+  sourceTimestamp: Date;
+}
+
+export type PageChange =
+  | {
+      type: 'store';
+      contentHash: string;
+      textRef: string;
+      rawRef: string | null;
+      excerptIndex: ExcerptEntry[];
+      textLength: number;
+      textExpiresAt: Date | null;
+      mediaType?: string | null;
+      byteSize?: number | null;
+    }
+  | { type: 'unchanged' }
+  | { type: 'delete' };
+
+export interface PageEntry {
+  externalId: string;
+  /** The id page check assigned; a document that already exists keeps its own. */
+  sourceDocumentId: string;
+  scopeId: string | null;
+  metadata: DocumentMetadata;
+  change: PageChange;
+}
+
+export interface ChangedVersion {
+  sourceDocumentId: string;
+  versionNumber: number;
+  contentHash: string;
+  changedAt: Date;
+}
+
+/**
+ * BR3.5, BR3.6, BR3.7: writes one page's documents and versions, and the cursor, in the caller's
+ * transaction. Versions are keyed by hash, so a repeated page writes nothing new and returns no
+ * changed version. A hash the document had before (A, B, A) points it back at that version.
+ */
+export async function commitPage(
+  trx: OrgTransaction,
+  page: { connectionId: string; entries: readonly PageEntry[]; nextCursor?: string | null },
+): Promise<{ changed: ChangedVersion[] }> {
+  const changed: ChangedVersion[] = [];
+  for (const e of page.entries) {
+    if (e.change.type === 'delete') {
+      await trx
+        .updateTable('source_documents')
+        .set({
+          status: 'deleted-at-source',
+          deleted_at_source_at: sql`coalesce(deleted_at_source_at, now())`,
+          last_seen_at: sql`now()`,
+        })
+        .where('connection_id', '=', page.connectionId)
+        .where('external_id', '=', e.externalId)
+        .where('status', '<>', 'deleted-at-source')
+        .execute();
+      continue;
+    }
+    const m = e.metadata;
+    const doc = await trx
+      .insertInto('source_documents')
+      .values({
+        source_document_id: e.sourceDocumentId,
+        organisation_id: currentOrganisation(),
+        connection_id: page.connectionId,
+        external_id: e.externalId,
+        scope_id: e.scopeId,
+        kind: m.kind,
+        title: m.title,
+        url: m.url,
+        author: m.author,
+        source_timestamp: m.sourceTimestamp,
+        status: 'active',
+        last_seen_at: sql`now()`,
+      })
+      .onConflict((oc) =>
+        oc.columns(['connection_id', 'external_id']).doUpdateSet({
+          scope_id: e.scopeId,
+          kind: m.kind,
+          title: m.title,
+          url: m.url,
+          author: m.author,
+          source_timestamp: m.sourceTimestamp,
+          status: 'active',
+          deleted_at_source_at: null,
+          last_seen_at: sql`now()`,
+        }),
+      )
+      .returning(['source_document_id', 'current_version', 'current_content_hash'])
+      .executeTakeFirstOrThrow();
+    const c = e.change;
+    if (c.type !== 'store' || doc.current_content_hash === c.contentHash) continue;
+    const next = (doc.current_version ?? 0) + 1;
+    const inserted = await trx
+      .insertInto('source_document_versions')
+      .values({
+        source_document_id: doc.source_document_id,
+        organisation_id: currentOrganisation(),
+        version_number: next,
+        content_hash: c.contentHash,
+        text_ref: c.textRef,
+        text_expires_at: c.textExpiresAt,
+        raw_content_ref: c.rawRef,
+        excerpt_index: JSON.stringify(c.excerptIndex),
+        text_length: c.textLength,
+        changed_at: m.sourceTimestamp,
+      })
+      .onConflict((oc) => oc.doNothing())
+      .returning('version_number')
+      .executeTakeFirst();
+    const versionNumber =
+      inserted?.version_number ??
+      (
+        await trx
+          .selectFrom('source_document_versions')
+          .select('version_number')
+          .where('source_document_id', '=', doc.source_document_id)
+          .where('content_hash', '=', c.contentHash)
+          .executeTakeFirst()
+      )?.version_number;
+    if (versionNumber === undefined) continue;
+    await trx
+      .updateTable('source_documents')
+      .set({
+        current_version: versionNumber,
+        current_content_hash: c.contentHash,
+        ...(c.mediaType !== undefined ? { media_type: c.mediaType } : {}),
+        ...(c.byteSize !== undefined ? { byte_size: c.byteSize } : {}),
+      })
+      .where('source_document_id', '=', doc.source_document_id)
+      .execute();
+    if (inserted)
+      changed.push({
+        sourceDocumentId: doc.source_document_id,
+        versionNumber,
+        contentHash: c.contentHash,
+        changedAt: m.sourceTimestamp,
+      });
+  }
+  if (page.nextCursor !== undefined)
+    await trx
+      .updateTable('connections')
+      .set({ cursor: page.nextCursor })
+      .where('connection_id', '=', page.connectionId)
+      .execute();
+  return { changed };
+}
+
+// ---------- scheduler and clean-up (W5, W10) ----------
+
+/**
+ * BR3.1, performance design: active connections of non-built-in kinds that are due, whose kind's
+ * breaker is closed, and that do not wait for an Admin (failed for access or unavailable kind).
+ */
+export async function dueConnections(trx: OrgTransaction, now: Date) {
+  return trx
+    .selectFrom('connections as c')
+    .innerJoin('connector_kinds as k', 'k.kind_id', 'c.kind_id')
+    .leftJoin('connector_kind_breakers as b', 'b.kind_id', 'c.kind_id')
+    .select(['c.connection_id as connectionId', 'c.kind_id as kindId'])
+    .where('c.state', '=', 'active')
+    .where('k.built_in', '=', false)
+    .where((eb) => eb.or([eb('c.next_check_at', 'is', null), eb('c.next_check_at', '<=', now)]))
+    .where((eb) =>
+      eb.not(
+        eb.and([
+          eb('c.health', '=', 'failed'),
+          eb('c.failure_kind', 'in', ['access', 'connector-unavailable']),
+        ]),
+      ),
+    )
+    .where((eb) => eb.or([eb('b.open_until', 'is', null), eb('b.open_until', '<=', now)]))
+    .orderBy('c.next_check_at')
+    .execute();
+}
+
+export interface VersionRefs {
+  sourceDocumentId: string;
+  versionNumber: number;
+  textRef: string | null;
+  rawRef: string | null;
+}
+
+const versionRefs = (trx: OrgTransaction) =>
+  trx
+    .selectFrom('source_document_versions')
+    .select([
+      'source_document_id as sourceDocumentId',
+      'version_number as versionNumber',
+      'text_ref as textRef',
+      'raw_content_ref as rawRef',
+    ]);
+
+/** W5 step 4: text whose expiry passed (discard policy). */
+export function expiredText(trx: OrgTransaction, now: Date, limit = BATCH): Promise<VersionRefs[]> {
+  return versionRefs(trx)
+    .where('text_ref', 'is not', null)
+    .where('text_expires_at', '<=', now)
+    .orderBy('text_expires_at')
+    .limit(limit)
+    .execute();
+}
+
+/** BR6.4: versions stored before `cutoff` that still hold text or raw content. */
+export function versionsStoredBefore(
+  trx: OrgTransaction,
+  cutoff: Date,
+  limit = BATCH,
+): Promise<VersionRefs[]> {
+  return versionRefs(trx)
+    .where((eb) => eb.or([eb('text_ref', 'is not', null), eb('raw_content_ref', 'is not', null)]))
+    .where('stored_at', '<', cutoff)
+    .orderBy('stored_at')
+    .limit(limit)
+    .execute();
+}
+
+/** Nulls references whose objects were deleted (references only ever change to null). */
+export async function clearRefs(
+  trx: OrgTransaction,
+  versions: readonly Pick<VersionRefs, 'sourceDocumentId' | 'versionNumber'>[],
+  which: { text?: boolean; raw?: boolean },
+) {
+  if (versions.length === 0 || (!which.text && !which.raw)) return;
+  await trx
+    .updateTable('source_document_versions')
+    .set({
+      ...(which.text ? { text_ref: null, text_expires_at: null } : {}),
+      ...(which.raw ? { raw_content_ref: null } : {}),
+    })
+    .where((eb) =>
+      eb.or(
+        versions.map((v) =>
+          eb.and([
+            eb('source_document_id', '=', v.sourceDocumentId),
+            eb('version_number', '=', v.versionNumber),
+          ]),
+        ),
+      ),
+    )
+    .execute();
+}

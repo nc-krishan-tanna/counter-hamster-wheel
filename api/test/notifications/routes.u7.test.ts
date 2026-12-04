@@ -123,6 +123,10 @@ describe('notification routes', () => {
         { kind: 'item-stale', email: true },
         { kind: 'item.unowned', email: true },
         { kind: 'support-session-opened', email: true },
+        // U8: on by default too (functional spec, U7 Notify changes).
+        { kind: 'connection-failed', email: true },
+        { kind: 'connection-recovered', email: true },
+        { kind: 'upload-unreadable', email: true },
       ],
     });
     const put = await f.call({
@@ -137,6 +141,9 @@ describe('notification routes', () => {
         { kind: 'item-stale', email: false },
         { kind: 'item.unowned', email: true },
         { kind: 'support-session-opened', email: true },
+        { kind: 'connection-failed', email: true },
+        { kind: 'connection-recovered', email: true },
+        { kind: 'upload-unreadable', email: true },
       ],
     });
     // Another person's preferences are untouched.

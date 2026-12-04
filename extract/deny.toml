@@ -1,0 +1,54 @@
+# cargo-deny for ce-extract (security design NFR5.8; cicd-pipeline.md): licences, advisories, and
+# no networking crate anywhere in the tree. The tool reads one file and writes one file; a network
+# crate entering the dependency tree fails CI.
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+  "MPL-2.0",
+  "BSL-1.0",
+  "CC0-1.0",
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+deny = [
+  { name = "reqwest", reason = "no network access in ce-extract" },
+  { name = "hyper", reason = "no network access in ce-extract" },
+  { name = "h2", reason = "no network access in ce-extract" },
+  { name = "ureq", reason = "no network access in ce-extract" },
+  { name = "curl", reason = "no network access in ce-extract" },
+  { name = "curl-sys", reason = "no network access in ce-extract" },
+  { name = "isahc", reason = "no network access in ce-extract" },
+  { name = "surf", reason = "no network access in ce-extract" },
+  { name = "attohttpc", reason = "no network access in ce-extract" },
+  { name = "socket2", reason = "no network access in ce-extract" },
+  { name = "mio", reason = "no network access in ce-extract" },
+  { name = "tokio", reason = "no async runtime or network in ce-extract" },
+  { name = "async-std", reason = "no async runtime or network in ce-extract" },
+  { name = "native-tls", reason = "no network access in ce-extract" },
+  { name = "rustls", reason = "no network access in ce-extract" },
+  { name = "openssl", reason = "no network access in ce-extract" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

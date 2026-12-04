@@ -21,7 +21,14 @@ import {
 } from './repo.ts';
 
 const SUBJECT =
-  /^(item|support-session):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  /^(item|support-session|connection|source-document):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/** U8: which subject type each kind points at; a mismatch is the caller's error. */
+const SUBJECT_OF: Partial<Record<NotificationKind, SubjectType>> = {
+  'connection-failed': 'connection',
+  'connection-recovered': 'connection',
+  'upload-unreadable': 'source-document',
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A caller's programming error (unknown kind, malformed subject): its transaction fails. */
@@ -29,20 +36,43 @@ const invalid = (what: string) =>
   Object.assign(new Error(`invalid notification ${what}`), { code: 'invalid-notification' });
 
 async function subjectExists(trx: OrgTransaction, type: SubjectType, id: string) {
-  const row =
-    type === 'item'
-      ? await trx
+  switch (type) {
+    case 'item':
+      return (
+        (await trx
           .selectFrom('items')
           .select('item_id')
           .where('item_id', '=', id)
           .where('status', '=', 'active')
-          .executeTakeFirst()
-      : await trx
+          .executeTakeFirst()) !== undefined
+      );
+    case 'support-session':
+      return (
+        (await trx
           .selectFrom('support_sessions')
           .select('support_session_id')
           .where('support_session_id', '=', id)
-          .executeTakeFirst();
-  return row !== undefined;
+          .executeTakeFirst()) !== undefined
+      );
+    // U8: a connection or source document of this organisation (row-level security).
+    case 'connection':
+      return (
+        (await trx
+          .selectFrom('connections')
+          .select('connection_id')
+          .where('connection_id', '=', id)
+          .where('state', '<>', 'removed')
+          .executeTakeFirst()) !== undefined
+      );
+    case 'source-document':
+      return (
+        (await trx
+          .selectFrom('source_documents')
+          .select('source_document_id')
+          .where('source_document_id', '=', id)
+          .executeTakeFirst()) !== undefined
+      );
+  }
 }
 
 /** 'user' for an active person, 'agent' for an active service account, else undefined. */
@@ -73,6 +103,9 @@ export function createNotify(deps: { queue: Pick<JobQueue, 'enqueue'> }): Notify
       const [, type, rawId] = SUBJECT.exec(subjectRef) ?? [];
       if (!type || !rawId) throw invalid('subject');
       const subjectType = type as SubjectType;
+      const expected = SUBJECT_OF[kind];
+      if (expected ? subjectType !== expected : !['item', 'support-session'].includes(subjectType))
+        throw invalid('subject');
       const subjectId = rawId.toLowerCase();
       if (!(await subjectExists(trx, subjectType, subjectId))) throw notFound();
       const recipient = await recipientKind(trx, recipientId);

@@ -9,6 +9,7 @@
   },
   "workspaces": [
     "db",
+    "connectors",
     "api",
     "worker",
     "web",
@@ -22,6 +23,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "check:isolation": "node scripts/check-isolation.ts",
+    "check:connector-docs": "node connectors/src/docs.ts --check",
     "migrate": "node db/src/migrate.ts"
   },
   "devDependencies": {

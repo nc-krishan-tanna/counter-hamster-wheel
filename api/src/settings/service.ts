@@ -100,6 +100,15 @@ export async function saveSettings(
   });
 }
 
+/** U8 BR6.1, BR6.4: the sensitive-content policy and raw-content retention, in the caller's transaction. */
+export async function readContentPolicy(trx: OrgTransaction) {
+  const s = await getSettings(trx);
+  return {
+    sensitiveContentPolicy: s.sensitiveContentPolicy,
+    rawContentRetentionDays: s.rawContentRetentionDays,
+  };
+}
+
 /** BR5.4: whether personal-data requests are on (read inside the caller's transaction). */
 export async function readPersonalDataSetting(trx: OrgTransaction) {
   return (await getSettings(trx)).personalDataRequests;

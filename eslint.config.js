@@ -16,10 +16,39 @@ const moduleIndexOnly = {
     // U7 (C7): freshness reaches notifications, and everyone else reaches both, through index.ts.
     '**/notifications/*',
     '**/freshness/*',
+    // U8 (C7): ingestion is reached through its index.ts, and reaches notifications through theirs.
+    '**/ingestion/*',
     '!**/*/index.ts',
   ],
   message:
-    'Import identity, tenancy, settings, ai-gateway, notifications and freshness only through their index.ts (C7).',
+    'Import identity, tenancy, settings, ai-gateway, notifications, freshness and ingestion only through their index.ts (C7).',
+};
+/**
+ * U8 BR1.4 (security design, Connectors): a connector never touches the database, the API, the
+ * keyring or a logger, and makes network calls only through the `fetch` in its call context.
+ */
+const connectorForbidden = {
+  patterns: [
+    {
+      group: ['@ce/db', '@ce/db/*', 'pg', 'pg-boss', 'kysely', '@ce/api', '@ce/api/*'],
+      message: 'Connectors never reach the database, the API or the keyring (BR1.4).',
+    },
+    {
+      group: ['pino', 'winston', '**/log', '**/log.ts', '**/logger', '**/logger.ts'],
+      message: 'Connectors never log; U8 logs ids and codes for them (BR1.4, NFR6.1).',
+    },
+  ],
+};
+/** U8 BR7.4: the worker's ingestion code reaches U8's rows only through api's internal routes. */
+const workerIngestionForbidden = {
+  patterns: [
+    {
+      // The keyring is allowed: the worker opens connection credentials itself (security design).
+      regex: '^(@ce/db(?!/ai-key-seal$)(/.*)?|pg|kysely)$',
+      message:
+        "The worker's ingestion code uses api's internal routes, never the database (BR7.4).",
+    },
+  ],
 };
 /** U3 (C7): the knowledge graph is imported only through its index.ts. */
 const knowledgeGraphIndexOnly = {
@@ -109,6 +138,23 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': ['error', { patterns: [systemPoolInTenancyOnly] }],
     },
+  },
+  {
+    // U8 BR1.4 (security design, Connectors): storage, API, keyring and logger imports, and the
+    // global fetch, are refused in connector code. Tests drive connectors and may do more.
+    files: ['connectors/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', connectorForbidden],
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the fetch in the call context (NFR5.9).' },
+      ],
+    },
+  },
+  {
+    // U8 BR7.4: no database imports in the worker's ingestion code.
+    files: ['worker/src/ingestion/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },
   },
   {
     // C7 module boundary: routes and MCP tools reach the database only through withOrganisation.

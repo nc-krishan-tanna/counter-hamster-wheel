@@ -4,7 +4,7 @@
  */
 import type { JobHandler } from '@ce/api/jobs/runner';
 
-export { createRunner, type JobHandler } from '@ce/api/jobs/runner';
+export { createRunner, DeferError, type JobHandler } from '@ce/api/jobs/runner';
 
 /** Production handlers by job type the worker runs. U1 ships none; later units add theirs. */
 export const JOB_HANDLERS: Record<string, JobHandler> = {};

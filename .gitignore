@@ -29,5 +29,7 @@ aidlc/diagnostics/
 # END AI-DLC:gitignore
 node_modules/
 dist/
+# U8: Rust build output (extract/).
+target/
 coverage/
 .env

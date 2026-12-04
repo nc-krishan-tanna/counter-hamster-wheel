@@ -9,6 +9,22 @@ import type { Job, JobQueue } from './job-queue.ts';
 
 export type JobHandler = (job: Job) => Promise<void>;
 
+/**
+ * U8 (NFR design review follow-up, deferring a busy sync): a handler throws this when the job
+ * cannot run yet. The runner re-schedules it for `until` with `queue.defer`, so no attempt is used
+ * and the job is neither completed nor failed. The reason is a short code, never content.
+ */
+export class DeferError extends Error {
+  readonly until: Date;
+  readonly reason: string;
+  constructor(until: Date, reason: string) {
+    super(`job deferred: ${reason}`);
+    this.name = 'DeferError';
+    this.until = until;
+    this.reason = reason;
+  }
+}
+
 export interface RunnerMetrics {
   attempts: { inc(labels: { type: string; result: string }): void };
 }
@@ -33,6 +49,11 @@ export function createRunner(options: {
       await options.queue.complete(job.jobId);
       options.metrics.attempts.inc({ type: job.type, result: 'completed' });
     } catch (error) {
+      if (error instanceof DeferError) {
+        await options.queue.defer(job.jobId, error.until, error.reason);
+        options.metrics.attempts.inc({ type: job.type, result: 'deferred' });
+        return;
+      }
       const e = error as { code?: string; message?: string; retryable?: boolean };
       // Code and message only, never job content (C3 dead letters, NFR6.1). A handler marks a
       // failure `retryable: false` to dead-letter it at once (U2 email.send, provider 4xx).
