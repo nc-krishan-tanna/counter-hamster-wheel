@@ -36,7 +36,7 @@ a signal that fires at the time limit. A call still running at its limit is aban
 | `listChanges` | always | 60 s | `({ credentials, scopes, cursor, pageSize }, ctx) -> { changes, nextCursor, hasMore }` | Lists what changed or was deleted in the chosen scopes since the cursor, one page at a time; a null cursor means a full listing. |
 | `fetchDocument` | always | 60 s | `({ credentials, externalId }, ctx) -> FetchedDocument` | Returns one document with its text, and optionally its raw bytes. |
 | `subscribe` | push mode `webhook` | 30 s | `({ credentials, scopes, callbackUrl }, ctx) -> { subscriptionId, expiresAt, secret }` | Asks the provider to call callbackUrl when the chosen scopes change. |
-| `renew` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> { expiresAt }` | Extends a subscription that is about to expire. |
+| `renew` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> { expiresAt }` | Extends a subscription that is about to expire. Throwing not-supported means "subscribe afresh": the worker unsubscribes the old one and subscribes again with a new callback address. |
 | `unsubscribe` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> void` | Ends a subscription, before the credentials are deleted. |
 | `verifyPush` | push mode `webhook` | none | `({ headers, body, secret }) -> { valid, challengeResponse? }` | Checks a provider's call to the push address, and answers its handshake when it asks; no network call. |
 | `listen` | push mode `listen` | none | `({ credentials, scopes, onChange }, ctx) -> void` | Keeps an outgoing connection open until ctx.signal ends the stretch, calling onChange when content changes. |

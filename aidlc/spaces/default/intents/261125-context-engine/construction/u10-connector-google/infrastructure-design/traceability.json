@@ -1,0 +1,29 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u10-connector-google",
+  "upstream_ids": ["NFR5.3", "NFR5.4", "NFR5.17", "NFR5.18", "NFR5.14", "NFR5.15", "NFR5.6", "NFR6.1", "NFR6.2", "NFR14.1", "NFR5.13", "NFR5.12", "NFR14.2", "NFR5.16", "NFR6.4", "NFR6.5", "NFR4.12", "NFR10.9", "NFR12.7", "NFR12.10", "NFR5.9", "NFR12.9"],
+  "coverage": [
+    { "id": "NFR4.12", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (limit tests with fake clock and large fixtures)" },
+    { "id": "NFR5.3", "status": "N/A", "target": "U8 seals the key and push secret with the existing keyring; no new secret or infrastructure" },
+    { "id": "NFR5.4", "status": "N/A", "target": "U8 opens credentials per call in the existing worker; no infrastructure change" },
+    { "id": "NFR5.6", "status": "N/A", "target": "U8's existing push route and rate limits; no infrastructure change" },
+    { "id": "NFR5.9", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm run lint (U8's connector import ban kept in the Google block)" },
+    { "id": "NFR5.12", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (read-only scope check over the package source)" },
+    { "id": "NFR5.13", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (planted-marker leak tests); no Google credential in GitHub" },
+    { "id": "NFR5.14", "status": "N/A", "target": "in-process token cache; application code tested in npm test, no infrastructure" },
+    { "id": "NFR5.15", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm run lint (Google ESLint block) and npm test (throwing global fetch, host recorder)" },
+    { "id": "NFR5.16", "status": "N/A", "target": "push secret check is application code; tested in npm test" },
+    { "id": "NFR5.17", "status": "N/A", "target": "input validation is application code; tested in npm test" },
+    { "id": "NFR5.18", "status": "N/A", "target": "subject checks are application code; tested in npm test" },
+    { "id": "NFR6.1", "status": "N/A", "target": "U10 adds no logs; U8's existing log stream unchanged" },
+    { "id": "NFR6.2", "status": "N/A", "target": "U8's existing Admin-only raw content reads; no change" },
+    { "id": "NFR6.4", "status": "N/A", "target": "error message content is application code; tested in npm test" },
+    { "id": "NFR6.5", "status": "N/A", "target": "no filter by design; the warning is U19's Settings text" },
+    { "id": "NFR10.9", "status": "OK", "target": "cicd-pipeline.md: Rollback (a Google connection fails alone; others carry on)" },
+    { "id": "NFR12.7", "status": "OK", "target": "cicd-pipeline.md: Build (registry entry) and Tests in CI (typecheck, U8 contract check)" },
+    { "id": "NFR12.9", "status": "OK", "target": "cicd-pipeline.md: Build (jose pinned exactly, lockfile installed by npm ci)" },
+    { "id": "NFR12.10", "status": "N/A", "target": "cursor encoding is application code; tested in npm test" },
+    { "id": "NFR14.1", "status": "N/A", "target": "U8's row-level security; U10 adds no tables" },
+    { "id": "NFR14.2", "status": "N/A", "target": "tenant check is U8's existing BR2.3; no infrastructure change" }
+  ]
+}

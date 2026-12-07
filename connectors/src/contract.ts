@@ -258,7 +258,8 @@ export const OPERATIONS: readonly {
     requiredWhen: 'webhook',
     timeoutSeconds: 30,
     signature: '({ credentials, subscriptionId }, ctx) -> { expiresAt }',
-    description: 'Extends a subscription that is about to expire.',
+    description:
+      'Extends a subscription that is about to expire. Throwing not-supported means "subscribe afresh": the worker unsubscribes the old one and subscribes again with a new callback address.',
   },
   {
     name: 'unsubscribe',

@@ -11,6 +11,7 @@
     "docs": "node src/docs.ts --write"
   },
   "dependencies": {
+    "jose": "6.3.0",
     "zod": "4.6.7"
   }
 }

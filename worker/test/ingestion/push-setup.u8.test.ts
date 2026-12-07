@@ -20,7 +20,10 @@ describe('connection.push-setup and connection.listen', () => {
   let api: IngestionApiClient;
   let token: string;
   let c: string;
-  const [fixture] = loadRegistry({ testFlag: true }).available;
+  // U10 adds production kinds to the registry; pick the fixture by kind.
+  const fixture = loadRegistry({ testFlag: true }).available.find(
+    (x) => x.manifest.kindId === 'test-fixture',
+  );
   const listener: Connector = {
     ...fixture!,
     manifest: { ...fixture!.manifest, kindId: LISTEN_KIND, pushMode: 'listen' },

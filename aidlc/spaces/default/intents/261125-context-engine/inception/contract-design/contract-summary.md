@@ -548,6 +548,8 @@ shared-schema:
 - **`upload` is a built-in kind.** U8 handles uploads itself (`connector_kinds.built_in`), so `upload` is not a registry entry: the contract check, the scheduler, push and Sync now skip it, and each organisation has one built-in upload connection.
 - **Test kind.** `test-fixture` (generated content only) is registered only when the install sets `INGESTION_TEST_CONNECTOR=true`, for tests and the end-to-end check.
 
+**C4 updated by U10's Code Generation (2026-12-07)** (BR5.7, additive): `renew` throwing `not-supported` means "subscribe afresh". The push-setup answer for a due renewal also carries `scopes`, a new `pushToken` and its `callbackUrl`; the worker then unsubscribes the old subscription (a failure there is logged by code and does not stop it), subscribes with the new address and reports `subscribed`, so the old push address stops working. Any other `renew` error still reports `failed`. Google Workspace (`google-workspace`, webhook) is the first production kind in the registry.
+
 **Release note for self-hosters (U8):** the install gains Garage (the object store), a one-shot `garage-init`, and a `files.<domain>` address for download links; generate `GARAGE_RPC_SECRET` and `GARAGE_ADMIN_TOKEN` before upgrading and back up the `garage_data` volume with the database (`deploy/README.md`, "Upgrading to U8").
 
 ### C5 AI gateway (U4)

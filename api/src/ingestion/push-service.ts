@@ -86,6 +86,9 @@ export function createPushService(c: IngestionCore) {
         }
         if (!webhookBase) return off('no-public-address');
         const now = c.now().getTime();
+        // Security design: 32 random bytes; only the hash is stored, when the worker reports back.
+        const pushToken = randomBytes(32).toString('base64url');
+        const callbackUrl = `${webhookBase}/v1/connector-push/${pushToken}`;
         if (sub?.subscriptionId) {
           if (sub.expiresAt && sub.expiresAt.getTime() - now <= RENEW_WITHIN_MS)
             return {
@@ -93,18 +96,19 @@ export function createPushService(c: IngestionCore) {
               kindId: conn.kindId,
               sealedCredentials: creds,
               subscriptionId: sub.subscriptionId,
+              scopes: conn.scopes,
+              callbackUrl,
+              pushToken,
             };
           await repo.setPushState(trx, connectionId, { pushActive: true });
           return { action: 'skip', reason: 'current' };
         }
-        // Security design: 32 random bytes; only the hash is stored, when the worker reports back.
-        const pushToken = randomBytes(32).toString('base64url');
         return {
           action: 'subscribe',
           kindId: conn.kindId,
           scopes: conn.scopes,
           sealedCredentials: creds,
-          callbackUrl: `${webhookBase}/v1/connector-push/${pushToken}`,
+          callbackUrl,
           pushToken,
         };
       });

@@ -152,6 +152,52 @@ export default defineConfig(
     },
   },
   {
+    // U10 NFR5.15 (security design, Outbound calls): Google calls go through ctx.fetch only, and
+    // jose is used only to sign the token assertion. Repeats U8's ban: a later
+    // `no-restricted-imports` replaces the earlier one for the same file.
+    files: ['connectors/src/google/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the fetch in the call context (NFR5.15).' },
+        { name: 'XMLHttpRequest', message: 'Google calls go through ctx.fetch only (NFR5.15).' },
+        { name: 'WebSocket', message: 'Google calls go through ctx.fetch only (NFR5.15).' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'jose',
+              allowImportNames: ['SignJWT', 'importPKCS8'],
+              message: 'Only SignJWT and importPKCS8 are used from jose (NFR5.15).',
+            },
+          ],
+          patterns: [
+            ...connectorForbidden.patterns,
+            { group: ['jose/*'], message: 'Import jose by name (NFR5.15).' },
+            {
+              group: [
+                'node:http',
+                'node:https',
+                'node:net',
+                'node:tls',
+                'node:dgram',
+                'http',
+                'https',
+                'net',
+                'tls',
+                'dgram',
+                'undici',
+              ],
+              message: 'Google calls go through ctx.fetch only (C4, NFR5.15).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // U8 BR7.4: no database imports in the worker's ingestion code.
     files: ['worker/src/ingestion/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },

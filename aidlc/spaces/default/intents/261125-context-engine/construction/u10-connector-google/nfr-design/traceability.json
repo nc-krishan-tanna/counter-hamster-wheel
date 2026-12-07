@@ -1,0 +1,24 @@
+{
+  "stage": "nfr-design",
+  "unit": "u10-connector-google",
+  "upstream_ids": ["NFR5.3", "NFR5.9", "NFR6.1", "NFR14.1", "NFR5.12", "NFR5.13", "NFR5.4", "NFR5.14", "NFR5.15", "NFR5.16", "NFR5.17", "NFR5.18", "NFR6.4", "NFR6.5", "NFR6.2", "NFR14.2", "NFR5.6"],
+  "coverage": [
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: Push secret, returned to U8 which seals it (U8-owned; U10 relies on it)" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: Credentials and keys, key held only in the operation's locals (U8 opens it per call)" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md: Push secret, 32 random bytes; U8's push route answers probes" },
+    { "id": "NFR5.9", "status": "OK", "target": "security-design.md: Outbound calls, Google ESLint block repeats U8's connectorForbidden patterns" },
+    { "id": "NFR5.12", "status": "OK", "target": "security-design.md: Tokens and the cache, one READ_ONLY_SCOPES constant and source test" },
+    { "id": "NFR5.13", "status": "OK", "target": "security-design.md: Credentials and keys, CryptoKey in locals only, fixed messages, marker test" },
+    { "id": "NFR5.14", "status": "OK", "target": "security-design.md: Tokens and the cache, SHA-256 key, 5-minute margin, 1,000 entries, testConnection bypasses cache" },
+    { "id": "NFR5.15", "status": "OK", "target": "security-design.md: Outbound calls, client.ts fixed origins, ESLint globals and import ban, throwing global fetch stub" },
+    { "id": "NFR5.16", "status": "OK", "target": "security-design.md: Push secret, randomBytes(32), length check and timingSafeEqual" },
+    { "id": "NFR5.17", "status": "OK", "target": "security-design.md: Credentials and keys, Input from Google and U8, zod checks, bad cursor treated as null" },
+    { "id": "NFR5.18", "status": "OK", "target": "security-design.md: Acting as people, subjects.ts confirmed by Directory users.get" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: Content stays inside results, codes and ids only; no logging (lint)" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md: Content stays inside results, raw content only to Admins via U8" },
+    { "id": "NFR6.4", "status": "OK", "target": "security-design.md: Content stays inside results, errors.ts templates, planted-marker test" },
+    { "id": "NFR6.5", "status": "OK", "target": "security-design.md: Content stays inside results, no per-file filter; U19 warning" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: Module and boundary, no state but the token cache; U8 row-level security" },
+    { "id": "NFR14.2", "status": "OK", "target": "security-design.md: Tokens and the cache, customer id as externalAccountId; cache keyed by whole key" }
+  ]
+}

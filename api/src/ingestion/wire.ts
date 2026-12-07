@@ -187,7 +187,16 @@ export type PushSetupAnswer =
       callbackUrl: string;
       pushToken: string;
     }
-  | { action: 'renew'; kindId: string; sealedCredentials: Sealed | null; subscriptionId: string }
+  | {
+      action: 'renew';
+      kindId: string;
+      sealedCredentials: Sealed | null;
+      subscriptionId: string;
+      /** U10 BR5.7: what a fresh subscribe needs when the connector cannot renew. */
+      scopes: Scope[];
+      callbackUrl: string;
+      pushToken: string;
+    }
   | {
       action: 'unsubscribe';
       kindId: string;
