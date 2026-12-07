@@ -43,6 +43,8 @@ jobs:
       - run: npm test
       # 6. Every route and MCP tool has an isolation test (NFR14.3).
       - run: npm run check:isolation
+      # U8: connectors/docs/connector-contract.md matches the contract it is generated from.
+      - run: npm run check:connector-docs
       # 7. OpenAPI: routes match the document (routes.u1.test.ts); no breaking change against main.
       - name: OpenAPI breaking-change check
         run: |
@@ -67,6 +69,17 @@ jobs:
         run: test -f Cargo.toml && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
       - if: steps.crate.outputs.exists == 'true'
         run: cargo fmt --check && cargo clippy -- -D warnings && cargo test
+      # U8: Rust line coverage below 80% fails, and dependency advisories and licences are checked.
+      - if: steps.crate.outputs.exists == 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.6.21,cargo-deny@0.18.9
+      # llvm-tools-preview comes with the pinned toolchain (rust-toolchain.toml).
+      - if: steps.crate.outputs.exists == 'true'
+        run: cargo llvm-cov -p ce-extract --fail-under-lines 80
+      # The manifest path picks up extract/deny.toml (bans networking crates).
+      - if: steps.crate.outputs.exists == 'true'
+        run: cargo deny --manifest-path extract/Cargo.toml check
 
   # U3 (infrastructure design Q1): the knowledge-graph load test at 10,000 items, only when a pull
   # request changes a path in test/load/u3-paths.txt. A missed target fails the job and blocks the
@@ -136,6 +149,10 @@ jobs:
             for v in SEED_ACME_CONTRIBUTOR_PASSWORD SEED_ACME_OWNER_PASSWORD SEED_GLOBEX_OWNER_PASSWORD; do echo "$v=$(rand)"; done
             echo "SEED_ACME_AGENT_TOKEN=ce_$(rand)"
             echo "SEED_GLOBEX_AGENT_TOKEN=ce_$(rand)"
+            # U8: Garage's own secrets, fresh every run; the test connector kind is on for W-ingestion.
+            echo "GARAGE_RPC_SECRET=$(openssl rand -hex 32)"
+            echo "GARAGE_ADMIN_TOKEN=$(rand)$(rand)"
+            echo "INGESTION_TEST_CONNECTOR=true"
           } > .env
           set -a; . ./.env; set +a
           {
@@ -154,7 +171,7 @@ jobs:
           docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root.crt"
           set -a; . ./.env; set +a
           E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root.crt" \
-            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts
+            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts e2e/w-ingestion.u8.test.ts
       - name: Restart keeps the data (NFR10.7)
         run: |
           docker compose restart api worker
@@ -176,6 +193,24 @@ jobs:
             || { docker logs supabase-standin; exit 1; }
           sleep 2
           docker exec supabase-standin psql -U postgres -d ce -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
+          # U8: a Garage stand-in for Supabase Storage's S3 API, published on the runner so the
+          # test fetches presigned links from it; garage-init (migrate image) makes its key.
+          docker run -d --name storage-standin --network ce-hosted -p 3900:3900 \
+            -e GARAGE_RPC_SECRET -e GARAGE_ADMIN_TOKEN -v "$PWD/deploy/garage.toml:/etc/garage.toml:ro" \
+            dxflrs/garage:v2.1.0
+          timeout 60 bash -c 'until docker exec storage-standin /garage status; do sleep 1; done' \
+            || { docker logs storage-standin; exit 1; }
+          mkdir -p "$RUNNER_TEMP/storage"
+          docker run --rm --network ce-hosted --user 0 -e GARAGE_ADMIN_TOKEN \
+            -e GARAGE_ADMIN_URL=http://storage-standin:3903 -v "$RUNNER_TEMP/storage:/run/garage-init" \
+            "$IMAGE_PREFIX-migrate:local" node deploy/garage-init.ts
+          {
+            echo "OBJECT_STORE_ENDPOINT=http://storage-standin:3900"
+            echo "OBJECT_STORE_PUBLIC_URL=http://localhost:3900"
+            echo "OBJECT_STORE_REGION=garage"
+            echo "OBJECT_STORE_ACCESS_KEY=$(sudo jq -r .accessKeyId "$RUNNER_TEMP/storage/credentials.json")"
+            echo "OBJECT_STORE_SECRET_KEY=$(sudo jq -r .secretAccessKey "$RUNNER_TEMP/storage/credentials.json")"
+          } >> .env
           for v in MIGRATE API WORKER SYSTEM; do
             lower=$(echo "$v" | tr 'A-Z' 'a-z'); pw_var="CE_${v}_PASSWORD"
             echo "DATABASE_URL_${v}=postgres://ce_${lower}:${!pw_var}@supabase-standin:5432/ce" >> .env
@@ -198,6 +233,8 @@ jobs:
           docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
           E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts
+          E2E_SHAPE=hosted E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
+            npx vitest run --coverage.enabled=false e2e/w-ingestion.u8.test.ts
       - if: failure() && hashFiles('compose.ci-network.yaml') != ''
         run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
       # 10. Rollback rehearsal: this change's migrate, then main's api and worker images.

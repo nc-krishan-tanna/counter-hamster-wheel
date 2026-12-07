@@ -168,3 +168,152 @@ function kgHistogram(name: string, what: string, registry: Registry) {
 }
 
 export type ApiMetrics = ReturnType<typeof createApiMetrics>;
+
+/** U8: the metric names `alerts.ts` reads (monitoring design, Alerts). */
+export const INGESTION_ALERT_METRICS = {
+  storageErrors: 'ingestion_storage_errors_total',
+  breakerOpen: 'ingestion_breaker_open',
+  pushRejected: 'ingestion_push_rejected_total',
+} as const;
+
+/** One kind and health's connections, as counts only (no organisation, no id). */
+export interface ConnectionCounts {
+  kind: string;
+  health: string;
+  count: number;
+  /** Seconds since the longest-failing connection of this kind and health started failing. */
+  failedSeconds: number;
+  pushActive: number;
+}
+
+/**
+ * U8's metrics on `api`'s registry (observability design). Labels: kind ids from the registry,
+ * health, reasons, outcomes, operations and job types; never an organisation, title or id.
+ * Connection counts are read at scrape (cached for a second, so one scrape reads once); the
+ * breaker gauge counts a close when a kind it last saw open is no longer open.
+ */
+export function createIngestionApiMetrics(
+  registry: Registry,
+  reads: { connections(): Promise<ConnectionCounts[]>; openBreakers(): Promise<string[]> },
+) {
+  let cached: { at: number; value: Promise<ConnectionCounts[]> } | undefined;
+  const counts = () => {
+    if (!cached || Date.now() - cached.at > 1000)
+      cached = { at: Date.now(), value: reads.connections() };
+    return cached.value;
+  };
+  const transitions = new Counter({
+    name: 'ingestion_breaker_transitions_total',
+    help: 'Per-kind breaker opens and closes',
+    labelNames: ['kind', 'to'] as const,
+    registers: [registry],
+  });
+  let lastOpen = new Set<string>();
+  new Gauge({
+    name: 'ingestion_connections',
+    help: 'Connections that are not removed, by kind and health',
+    labelNames: ['kind', 'health'] as const,
+    registers: [registry],
+    async collect() {
+      this.reset();
+      for (const c of await counts()) this.set({ kind: c.kind, health: c.health }, c.count);
+    },
+  });
+  new Gauge({
+    name: 'ingestion_connection_failed_seconds',
+    help: 'Seconds the longest-failing connection of each kind has been failing',
+    labelNames: ['kind'] as const,
+    registers: [registry],
+    async collect() {
+      this.reset();
+      const longest = new Map<string, number>();
+      for (const c of await counts())
+        if (c.health === 'failed')
+          longest.set(c.kind, Math.max(longest.get(c.kind) ?? 0, c.failedSeconds));
+      for (const [kind, seconds] of longest) this.set({ kind }, seconds);
+    },
+  });
+  new Gauge({
+    name: 'ingestion_push_active',
+    help: 'Connections whose push is active, by kind',
+    labelNames: ['kind'] as const,
+    registers: [registry],
+    async collect() {
+      this.reset();
+      const byKind = new Map<string, number>();
+      for (const c of await counts()) byKind.set(c.kind, (byKind.get(c.kind) ?? 0) + c.pushActive);
+      for (const [kind, n] of byKind) this.set({ kind }, n);
+    },
+  });
+  new Gauge({
+    name: INGESTION_ALERT_METRICS.breakerOpen,
+    help: 'Whether each kind of connection has its breaker open (1) or not (0)',
+    labelNames: ['kind'] as const,
+    registers: [registry],
+    async collect() {
+      const open = new Set(await reads.openBreakers());
+      for (const kind of lastOpen)
+        if (!open.has(kind)) {
+          transitions.inc({ kind, to: 'closed' });
+          this.set({ kind }, 0);
+        }
+      for (const kind of open) this.set({ kind }, 1);
+      lastOpen = open;
+    },
+  });
+  return {
+    breakerOpened(kind: string) {
+      transitions.inc({ kind, to: 'open' });
+      lastOpen.add(kind);
+    },
+    pushReceived: new Counter({
+      name: 'ingestion_push_received_total',
+      help: 'Valid provider pushes, by kind',
+      labelNames: ['kind'] as const,
+      registers: [registry],
+    }),
+    pushRejected: new Counter({
+      name: INGESTION_ALERT_METRICS.pushRejected,
+      help: 'Rejected provider pushes, by kind and reason',
+      labelNames: ['kind', 'reason'] as const,
+      registers: [registry],
+    }),
+    pushToJob: new Histogram({
+      name: 'ingestion_push_to_job_seconds',
+      help: 'Time from a push arriving to its sync job being queued',
+      labelNames: ['kind'] as const,
+      buckets: [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2],
+      registers: [registry],
+    }),
+    uploads: new Counter({
+      name: 'ingestion_uploads_total',
+      help: 'Upload intake outcomes',
+      labelNames: ['outcome'] as const,
+      registers: [registry],
+    }),
+    objectsDeleted: new Counter({
+      name: 'ingestion_objects_deleted_total',
+      help: 'Objects deleted from the object store, by job',
+      labelNames: ['job'] as const,
+      registers: [registry],
+    }),
+    storageErrors: new Counter({
+      name: INGESTION_ALERT_METRICS.storageErrors,
+      help: 'Object-store calls that failed after retries, by operation (worker: reported by the worker)',
+      labelNames: ['operation'] as const,
+      registers: [registry],
+    }),
+    objectBytes: new Gauge({
+      name: 'ingestion_object_bytes',
+      help: 'Bytes of stored text and raw files (refreshed hourly)',
+      registers: [registry],
+    }),
+    documents: new Gauge({
+      name: 'ingestion_documents',
+      help: 'Source documents held (refreshed hourly)',
+      registers: [registry],
+    }),
+  };
+}
+
+export type IngestionApiMetrics = ReturnType<typeof createIngestionApiMetrics>;

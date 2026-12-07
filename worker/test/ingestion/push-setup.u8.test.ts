@@ -5,7 +5,10 @@ import { loadRegistry } from '@ce/connectors/registry';
 import { testFixture } from '@ce/connectors/test-fixture/index';
 import type { Connector } from '@ce/connectors/contract';
 import { u8Api, SYSTEM_TOKENS, type U8Api } from '../../../api/test/ingestion/harness.ts';
-import { createIngestionApiClient, type IngestionApiClient } from '../../src/ingestion/api-client.ts';
+import {
+  createIngestionApiClient,
+  type IngestionApiClient,
+} from '../../src/ingestion/api-client.ts';
 import { createListenHandler } from '../../src/ingestion/listen-handler.ts';
 import { createPushSetupHandler } from '../../src/ingestion/push-setup-handler.ts';
 
@@ -29,7 +32,11 @@ describe('connection.push-setup and connection.listen', () => {
 
   beforeAll(async () => {
     f = await u8Api({ garage: false });
-    api = createIngestionApiClient({ apiUrl: f.apiUrl, systemToken: SYSTEM_TOKENS.worker, host: 'api' });
+    api = createIngestionApiClient({
+      apiUrl: f.apiUrl,
+      systemToken: SYSTEM_TOKENS.worker,
+      host: 'api',
+    });
     await f.kind(LISTEN_KIND, { pushMode: 'listen' });
   });
   afterAll(() => f.close());
@@ -64,7 +71,9 @@ describe('connection.push-setup and connection.listen', () => {
     it('subscribes with <public address>/v1/connector-push/<token> and records the subscription', async () => {
       await setup()(job('connection.push-setup', { connectionId: c }));
       const [subscription] = testFixture.subscriptions(token);
-      expect(subscription?.callbackUrl).toMatch(/^https:\/\/ce\.example\.org\/v1\/connector-push\/[A-Za-z0-9_-]{43}$/);
+      expect(subscription?.callbackUrl).toMatch(
+        /^https:\/\/ce\.example\.org\/v1\/connector-push\/[A-Za-z0-9_-]{43}$/,
+      );
       const pushToken = subscription!.callbackUrl.split('/').at(-1)!;
       const row = await sub();
       expect(row).toMatchObject({
@@ -80,7 +89,10 @@ describe('connection.push-setup and connection.listen', () => {
     it('renews a subscription that is about to expire, keeping its address', async () => {
       await setup()(job('connection.push-setup', { connectionId: c }));
       const before = await sub();
-      await f.su(`UPDATE push_subscriptions SET expires_at = now() + interval '2 hours' WHERE connection_id = $1`, [c]);
+      await f.su(
+        `UPDATE push_subscriptions SET expires_at = now() + interval '2 hours' WHERE connection_id = $1`,
+        [c],
+      );
       await setup()(job('connection.push-setup', { connectionId: c }));
       expect(testFixture.calls(token)).toContain(`renew:${before!.provider_subscription_id}`);
       expect(testFixture.subscriptions(token)).toHaveLength(1);
@@ -92,14 +104,25 @@ describe('connection.push-setup and connection.listen', () => {
     it('does not subscribe without a public address (or on *.localhost); push stays off', async () => {
       const local = await u8Api({ callbackBase: null, garage: false });
       try {
-        const localApi = createIngestionApiClient({ apiUrl: local.apiUrl, systemToken: SYSTEM_TOKENS.worker, host: 'api' });
+        const localApi = createIngestionApiClient({
+          apiUrl: local.apiUrl,
+          systemToken: SYSTEM_TOKENS.worker,
+          host: 'api',
+        });
         const id = await local.connect('acme', token);
-        await createPushSetupHandler({ api: localApi, keyring: local.keyring, connectors: [fixture!], installMode: 'hosted' })({
+        await createPushSetupHandler({
+          api: localApi,
+          keyring: local.keyring,
+          connectors: [fixture!],
+          installMode: 'hosted',
+        })({
           ...job('connection.push-setup', { connectionId: id }),
           organisationId: local.s.acme.organisationId,
         });
         expect(testFixture.calls(token)).not.toContain('subscribe');
-        expect(await local.row('connections', { connection_id: id })).toMatchObject({ push_active: false });
+        expect(await local.row('connections', { connection_id: id })).toMatchObject({
+          push_active: false,
+        });
       } finally {
         await local.close();
       }
@@ -107,8 +130,14 @@ describe('connection.push-setup and connection.listen', () => {
 
     it('a subscribe failure turns push off and leaves health untouched', async () => {
       testFixture.setScript(token, { subscribeError: 'unavailable' });
-      await expect(setup()(job('connection.push-setup', { connectionId: c }))).resolves.toBeUndefined();
-      expect(await conn()).toMatchObject({ push_active: false, health: 'waiting-first-sync', consecutive_failures: 0 });
+      await expect(
+        setup()(job('connection.push-setup', { connectionId: c })),
+      ).resolves.toBeUndefined();
+      expect(await conn()).toMatchObject({
+        push_active: false,
+        health: 'waiting-first-sync',
+        consecutive_failures: 0,
+      });
       expect(await sub()).toBeUndefined();
     });
   });
@@ -136,8 +165,12 @@ describe('connection.push-setup and connection.listen', () => {
       expect((await f.jobs('connection.sync')).map((j) => j.payload)).toEqual([
         { connectionId: id, trigger: 'push' },
       ]);
-      expect((await f.jobs('connection.listen')).map((j) => j.payload)).toEqual([{ connectionId: id }]);
-      expect(await f.row('push_subscriptions', { connection_id: id })).toMatchObject({ listener_until: null });
+      expect((await f.jobs('connection.listen')).map((j) => j.payload)).toEqual([
+        { connectionId: id },
+      ]);
+      expect(await f.row('push_subscriptions', { connection_id: id })).toMatchObject({
+        listener_until: null,
+      });
     });
   });
 
@@ -151,7 +184,9 @@ describe('connection.push-setup and connection.listen', () => {
       expect(testFixture.subscriptions(token)[0]?.active).toBe(false);
       expect(await sub()).toBeUndefined();
       expect(await conn()).toMatchObject({ sealed_credentials: null, push_active: false });
-      expect((await f.jobs('source.remove-content')).map((j) => j.payload)).toEqual([{ connectionId: c }]);
+      expect((await f.jobs('source.remove-content')).map((j) => j.payload)).toEqual([
+        { connectionId: c },
+      ]);
     });
   });
 });

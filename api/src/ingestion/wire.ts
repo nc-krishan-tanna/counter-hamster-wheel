@@ -163,3 +163,106 @@ export type FinishAnswer = {
   outcome: 'ok' | 'partial' | 'failed';
   health: string;
 };
+
+// ---------- push (W6) ----------
+
+export const pushSetupJobPayload = z
+  .object({ connectionId: uuid, remove: z.boolean().optional() })
+  .strict();
+export const listenJobPayload = z.object({ connectionId: uuid }).strict();
+
+export const pushSetupBody = z.object({ remove: z.boolean() }).strict();
+
+type Sealed = NonNullable<Extract<StartAnswer, { action: 'run' }>['sealedCredentials']>;
+type Scope = { scopeId: string; kind: string; label: string };
+
+/** What the worker does for `connection.push-setup`; api decides, so the worker holds no state. */
+export type PushSetupAnswer =
+  | { action: 'skip'; reason: string }
+  | {
+      action: 'subscribe';
+      kindId: string;
+      scopes: Scope[];
+      sealedCredentials: Sealed | null;
+      callbackUrl: string;
+      pushToken: string;
+    }
+  | { action: 'renew'; kindId: string; sealedCredentials: Sealed | null; subscriptionId: string }
+  | {
+      action: 'unsubscribe';
+      kindId: string;
+      sealedCredentials: Sealed | null;
+      subscriptionId: string | null;
+    };
+
+const sealedJson = z
+  .object({
+    keyVersion: z.number().int().min(1),
+    nonce: z.string().max(100),
+    ciphertext: z.string().max(10_000),
+    authTag: z.string().max(100),
+  })
+  .strict();
+
+export const pushRecordBody = z.discriminatedUnion('status', [
+  z
+    .object({
+      status: z.literal('subscribed'),
+      pushToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+      subscriptionId: z.string().min(1).max(400),
+      expiresAt: z.iso.datetime({ offset: true }).nullable(),
+      sealedSecret: sealedJson,
+    })
+    .strict(),
+  z
+    .object({
+      status: z.literal('renewed'),
+      expiresAt: z.iso.datetime({ offset: true }).nullable(),
+    })
+    .strict(),
+  z.object({ status: z.literal('failed'), code }).strict(),
+  z.object({ status: z.literal('removed') }).strict(),
+]);
+export type PushRecordBody = z.infer<typeof pushRecordBody>;
+
+export type ListenerAnswer =
+  | { action: 'skip'; reason: string }
+  | { action: 'busy' }
+  | { action: 'run'; kindId: string; scopes: Scope[]; sealedCredentials: Sealed | null };
+
+export const syncRequestBody = z.object({ trigger: z.literal('push') }).strict();
+
+// ---------- uploads (W8) ----------
+
+export const UNREADABLE_REASONS = [
+  'empty',
+  'no-text',
+  'password-protected',
+  'damaged',
+  'too-much-text',
+  'unsupported-type',
+] as const;
+
+export const uploadJobPayload = z.object({ sourceDocumentId: uuid }).strict();
+
+/** What the worker does for `upload.process`: the keys api assigned, or nothing. */
+export type UploadTaskAnswer =
+  | { action: 'skip' }
+  /** `mediaType` as judged at intake: the label of the worker's extraction timing. */
+  | { action: 'run'; objectKey: string; textKey: string; mediaType: string };
+
+export const uploadResultBody = z.discriminatedUnion('outcome', [
+  z
+    .object({
+      outcome: z.literal('readable'),
+      contentHash: z.string().regex(/^[0-9a-f]{64}$/),
+      textKey: key,
+      excerptIndex: z.array(excerpt),
+      textLength: z.number().int().min(1).max(5_000_000),
+    })
+    .strict(),
+  z.object({ outcome: z.literal('unreadable'), reason: z.enum(UNREADABLE_REASONS) }).strict(),
+  /** The worker could not reach the store; the job retries (infrastructure Minors). */
+  z.object({ outcome: z.literal('storage-error') }).strict(),
+]);
+export type UploadResultBody = z.infer<typeof uploadResultBody>;

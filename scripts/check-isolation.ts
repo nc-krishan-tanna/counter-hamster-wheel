@@ -16,6 +16,20 @@ export const INTERNAL_ROUTES = [
   'POST /internal/ai/complete',
   // U7: the worker's lookup for the `notification` email kind.
   'GET /internal/emails/notification/{subjectId}',
+  // U8: the worker's sync, push, upload and the extraction hand-off routes (contract C1).
+  'POST /internal/ingestion/connections/{connectionId}/sync-runs',
+  'POST /internal/ingestion/sync-runs/{syncRunId}/page-check',
+  'POST /internal/ingestion/sync-runs/{syncRunId}/page-commit',
+  'POST /internal/ingestion/sync-runs/{syncRunId}/finish',
+  'POST /internal/ingestion/connections/{connectionId}/push-setup',
+  'PUT /internal/ingestion/connections/{connectionId}/push',
+  'POST /internal/ingestion/connections/{connectionId}/listener',
+  'DELETE /internal/ingestion/connections/{connectionId}/listener',
+  'POST /internal/ingestion/connections/{connectionId}/sync-requests',
+  'GET /internal/ingestion/uploads/{sourceDocumentId}',
+  'POST /internal/ingestion/uploads/{sourceDocumentId}/result',
+  'GET /internal/ingestion/source-documents/{sourceDocumentId}/versions/{contentHash}',
+  'POST /internal/ingestion/source-documents/{sourceDocumentId}/versions/{contentHash}/release',
 ];
 
 /** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 and U7 add theirs. */
@@ -27,6 +41,12 @@ export const ISOLATED_TABLES = [
   'notification_preferences',
   'reminder_log',
   'freshness_runs',
+  // U8.
+  'connections',
+  'push_subscriptions',
+  'source_documents',
+  'source_document_versions',
+  'sync_runs',
 ];
 
 /**
@@ -44,6 +64,19 @@ export const REQUIRED_ROUTES = [
   'PUT /v1/notification-preferences',
   'GET /v1/me/items/attention',
   'POST /v1/items/{itemId}/confirmations',
+  // U8 (security design, Isolation test).
+  'GET /v1/connector-kinds',
+  'GET /v1/connections',
+  'POST /v1/connections',
+  'PATCH /v1/connections/{connectionId}',
+  'DELETE /v1/connections/{connectionId}',
+  'GET /v1/connections/{connectionId}/scope-options',
+  'POST /v1/connections/{connectionId}/sync',
+  'POST /v1/connector-push/{pushToken}',
+  'POST /v1/uploads',
+  'GET /v1/uploads/{sourceDocumentId}',
+  'GET /v1/source-documents/{sourceDocumentId}',
+  'GET /v1/source-documents/{sourceDocumentId}/raw',
 ];
 
 export function findMissing(input: {

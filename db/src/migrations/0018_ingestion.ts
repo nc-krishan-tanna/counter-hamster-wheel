@@ -1,5 +1,15 @@
 import { sql, type Kysely } from 'kysely';
+import { ADMIN_ACTIONS } from './0007_settings.ts';
+import { RISK_SETTINGS_ACTION } from './0016_risk_settings.ts';
 import { NOTIFICATION_KINDS } from './0017_notifications_freshness.ts';
+
+/** BR2.8 and the security design's raw-link record: U8's admin activity actions. */
+export const INGESTION_ADMIN_ACTIONS = [
+  'connection-create',
+  'connection-change',
+  'connection-remove',
+  'source-raw-link',
+] as const;
 import { enableOrganisationPolicy } from './policy.ts';
 
 /** U8 functional spec (U7 Notify changes): the kinds U8 adds to U7's notifications. */
@@ -232,6 +242,13 @@ export async function up(db: Kysely<unknown>) {
     ALTER TABLE notification_preferences DROP CONSTRAINT notification_preferences_kind_check;
     ALTER TABLE notification_preferences ADD CONSTRAINT notification_preferences_kind_check
       CHECK (kind IN (${kinds}));
+  `.execute(db);
+
+  const actions = list([...ADMIN_ACTIONS, RISK_SETTINGS_ACTION, ...INGESTION_ADMIN_ACTIONS]);
+  await sql`
+    ALTER TABLE admin_activity
+      DROP CONSTRAINT admin_activity_action_check,
+      ADD CONSTRAINT admin_activity_action_check CHECK (action IN (${actions}));
   `.execute(db);
 
   // Functional design (built-in upload connection): the kind, one connection per existing

@@ -30,13 +30,35 @@ export const ALL_SKIPPED_MIN = 3;
 export const CONNECTION_SYNC = 'connection.sync';
 export const CONTENT_CHANGED = 'content.changed';
 
+/** BR3.6: one `content.changed` per new version, keyed `sourceDocumentId:contentHash` (C3). */
+export async function publishChanged(
+  c: Pick<IngestionCore, 'queue'>,
+  trx: OrgTransaction,
+  connectionId: string,
+  changed: readonly repo.ChangedVersion[],
+) {
+  for (const v of changed)
+    await c.queue.enqueue(
+      trx,
+      CONTENT_CHANGED,
+      {
+        sourceDocumentId: v.sourceDocumentId,
+        connectionId,
+        contentHash: v.contentHash,
+        changedAt: v.changedAt.toISOString(),
+      },
+      { idempotencyKey: `${v.sourceDocumentId}:${v.contentHash}` },
+    );
+}
+
 export function createSyncService(c: IngestionCore) {
   /** Scalability design: flips `sync_pending` once; only that call enqueues the job. */
-  async function requestSyncIn(trx: OrgTransaction, connectionId: string, trigger: SyncTrigger) {
-    if (!(await repo.requestSync(trx, connectionId, trigger))) return false;
-    await c.queue.enqueue(trx, CONNECTION_SYNC, { connectionId, trigger });
-    return true;
+  async function queueSyncIn(trx: OrgTransaction, connectionId: string, trigger: SyncTrigger) {
+    if (!(await repo.requestSync(trx, connectionId, trigger))) return null;
+    return c.queue.enqueue(trx, CONNECTION_SYNC, { connectionId, trigger });
   }
+  const requestSyncIn = async (trx: OrgTransaction, connectionId: string, trigger: SyncTrigger) =>
+    (await queueSyncIn(trx, connectionId, trigger)) !== null;
 
   async function runOf(trx: OrgTransaction, syncRunId: string) {
     const run = await repo.getSyncRun(trx, syncRunId);
@@ -46,6 +68,8 @@ export function createSyncService(c: IngestionCore) {
 
   return {
     requestSyncIn,
+    /** As `requestSyncIn`, answering the queued job's id (or null when one was already queued). */
+    queueSyncIn,
 
     requestSync: (organisationId: string, connectionId: string, trigger: SyncTrigger) =>
       c.inOrg(organisationId, (trx) => requestSyncIn(trx, connectionId, trigger)),
@@ -195,18 +219,7 @@ export function createSyncService(c: IngestionCore) {
           entries,
           ...(body.nextCursor !== null ? { nextCursor: body.nextCursor } : {}),
         });
-        for (const v of changed)
-          await c.queue.enqueue(
-            trx,
-            CONTENT_CHANGED,
-            {
-              sourceDocumentId: v.sourceDocumentId,
-              connectionId: run.connectionId,
-              contentHash: v.contentHash,
-              changedAt: v.changedAt.toISOString(),
-            },
-            { idempotencyKey: `${v.sourceDocumentId}:${v.contentHash}` },
-          );
+        await publishChanged(c, trx, run.connectionId, changed);
         return { changed: changed.length };
       });
       if (dropped.length > 0)
@@ -275,8 +288,13 @@ export function createSyncService(c: IngestionCore) {
           failure?.kind === 'passing' &&
           done.kindId &&
           (await recordPassingFailure(c.db, done.kindId, now))
-        )
+        ) {
+          c.metrics.breakerOpened(done.kindId);
           c.log('breaker.opened', { kindId: done.kindId });
+        }
+        // Monitoring design: the worker's storage errors count in api, so its alert sees them.
+        if (body.storageErrors)
+          c.metrics.storageErrors.inc({ operation: 'worker' }, body.storageErrors);
         c.log('sync.finished', {
           organisationId,
           syncRunId,

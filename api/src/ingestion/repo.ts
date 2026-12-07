@@ -14,6 +14,7 @@ import type {
   SealedJson,
   SourceDocumentKind,
   SyncTrigger,
+  UnreadableReason,
 } from '@ce/db/schema';
 import type { OrgTransaction } from '../db/with-organisation.ts';
 import { currentOrganisation } from '../repo/current-organisation.ts';
@@ -60,6 +61,7 @@ export interface ConnectionRow {
   cursor: string | null;
   pushActive: boolean;
   builtIn: boolean;
+  pushMode: 'none' | 'webhook' | 'listen';
   syncTrigger: SyncTrigger | null;
 }
 
@@ -154,6 +156,7 @@ export async function getConnection(
       'c.cursor',
       'c.push_active as pushActive',
       'k.built_in as builtIn',
+      'k.push_mode as pushMode',
       'c.sync_trigger as syncTrigger',
     ])
     .where('c.connection_id', '=', connectionId)
@@ -520,6 +523,164 @@ export async function dueConnections(trx: OrgTransaction, now: Date) {
     .execute();
 }
 
+// ---------- push (W5 step 3, W6; scalability design NFR4.11) ----------
+
+/**
+ * BR3.2: active connections of push kinds whose push is missing, whose webhook expires within 24
+ * hours, or whose listener stretch lapsed; not already pending, and not asked in the last hour.
+ */
+export async function pushSetupDue(trx: OrgTransaction, now: Date, webhooks: boolean) {
+  const hourAgo = new Date(now.getTime() - 3_600_000);
+  const dayAhead = new Date(now.getTime() + 86_400_000);
+  const rows = await trx
+    .selectFrom('connections as c')
+    .innerJoin('connector_kinds as k', 'k.kind_id', 'c.kind_id')
+    .leftJoin('push_subscriptions as p', 'p.connection_id', 'c.connection_id')
+    .select('c.connection_id as connectionId')
+    .where('c.state', '=', 'active')
+    .where('k.built_in', '=', false)
+    .where('k.status', '=', 'available')
+    .where('k.push_mode', 'in', webhooks ? ['webhook', 'listen'] : ['listen'])
+    .where('c.push_setup_pending', '=', false)
+    .where((eb) =>
+      eb.or([
+        eb('c.push_setup_requested_at', 'is', null),
+        eb('c.push_setup_requested_at', '<', hourAgo),
+      ]),
+    )
+    .where((eb) =>
+      eb.or([
+        eb('c.push_active', '=', false),
+        eb.and([eb('k.push_mode', '=', 'webhook'), eb('p.expires_at', '<=', dayAhead)]),
+        eb.and([
+          eb('k.push_mode', '=', 'listen'),
+          eb.or([eb('p.listener_until', 'is', null), eb('p.listener_until', '<', now)]),
+        ]),
+      ]),
+    )
+    .execute();
+  return rows.map((r) => r.connectionId);
+}
+
+/** Like `requestSync`: true when this call flipped `push_setup_pending`, so only it enqueues. */
+export async function requestPushSetup(
+  trx: OrgTransaction,
+  connectionId: string,
+  now: Date,
+): Promise<boolean> {
+  const row = await trx
+    .updateTable('connections')
+    .set({ push_setup_pending: true, push_setup_requested_at: now })
+    .where('connection_id', '=', connectionId)
+    .where('push_setup_pending', '=', false)
+    .returning('connection_id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+export async function setPushState(
+  trx: OrgTransaction,
+  connectionId: string,
+  p: { pushActive?: boolean; credentialsGone?: boolean },
+) {
+  await trx
+    .updateTable('connections')
+    .set({
+      push_setup_pending: false,
+      ...(p.pushActive !== undefined ? { push_active: p.pushActive } : {}),
+      ...(p.credentialsGone ? { sealed_credentials: null } : {}),
+    })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
+export function getPushSubscription(trx: OrgTransaction, connectionId: string) {
+  return trx
+    .selectFrom('push_subscriptions')
+    .select([
+      'provider_subscription_id as subscriptionId',
+      'expires_at as expiresAt',
+      'sealed_secret as sealedSecret',
+      'listener_until as listenerUntil',
+    ])
+    .where('connection_id', '=', connectionId)
+    .executeTakeFirst();
+}
+
+export async function upsertPushSubscription(
+  trx: OrgTransaction,
+  connectionId: string,
+  s: {
+    tokenHash: string;
+    subscriptionId: string | null;
+    expiresAt: Date | null;
+    sealedSecret: SealedJson | null;
+  },
+) {
+  const values = {
+    token_hash: s.tokenHash,
+    provider_subscription_id: s.subscriptionId,
+    expires_at: s.expiresAt,
+    sealed_secret: s.sealedSecret ? JSON.stringify(s.sealedSecret) : null,
+  };
+  await trx
+    .insertInto('push_subscriptions')
+    .values({ connection_id: connectionId, organisation_id: currentOrganisation(), ...values })
+    .onConflict((oc) => oc.column('connection_id').doUpdateSet(values))
+    .execute();
+}
+
+export async function setSubscriptionExpiry(
+  trx: OrgTransaction,
+  connectionId: string,
+  expiresAt: Date | null,
+) {
+  await trx
+    .updateTable('push_subscriptions')
+    .set({ expires_at: expiresAt })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
+export async function deletePushSubscription(trx: OrgTransaction, connectionId: string) {
+  await trx.deleteFrom('push_subscriptions').where('connection_id', '=', connectionId).execute();
+}
+
+/** NFR4.11 listener guard: one stretch per connection, held until `until`. */
+export async function claimListener(
+  trx: OrgTransaction,
+  connectionId: string,
+  now: Date,
+  until: Date,
+  tokenHash: string,
+): Promise<boolean> {
+  await trx
+    .insertInto('push_subscriptions')
+    .values({
+      connection_id: connectionId,
+      organisation_id: currentOrganisation(),
+      token_hash: tokenHash,
+    })
+    .onConflict((oc) => oc.column('connection_id').doNothing())
+    .execute();
+  const row = await trx
+    .updateTable('push_subscriptions')
+    .set({ listener_until: until })
+    .where('connection_id', '=', connectionId)
+    .where((eb) => eb.or([eb('listener_until', 'is', null), eb('listener_until', '<', now)]))
+    .returning('connection_id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+export async function releaseListener(trx: OrgTransaction, connectionId: string) {
+  await trx
+    .updateTable('push_subscriptions')
+    .set({ listener_until: null })
+    .where('connection_id', '=', connectionId)
+    .execute();
+}
+
 export interface VersionRefs {
   sourceDocumentId: string;
   versionNumber: number;
@@ -585,4 +746,155 @@ export async function clearRefs(
       ),
     )
     .execute();
+}
+
+// ---------- uploads (W8) ----------
+
+export interface UploadRow {
+  sourceDocumentId: string;
+  connectionId: string;
+  status: string;
+  unreadableReason: string | null;
+  kind: SourceDocumentKind;
+  title: string;
+  mediaType: string | null;
+  byteSize: number | null;
+  uploadedBy: string | null;
+  uploadObjectRef: string | null;
+  uploadedAt: Date;
+}
+
+export function uploadConnectionId(trx: OrgTransaction): Promise<string | undefined> {
+  return trx
+    .selectFrom('connections')
+    .select('connection_id')
+    .where('kind_id', '=', 'upload')
+    .executeTakeFirst()
+    .then((r) => r?.connection_id);
+}
+
+/** A source document of the organisation's upload connection, or undefined. */
+export async function getUpload(
+  trx: OrgTransaction,
+  sourceDocumentId: string,
+): Promise<UploadRow | undefined> {
+  const row = await trx
+    .selectFrom('source_documents as d')
+    .innerJoin('connections as c', 'c.connection_id', 'd.connection_id')
+    .select([
+      'd.source_document_id as sourceDocumentId',
+      'd.connection_id as connectionId',
+      'd.status',
+      'd.unreadable_reason as unreadableReason',
+      'd.kind',
+      'd.title',
+      'd.media_type as mediaType',
+      'd.byte_size as byteSize',
+      'd.uploaded_by as uploadedBy',
+      'd.upload_object_ref as uploadObjectRef',
+      'd.first_seen_at as uploadedAt',
+    ])
+    .where('d.source_document_id', '=', sourceDocumentId)
+    .where('c.kind_id', '=', 'upload')
+    .executeTakeFirst();
+  return row && { ...row, byteSize: row.byteSize === null ? null : Number(row.byteSize) };
+}
+
+export async function insertUpload(
+  trx: OrgTransaction,
+  u: {
+    sourceDocumentId: string;
+    connectionId: string;
+    title: string;
+    mediaType: string;
+    byteSize: number;
+    uploadedBy: string;
+    objectKey: string;
+    at: Date;
+  },
+) {
+  await trx
+    .insertInto('source_documents')
+    .values({
+      source_document_id: u.sourceDocumentId,
+      organisation_id: currentOrganisation(),
+      connection_id: u.connectionId,
+      external_id: u.sourceDocumentId,
+      kind: 'document',
+      title: u.title,
+      source_timestamp: u.at,
+      status: 'processing',
+      media_type: u.mediaType,
+      byte_size: u.byteSize,
+      uploaded_by: u.uploadedBy,
+      upload_object_ref: u.objectKey,
+    })
+    .execute();
+}
+
+/** BR5.3: unreadable with its reason; the file reference is dropped (the caller deletes it). */
+export async function markUnreadable(
+  trx: OrgTransaction,
+  sourceDocumentId: string,
+  reason: UnreadableReason,
+) {
+  await trx
+    .updateTable('source_documents')
+    .set({
+      status: 'unreadable',
+      unreadable_reason: reason,
+      upload_object_ref: null,
+    })
+    .where('source_document_id', '=', sourceDocumentId)
+    .where('status', '=', 'processing')
+    .execute();
+}
+
+export async function clearUploadRef(trx: OrgTransaction, sourceDocumentId: string) {
+  await trx
+    .updateTable('source_documents')
+    .set({ upload_object_ref: null })
+    .where('source_document_id', '=', sourceDocumentId)
+    .execute();
+}
+
+// ---------- metrics (observability design): counts only ----------
+
+/** Connections that are not removed, grouped by kind and health. */
+export async function connectionCounts(trx: OrgTransaction, now: Date) {
+  const { rows } = await sql<{
+    kind: string;
+    health: string;
+    count: number;
+    failed_seconds: number;
+    push_active: number;
+  }>`
+    SELECT kind_id AS kind, health, count(*)::int AS count,
+           coalesce(max(extract(epoch FROM ${now}::timestamptz - failed_since)), 0)::float AS failed_seconds,
+           count(*) FILTER (WHERE push_active)::int AS push_active
+      FROM connections WHERE state <> 'removed'
+     GROUP BY kind_id, health
+  `.execute(trx);
+  return rows.map((r) => ({
+    kind: r.kind,
+    health: r.health,
+    count: r.count,
+    failedSeconds: r.failed_seconds,
+    pushActive: r.push_active,
+  }));
+}
+
+/** Stored text and raw bytes (text length, file sizes) and documents held. */
+export async function storedTotals(trx: OrgTransaction) {
+  const { rows } = await sql<{ bytes: number; documents: number }>`
+    SELECT
+      coalesce((SELECT sum(text_length) FROM source_document_versions WHERE text_ref IS NOT NULL), 0)
+      + coalesce((SELECT sum(d.byte_size) FROM source_documents d
+                   WHERE d.upload_object_ref IS NOT NULL
+                      OR EXISTS (SELECT 1 FROM source_document_versions v
+                                  WHERE v.source_document_id = d.source_document_id
+                                    AND v.raw_content_ref IS NOT NULL)), 0) AS bytes,
+      (SELECT count(*) FROM source_documents) AS documents
+  `.execute(trx);
+  return { bytes: Number(rows[0]?.bytes ?? 0), documents: Number(rows[0]?.documents ?? 0) };
 }

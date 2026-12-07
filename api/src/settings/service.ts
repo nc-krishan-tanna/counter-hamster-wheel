@@ -6,6 +6,7 @@ import type { Principal } from '../access/principal.ts';
 import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
 import type { ServiceDeps } from '../deps.ts';
 import { ProblemError } from '../domain/errors.ts';
+import { purgeRawContent } from '../ingestion/index.ts';
 import {
   getSettings,
   insertActivity,
@@ -61,9 +62,10 @@ export async function readSettings(d: ServiceDeps, principal: Principal) {
 export async function saveSettings(
   d: ServiceDeps,
   actor: Principal,
-  patch: SettingsPatch,
+  body: SettingsPatch & { existingRawContent?: 'delete' | 'keep' },
 ): Promise<Settings> {
   if (actor.role !== 'Admin') throw new ProblemError('forbidden');
+  const { existingRawContent, ...patch } = body;
   const colour = patch.primaryColour?.toLowerCase();
   if (colour) {
     if (!/^#[0-9a-f]{6}$/.test(colour))
@@ -83,6 +85,15 @@ export async function saveSettings(
   };
   return withOrganisation(d.db, actor.organisationId, async (trx) => {
     const before = await getSettings(trx);
+    // U8 BR6.3, W11: switching to discard needs the Admin's choice about raw content kept so far.
+    const toDiscard =
+      effective.sensitiveContentPolicy === 'discard-raw-keep-excerpt' &&
+      before.sensitiveContentPolicy !== 'discard-raw-keep-excerpt';
+    if (toDiscard && !existingRawContent)
+      throw new ProblemError('validation-failed', [
+        { field: 'existingRawContent', message: 'Choose delete or keep for raw content.' },
+      ]);
+    if (toDiscard && existingRawContent === 'delete') await purgeRawContent(d.queue, trx);
     await updateSettings(trx, effective, actor.id);
     const after = await getSettings(trx);
     const changed = Object.fromEntries(
@@ -94,7 +105,7 @@ export async function saveSettings(
       actorId: actor.id,
       action: 'settings-change',
       subjectRef: 'settings',
-      changedFields: changed,
+      changedFields: toDiscard ? { ...changed, existingRawContent } : changed,
     });
     return after;
   });

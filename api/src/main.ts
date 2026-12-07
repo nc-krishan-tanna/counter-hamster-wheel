@@ -2,7 +2,15 @@
 import pg from 'pg';
 import { buildApp } from './app.ts';
 import { createApiAuth } from './auth.ts';
-import { apiConfig, installConfigOrExit, type ApiConfig, type InstallConfig } from './config.ts';
+import { loadRegistry } from '@ce/connectors/registry';
+import {
+  apiConfig,
+  apiIngestionConfig,
+  installConfigOrExit,
+  type ApiConfig,
+  type ApiIngestionConfig,
+  type InstallConfig,
+} from './config.ts';
 import { createDb } from './db/pool.ts';
 import type { ServiceDeps } from './deps.ts';
 import {
@@ -16,7 +24,8 @@ import { createJobQueue, startBoss } from './jobs/job-queue.ts';
 import { createRunner } from './jobs/runner.ts';
 import { handleUserDeactivated } from './knowledge-graph/index.ts';
 import { createNotify } from './notifications/index.ts';
-import { createOperatorAuth, createSystemDb } from './tenancy/index.ts';
+import { createIngestion, createObjectStore, startIngestionScheduler } from './ingestion/index.ts';
+import { activeOrganisations, createOperatorAuth, createSystemDb } from './tenancy/index.ts';
 
 /**
  * Builds and starts the api; `stop` finishes requests in flight and closes the pools. Without
@@ -26,6 +35,7 @@ export async function startApi(
   config: ApiConfig,
   logStream?: { write(line: string): void },
   install?: InstallConfig,
+  ingestionSettings?: ApiIngestionConfig,
 ) {
   const db = createDb(config.databaseUrl);
   const authPool = new pg.Pool({ connectionString: config.databaseUrl, max: 5 });
@@ -78,6 +88,23 @@ export async function startApi(
       app.log[level](line, String(msg));
   // U7: with the system role, the overdue gauge (NFR13.2) is read at every scrape.
   const metrics = createApiMetrics(sys ? { sys, log: logAs('error') } : {});
+  // U8: ingestion, when the install's settings and the object-store settings are given.
+  const ingestion =
+    install && services && ingestionSettings
+      ? createIngestion({
+          db,
+          queue: services.queue,
+          notify: services.notify,
+          store: createObjectStore(ingestionSettings.objectStore),
+          keyring: install.aiKeys,
+          connectors: loadRegistry({ testFlag: ingestionSettings.testConnector }),
+          installMode: install.installMode,
+          callbackBase: `https://${config.baseDomain}${config.publicPort === 443 ? '' : `:${config.publicPort}`}`,
+          organisations: () => activeOrganisations(services),
+          registry: metrics.registry,
+          log: logAs('info'),
+        })
+      : undefined;
   const app = await buildApp({
     db,
     auth,
@@ -85,6 +112,7 @@ export async function startApi(
     logStream,
     metrics,
     ...(install ? { ai: { keyring: install.aiKeys } } : {}),
+    ...(ingestion ? { ingestion } : {}),
     ...(install && services
       ? {
           u2: {
@@ -148,6 +176,17 @@ export async function startApi(
           metrics: { attempts: { inc: () => undefined } },
         })
       : undefined;
+  // U8 (W10): the source.* jobs on their own runner, so a long sweep never delays the others.
+  const sourceRunner =
+    queue && ingestion
+      ? createRunner({
+          queue,
+          handlers: ingestion.contentJobs,
+          metrics: { attempts: { inc: () => undefined } },
+        })
+      : undefined;
+  // W1: the registry is checked and recorded before the first request.
+  await ingestion?.registerKinds();
 
   // Listening is the last start-up step: the caller sets its signal handlers as soon as this
   // returns, so nothing slow may run between "listening" and the return.
@@ -155,14 +194,18 @@ export async function startApi(
   const stopAlerts = app.alerts.start();
   runner?.start();
   freshnessRunner?.start();
+  sourceRunner?.start();
   // W1 step 1: started after the runners, stopped before them.
   const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
+  const scheduler = ingestion ? startIngestionScheduler(ingestion) : undefined;
 
   return {
     app,
     async stop() {
       stopAlerts();
       timer?.stop();
+      scheduler?.stop();
+      await sourceRunner?.stop();
       await freshnessRunner?.stop();
       await runner?.stop();
       await app.close();
@@ -176,7 +219,16 @@ export async function startApi(
 }
 
 if (import.meta.main) {
-  const api = await startApi(apiConfig(), undefined, installConfigOrExit());
+  const install = installConfigOrExit();
+  let ingestionSettings: ApiIngestionConfig;
+  try {
+    ingestionSettings = apiIngestionConfig();
+  } catch (error) {
+    // Names only, never values (NFR5.2).
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+  const api = await startApi(apiConfig(), undefined, install, ingestionSettings);
   const shutdown = async (signal: string) => {
     api.app.log.info({ signal }, 'stopping');
     // Finish requests in flight, but never wait more than 10 seconds (reliability design).

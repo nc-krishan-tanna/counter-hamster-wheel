@@ -6,13 +6,27 @@
 import { BUILT_IN_KINDS } from '@ce/connectors/registry';
 import type { Connector } from '@ce/connectors/contract';
 import { withOrganisation } from '../db/with-organisation.ts';
+import { createIngestionApiMetrics, type ConnectionCounts } from '../metrics.ts';
+import { openBreakers } from './breaker.ts';
+import { countingStore } from './object-store.ts';
+import { connectionCounts } from './repo.ts';
 import { inOrgOf, type IngestionCore, type IngestionDeps } from './core.ts';
 import { applyRunResult } from './health.ts';
 import { createIngestionLog } from './log.ts';
+import { createPushService } from './push-service.ts';
+import { createConnectionsService } from './connections-service.ts';
+import { createContentJobs } from './content-jobs.ts';
+import { createPushIntake } from './push-intake.ts';
+import { createSourceDocuments } from './source-documents.ts';
+import { createUploadService } from './upload-service.ts';
 import { createSyncService } from './sync-service.ts';
 
 export type { IngestionDeps } from './core.ts';
+export { purgeRawContent } from './content-jobs.ts';
+export { createObjectStore } from './object-store.ts';
 export { registerIngestionInternalRoutes } from './internal-routes.ts';
+export { registerIngestionRoutes } from './routes.ts';
+export { startIngestionScheduler } from './scheduler.ts';
 
 const NO_LONGER_INSTALLED = 'no longer installed';
 
@@ -20,14 +34,50 @@ export function createIngestion(deps: IngestionDeps) {
   const byKind = new Map<string, Connector>(
     deps.connectors.available.map((c) => [c.manifest.kindId, c]),
   );
+  const now = deps.now ?? (() => new Date());
+  const inOrg = inOrgOf(deps.db);
+  const metrics = createIngestionApiMetrics(deps.registry, {
+    async connections() {
+      const all = [];
+      for (const organisationId of await deps.organisations())
+        all.push(...(await inOrg(organisationId, (trx) => connectionCounts(trx, now()))));
+      // Summed across organisations: the labels never name one.
+      const byKey = new Map<string, ConnectionCounts>();
+      for (const c of all) {
+        const key = `${c.kind}\u0000${c.health}`;
+        const seen = byKey.get(key);
+        byKey.set(
+          key,
+          seen
+            ? {
+                ...seen,
+                count: seen.count + c.count,
+                failedSeconds: Math.max(seen.failedSeconds, c.failedSeconds),
+                pushActive: seen.pushActive + c.pushActive,
+              }
+            : c,
+        );
+      }
+      return [...byKey.values()];
+    },
+    openBreakers: () => openBreakers(deps.db, now()),
+  });
   const core: IngestionCore = {
     ...deps,
+    store: countingStore(deps.store, (operation) => metrics.storageErrors.inc({ operation })),
     log: createIngestionLog(deps.log),
-    now: deps.now ?? (() => new Date()),
+    metrics,
+    now,
     connector: (kindId) => byKind.get(kindId),
-    inOrg: inOrgOf(deps.db),
+    inOrg,
   };
   const sync = createSyncService(core);
+  const push = createPushService(core);
+  const uploads = createUploadService(core);
+  const sources = createSourceDocuments(core);
+  const contentJobs = createContentJobs(core, push);
+  const connections = createConnectionsService(core, { push, sync });
+  const pushIntake = createPushIntake(core, sync);
 
   /**
    * W1 (BR1.1, BR1.2): record each registry entry as available or refused with its reason; a kind
@@ -127,6 +177,13 @@ export function createIngestion(deps: IngestionDeps) {
   return {
     core,
     sync,
+    push,
+    uploads,
+    sources,
+    connections,
+    pushIntake,
+    /** The four `source.*` handlers for api's job runner (W10). */
+    contentJobs,
     registerKinds,
     requestSync: sync.requestSync,
   };

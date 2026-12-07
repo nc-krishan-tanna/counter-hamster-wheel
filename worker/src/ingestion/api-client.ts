@@ -39,7 +39,7 @@ export function createIngestionApiClient(o: {
 }) {
   function call<T>(
     organisationId: string,
-    method: 'POST' | 'PUT' | 'GET',
+    method: 'POST' | 'PUT' | 'GET' | 'DELETE',
     path: string,
     body?: unknown,
   ) {

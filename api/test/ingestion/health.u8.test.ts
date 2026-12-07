@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Registry } from 'prom-client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_FIXTURE_KIND } from '@ce/connectors/test-fixture/index';
 import { createIngestion } from '../../src/ingestion/index.ts';
@@ -38,7 +39,11 @@ describe('connection health and the breaker', () => {
 
   const org = (name: 'acme' | 'globex' = 'acme') => f.s[name].organisationId;
   /** One whole run through the sync service, with the given outcome. */
-  async function sync(id: string, body: Partial<FinishBody>, o: { org?: 'acme' | 'globex'; trigger?: 'scheduled' | 'sync-now' } = {}) {
+  async function sync(
+    id: string,
+    body: Partial<FinishBody>,
+    o: { org?: 'acme' | 'globex'; trigger?: 'scheduled' | 'sync-now' } = {},
+  ) {
     const start = await f.ingestion.sync.start(org(o.org), id, o.trigger ?? 'scheduled');
     if (start.action !== 'run') return start.action;
     await f.ingestion.sync.finish(org(o.org), start.syncRunId, { ...ok, ...body });
@@ -64,7 +69,11 @@ describe('connection health and the breaker', () => {
       await sync(c, { failure: passing() });
       expect(await conn()).toMatchObject({ health: 'retrying', consecutive_failures: 2 });
       await sync(c, { failure: passing() });
-      expect(await conn()).toMatchObject({ health: 'failed', failure_kind: 'passing', consecutive_failures: 3 });
+      expect(await conn()).toMatchObject({
+        health: 'failed',
+        failure_kind: 'passing',
+        consecutive_failures: 3,
+      });
     });
 
     it('counts rate-limited syncs, and the next check honours retry-after', async () => {
@@ -75,11 +84,27 @@ describe('connection health and the breaker', () => {
     });
 
     it('a sync where at least 3 documents were fetched and all skipped is a passing failure; one or two skipped are not', async () => {
-      await sync(c, { documentsFetched: 2, documentsSeen: 2, documentsSkipped: 2, documentsChanged: 0 });
+      await sync(c, {
+        documentsFetched: 2,
+        documentsSeen: 2,
+        documentsSkipped: 2,
+        documentsChanged: 0,
+      });
       expect((await conn())?.health).toBe('ok');
-      await sync(c, { documentsFetched: 3, documentsSeen: 3, documentsSkipped: 3, documentsChanged: 0 });
-      expect(await conn()).toMatchObject({ health: 'retrying', last_error_code: 'all-documents-skipped' });
-      const runs = await f.su(`SELECT outcome FROM sync_runs WHERE connection_id = $1 ORDER BY started_at`, [c]);
+      await sync(c, {
+        documentsFetched: 3,
+        documentsSeen: 3,
+        documentsSkipped: 3,
+        documentsChanged: 0,
+      });
+      expect(await conn()).toMatchObject({
+        health: 'retrying',
+        last_error_code: 'all-documents-skipped',
+      });
+      const runs = await f.su(
+        `SELECT outcome FROM sync_runs WHERE connection_id = $1 ORDER BY started_at`,
+        [c],
+      );
       expect(runs.rows.map((r) => r.outcome)).toEqual(['partial', 'failed']);
     });
   });
@@ -107,7 +132,8 @@ describe('connection health and the breaker', () => {
       const second = await f.addPerson('acme', 'Admin');
       const deactivated = await f.addPerson('acme', 'Admin');
       await f.su(`UPDATE "user" SET status = 'deactivated' WHERE id = $1`, [deactivated.id]);
-      const fail = () => sync(c, { failure: { kind: 'access', code: 'auth-expired', message: 'auth-expired' } });
+      const fail = () =>
+        sync(c, { failure: { kind: 'access', code: 'auth-expired', message: 'auth-expired' } });
       await fail();
       await fail();
       const failed = await notices('connection-failed');
@@ -139,7 +165,9 @@ describe('connection health and the breaker', () => {
 
   describe('per-kind breaker', () => {
     it('opens after 20 passing failures of one kind across organisations in the current and previous windows, for 5 minutes', async () => {
-      const acme = await Promise.all(Array.from({ length: 10 }, () => f.connect('acme', `t-${randomUUID()}`)));
+      const acme = await Promise.all(
+        Array.from({ length: 10 }, () => f.connect('acme', `t-${randomUUID()}`)),
+      );
       const globex = await Promise.all(
         Array.from({ length: 10 }, () => f.connect('globex', `t-${randomUUID()}`)),
       );
@@ -147,10 +175,15 @@ describe('connection health and the breaker', () => {
       f.clock.now = new Date('2026-12-01T10:04:50Z');
       for (const id of acme) await sync(id, { failure: passing() });
       f.clock.now = new Date('2026-12-01T10:05:10Z');
-      for (const id of globex.slice(0, 9)) await sync(id, { failure: passing(), }, { org: 'globex' });
+      for (const id of globex.slice(0, 9))
+        await sync(id, { failure: passing() }, { org: 'globex' });
       expect(await f.su(`SELECT * FROM connector_kind_breakers`).then((r) => r.rows)).toEqual([]);
       await sync(globex[9]!, { failure: passing() }, { org: 'globex' });
-      const breaker = (await f.su(`SELECT open_until FROM connector_kind_breakers WHERE kind_id = $1`, [TEST_FIXTURE_KIND])).rows[0];
+      const breaker = (
+        await f.su(`SELECT open_until FROM connector_kind_breakers WHERE kind_id = $1`, [
+          TEST_FIXTURE_KIND,
+        ])
+      ).rows[0];
       expect(breaker?.open_until).toEqual(new Date(f.clock.now.getTime() + 5 * MINUTE));
     });
 
@@ -174,7 +207,9 @@ describe('connection health and the breaker', () => {
     it('access failures never count toward the breaker', async () => {
       for (let i = 0; i < 25; i += 1) {
         const id = await f.connect('acme', `t-${randomUUID()}`);
-        await sync(id, { failure: { kind: 'access', code: 'auth-expired', message: 'auth-expired' } });
+        await sync(id, {
+          failure: { kind: 'access', code: 'auth-expired', message: 'auth-expired' },
+        });
       }
       expect(await f.su(`SELECT * FROM connector_kind_breakers`).then((r) => r.rows)).toEqual([]);
     });
@@ -184,6 +219,8 @@ describe('connection health and the breaker', () => {
     it('a refused kind fails its active connections with connector-unavailable and its reason', async () => {
       const refusing = createIngestion({
         ...f.ingestion.core,
+        // Its own registry: one registry holds each U8 metric once.
+        registry: new Registry(),
         connectors: {
           available: [],
           refused: [{ kindId: TEST_FIXTURE_KIND, reason: 'the operation listChanges is missing' }],
@@ -206,7 +243,9 @@ describe('connection health and the breaker', () => {
       expect(await notices('connection-failed')).not.toEqual([]);
       // The scheduler waits for an Admin: it never picks a connector-unavailable connection.
       await f.ingestion.registerKinds();
-      expect((await f.row('connector_kinds', { kind_id: TEST_FIXTURE_KIND }))?.status).toBe('available');
+      expect((await f.row('connector_kinds', { kind_id: TEST_FIXTURE_KIND }))?.status).toBe(
+        'available',
+      );
     });
 
     it('a kind no longer in the registry becomes refused as no longer installed', async () => {

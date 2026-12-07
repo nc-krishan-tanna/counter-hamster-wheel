@@ -119,6 +119,41 @@ const isMissing = (error: unknown) => {
   return e.name === 'NoSuchKey' || e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404;
 };
 
+/**
+ * The same store, telling `onError` the operation of every call that ends in `StorageError`
+ * (observability design: `ingestion_storage_errors_total{operation}` in each process).
+ */
+export function countingStore(
+  store: ObjectStore,
+  onError: (operation: StorageOperation) => void,
+): ObjectStore {
+  return {
+    forOrganisation(organisationId) {
+      const inner = store.forOrganisation(organisationId);
+      const counted =
+        <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+        async (...args: A) => {
+          try {
+            return await fn(...args);
+          } catch (error) {
+            if (error instanceof StorageError) onError(error.operation);
+            throw error;
+          }
+        };
+      return {
+        put: counted(inner.put),
+        putStream: counted(inner.putStream),
+        get: counted(inner.get),
+        getStream: counted(inner.getStream),
+        delete: counted(inner.delete),
+        deleteMany: counted(inner.deleteMany),
+        list: counted(inner.list),
+        presignGet: counted(inner.presignGet),
+      };
+    },
+  };
+}
+
 /** Under `<organisationId>/`, with no `.`, `..` or empty segments (a prefix may end in `/`). */
 function insideOrganisation(organisationId: string, key: string) {
   const parts = key.split('/');

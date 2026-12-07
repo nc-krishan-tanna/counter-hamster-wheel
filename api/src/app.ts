@@ -35,7 +35,11 @@ import {
   registerFreshnessRoutes,
 } from './freshness/index.ts';
 import { createInbox, createNotify, registerNotificationRoutes } from './notifications/index.ts';
-import { registerIngestionInternalRoutes, type Ingestion } from './ingestion/index.ts';
+import {
+  registerIngestionInternalRoutes,
+  registerIngestionRoutes,
+  type Ingestion,
+} from './ingestion/index.ts';
 import { ProblemError, problemBody, type FieldError } from './domain/errors.ts';
 import { createKnowledge, type Knowledge } from './domain/knowledge.ts';
 import { registerHealth } from './health.ts';
@@ -305,7 +309,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   // U8: the worker's internal ingestion routes.
-  if (deps.ingestion) registerIngestionInternalRoutes(app, deps.ingestion);
+  if (deps.ingestion) {
+    registerIngestionInternalRoutes(app, deps.ingestion);
+    registerIngestionRoutes(app, deps.ingestion);
+  }
 
   // MCP is for agents' bearer tokens (C2).
   app.post(

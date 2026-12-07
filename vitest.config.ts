@@ -43,8 +43,19 @@ export default defineConfig({
         ? [nodeProject('load', ['test/load/**/*.load.ts'])]
         : []),
       // The W7 end-to-end check runs only against a running stack (unit-test-instructions.md).
+      // One file at a time: the files share the seeded accounts, and W9 deactivates the
+      // contributor (ending its sessions) while others use it.
       ...(process.env.E2E_BASE_HOSTS
-        ? [{ test: { name: 'e2e', include: ['e2e/**/*.test.ts'], testTimeout: 120_000 } }]
+        ? [
+            {
+              test: {
+                name: 'e2e',
+                include: ['e2e/**/*.test.ts'],
+                testTimeout: 120_000,
+                fileParallelism: false,
+              },
+            },
+          ]
         : []),
     ],
     coverage: {

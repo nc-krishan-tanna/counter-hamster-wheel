@@ -166,11 +166,8 @@
 
 
 
-- **Active Unit**: u8-ingestion-framework
 
-- **Unit Stage**: code-generation
 
-- **Unit State**: in-progress
 
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
@@ -232,7 +229,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-03T14:43:33Z
+- **Last Updated**: 2026-12-07T09:32:04Z
 
 - **Construction Autonomy Mode**: gated
 

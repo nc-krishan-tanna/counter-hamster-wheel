@@ -52,6 +52,15 @@ export function deployMissingKeys(env: NodeJS.ProcessEnv): string[] {
     ...(env.MAIL_PROVIDER === 'resend' ? ['MAIL_PROVIDER_API_KEY'] : []),
     ...(env.MAIL_PROVIDER === 'mailpit' ? ['MAILPIT_URL'] : []),
     ...(hosted ? ['HOSTING_REGION', 'OPERATOR_BASE_ADDRESS', 'BETTER_AUTH_OPERATOR_SECRET'] : []),
+    // U8: api and worker's object store; self-hosted reads the key pair from garage-init's file.
+    ...(hosted
+      ? [
+          'OBJECT_STORE_ENDPOINT',
+          'OBJECT_STORE_PUBLIC_URL',
+          'OBJECT_STORE_ACCESS_KEY',
+          'OBJECT_STORE_SECRET_KEY',
+        ]
+      : []),
   ];
   const invalidMode = env.INSTALL_MODE && !['hosted', 'self-hosted'].includes(env.INSTALL_MODE);
   return [

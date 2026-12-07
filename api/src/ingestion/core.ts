@@ -12,6 +12,7 @@ import type { Db } from '../db/pool.ts';
 import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
 import type { Notify } from '../deps.ts';
 import type { JobQueue } from '../jobs/job-queue.ts';
+import type { IngestionApiMetrics } from '../metrics.ts';
 import type { IngestionLog } from './log.ts';
 import type { ObjectStore } from './object-store.ts';
 
@@ -37,6 +38,7 @@ export interface IngestionDeps {
 
 export interface IngestionCore extends Omit<IngestionDeps, 'log' | 'now'> {
   log: IngestionLog;
+  metrics: IngestionApiMetrics;
   now: () => Date;
   connector(kindId: string): Connector | undefined;
   inOrg<T>(organisationId: string, fn: (trx: OrgTransaction) => Promise<T>): Promise<T>;

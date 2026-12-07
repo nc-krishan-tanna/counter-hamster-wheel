@@ -21,10 +21,11 @@ import type { InstallMode, Resolver } from '@ce/api/ai-gateway/index';
 import { hashText } from '@ce/api/ingestion/content-hash';
 import { runCall } from '@ce/api/ingestion/connector-fetch';
 import { createIngestionLog, safeMessage } from '@ce/api/ingestion/log';
-import { StorageError, type ObjectStore } from '@ce/api/ingestion/object-store';
+import { countingStore, StorageError, type ObjectStore } from '@ce/api/ingestion/object-store';
 import { syncJobPayload, type FinishBody, type PageCommitBody } from '@ce/api/ingestion/wire';
 import type { Job } from '@ce/api/jobs/job-queue';
 import { DeferError } from '@ce/api/jobs/runner';
+import type { WorkerIngestionMetrics } from '../metrics.ts';
 import type { IngestionApiClient } from './api-client.ts';
 
 export const BUSY_DEFER_MS = 30_000;
@@ -42,6 +43,7 @@ export interface SyncHandlerDeps {
   timeouts?: Partial<Record<OperationName, number>>;
   resolve?: Resolver;
   log?: (line: Record<string, unknown>) => void;
+  metrics?: WorkerIngestionMetrics;
 }
 
 type Failure = NonNullable<FinishBody['failure']>;
@@ -86,6 +88,10 @@ export function createSyncHandler(d: SyncHandlerDeps) {
   const limits = { ...DEFAULT_LIMITS, ...d.limits };
   const byKind = new Map(d.connectors.map((c) => [c.manifest.kindId, c]));
   const log = createIngestionLog(d.log ?? ((line) => console.log(JSON.stringify(line))));
+  const m = d.metrics;
+  const objectStore = m
+    ? countingStore(d.store, (operation) => m.storageErrors.inc({ operation }))
+    : d.store;
   const callOpts = (call: OperationName) => ({
     installMode: d.installMode,
     call,
@@ -150,7 +156,7 @@ export function createSyncHandler(d: SyncHandlerDeps) {
       const scopes = start.scopes as Parameters<Connector['listChanges']>[0]['scopes'];
       const chosen = new Set(scopes.map((s) => s.scopeId));
       let cursor = start.cursor;
-      const store = d.store.forOrganisation(org);
+      const store = objectStore.forOrganisation(org);
       while (scopes.length > 0) {
         const page = await runCall(callOpts('listChanges'), (ctx) =>
           connector.listChanges({ credentials, scopes, cursor, pageSize: limits.pageSize }, ctx),
@@ -272,6 +278,18 @@ export function createSyncHandler(d: SyncHandlerDeps) {
             nextCursor: page.nextCursor,
           });
           counts.changed += committed.changed;
+          if (m) {
+            const kind = { kind: start.kindId };
+            m.documentsChanged.inc(kind, committed.changed);
+            m.contentChangedPublished.inc(kind, committed.changed);
+            const now = Date.now();
+            for (const e of entries)
+              if (e.action === 'store')
+                m.saveToJob.observe(
+                  kind,
+                  Math.max(0, (now - Date.parse(e.metadata.sourceTimestamp)) / 1000),
+                );
+          }
         } else if (page.nextCursor !== null) {
           await d.api.pageCommit(org, runId, { entries: [], nextCursor: page.nextCursor });
         }
@@ -298,8 +316,15 @@ export function createSyncHandler(d: SyncHandlerDeps) {
       storageErrors: counts.storageErrors,
       durationMs: Math.round(performance.now() - started),
     };
+    if (m) {
+      const kind = { kind: start.kindId };
+      for (const [code, n] of Object.entries(skippedCodes))
+        m.documentsSkipped.inc({ ...kind, code }, n);
+      m.syncDuration.observe(kind, (performance.now() - started) / 1000);
+    }
     try {
-      await d.api.finish(org, runId, body);
+      const answer = await d.api.finish(org, runId, body);
+      m?.syncs.inc({ kind: start.kindId, trigger, outcome: answer.outcome });
     } catch {
       // api unreachable: the run's claim lapses after 10 minutes and the next check runs again.
       log('job.failed', {

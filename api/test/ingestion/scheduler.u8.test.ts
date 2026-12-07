@@ -78,7 +78,10 @@ describe('ingestion scheduler', () => {
 
   it('skips built-in kinds and connections failed for access', async () => {
     const failed = await f.connect('acme', `t-${randomUUID()}`);
-    await f.su(`UPDATE connections SET health = 'failed', failure_kind = 'access' WHERE connection_id = $1`, [failed]);
+    await f.su(
+      `UPDATE connections SET health = 'failed', failure_kind = 'access' WHERE connection_id = $1`,
+      [failed],
+    );
     await scheduler.tick();
     const queued = await syncJobs();
     expect(queued).not.toContain(failed);
@@ -97,11 +100,17 @@ describe('ingestion scheduler', () => {
       await f.su(`UPDATE connections SET push_active = true WHERE connection_id = $1`, [id]);
       await f.su(
         `INSERT INTO push_subscriptions (connection_id, organisation_id, token_hash, provider_subscription_id, expires_at) VALUES ($1, $2, $3, 'sub', $4)`,
-        [id, f.s.acme.organisationId, randomUUID(), new Date(f.clock.now.getTime() + hours * 3_600_000)],
+        [
+          id,
+          f.s.acme.organisationId,
+          randomUUID(),
+          new Date(f.clock.now.getTime() + hours * 3_600_000),
+        ],
       );
     }
     await scheduler.tick();
-    const setups = async () => (await f.jobs('connection.push-setup')).map((j) => j.payload.connectionId);
+    const setups = async () =>
+      (await f.jobs('connection.push-setup')).map((j) => j.payload.connectionId);
     expect((await setups()).sort()).toEqual([missing, expiring].sort());
     // Asked again only once the last request is over an hour old.
     await f.su(`UPDATE connections SET push_setup_pending = false`);
@@ -134,14 +143,24 @@ describe('ingestion scheduler', () => {
     const keep = `${org}/docs/${live}/1/text`;
     await f.store.forOrganisation(org).put(key, 'Generated expired text');
     await f.store.forOrganisation(org).put(keep, 'Generated live text');
-    await f.docVersion('acme', d, { n: 1, textRef: key, textExpiresAt: new Date(f.clock.now.getTime() - MINUTE) });
-    await f.docVersion('acme', live, { n: 1, textRef: keep, textExpiresAt: new Date(f.clock.now.getTime() + MINUTE) });
+    await f.docVersion('acme', d, {
+      n: 1,
+      textRef: key,
+      textExpiresAt: new Date(f.clock.now.getTime() - MINUTE),
+    });
+    await f.docVersion('acme', live, {
+      n: 1,
+      textRef: keep,
+      textExpiresAt: new Date(f.clock.now.getTime() + MINUTE),
+    });
     await scheduler.tick();
     expect(await f.row('source_document_versions', { source_document_id: d })).toMatchObject({
       text_ref: null,
       text_expires_at: null,
     });
-    await expect(f.store.forOrganisation(org).get(key)).rejects.toMatchObject({ code: 'not-found' });
+    await expect(f.store.forOrganisation(org).get(key)).rejects.toMatchObject({
+      code: 'not-found',
+    });
     expect((await f.store.forOrganisation(org).get(keep)).toString()).toBe('Generated live text');
   });
 
@@ -164,12 +183,21 @@ describe('ingestion scheduler', () => {
   it('the hourly counter clean-up deletes old windows only', async () => {
     await f.su(`DELETE FROM rate_limit_counters`);
     const now = f.clock.now;
-    await hitLimit(f.db, LIMITS.connectorPushIp, '10.0.0.1', new Date(now.getTime() - 3 * 86_400_000));
+    await hitLimit(
+      f.db,
+      LIMITS.connectorPushIp,
+      '10.0.0.1',
+      new Date(now.getTime() - 3 * 86_400_000),
+    );
     await hitLimit(f.db, LIMITS.invitation, 'someone', new Date(now.getTime() - 2 * 3_600_000));
     await hitLimit(f.db, LIMITS.connectorKindFailures, TEST_FIXTURE_KIND, now);
     await scheduler.tick();
-    const { rows } = await f.su(`SELECT window_start FROM rate_limit_counters ORDER BY window_start`);
+    const { rows } = await f.su(
+      `SELECT window_start FROM rate_limit_counters ORDER BY window_start`,
+    );
     expect(rows).toHaveLength(2);
-    expect((rows[0]!.window_start as Date).getTime()).toBeGreaterThan(now.getTime() - 2 * 86_400_000);
+    expect((rows[0]!.window_start as Date).getTime()).toBeGreaterThan(
+      now.getTime() - 2 * 86_400_000,
+    );
   });
 });

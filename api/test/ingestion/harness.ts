@@ -64,6 +64,20 @@ export interface U8Api extends U8Fixture {
   ): Promise<void>;
 }
 
+/** A multipart body with one `file` part, as a browser sends `POST /v1/uploads`. */
+export function multipart(filename: string, bytes: Buffer | string) {
+  const boundary = `----u8-${randomUUID()}`;
+  const payload = Buffer.concat([
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\n` +
+        `Content-Type: application/octet-stream\r\n\r\n`,
+    ),
+    Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes, 'utf8'),
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  return { payload, contentType: `multipart/form-data; boundary=${boundary}` };
+}
+
 const cookieOf = (res: LightMyRequestResponse) =>
   ([] as string[])
     .concat(res.headers['set-cookie'] ?? [])

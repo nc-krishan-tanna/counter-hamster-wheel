@@ -4,7 +4,7 @@
  * `<name> <severity> <firing|ok> <value>`. Counters reset on restart, so windows start empty.
  * shortcut: windows live in one api's memory; move to a Prometheus scraper with a second api copy (U20).
  */
-import { FRESHNESS_OVERDUE, type ApiMetrics } from './metrics.ts';
+import { FRESHNESS_OVERDUE, INGESTION_ALERT_METRICS, type ApiMetrics } from './metrics.ts';
 
 interface HistogramSample {
   /** Cumulative histogram: bucket upper bound to count. */
@@ -17,6 +17,10 @@ interface Sample {
   signinsTotal: number;
   signinsFailed: number;
   supportOpened: number;
+  /** U8: storage errors (api's own and the worker's), open breakers, rejected pushes. */
+  storageErrors: number;
+  breakersOpen: number;
+  pushRejected: number;
   /** By histogram name: the access check (U2) and U3's timings. */
   histograms: Map<string, HistogramSample>;
 }
@@ -67,6 +71,9 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
         signins.filter((v) => v.labels.outcome === 'refused' || v.labels.outcome === 'locked'),
       ),
       supportOpened: sum(values('ce_support_sessions_opened_total')),
+      storageErrors: sum(values(INGESTION_ALERT_METRICS.storageErrors)),
+      breakersOpen: sum(values(INGESTION_ALERT_METRICS.breakerOpen)),
+      pushRejected: sum(values(INGESTION_ALERT_METRICS.pushRejected)),
       histograms,
     };
   }
@@ -116,6 +123,20 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
         const p = fifteen ? p95(fifteen, histogram) : 0;
         line(name, 'P2', p > threshold, p === Infinity ? 10 : p);
       }
+      // U8 (monitoring design, Alerts).
+      const five = window(5);
+      const storage = five ? five.to.storageErrors - five.from.storageErrors : 0;
+      line('ingestion_storage_errors', 'P2', storage > 0, storage);
+      const openNow = samples.at(-1)?.breakersOpen ?? 0;
+      const latest = samples.at(-1)?.at ?? 0;
+      const lastFifteen = samples.filter((s) => latest - s.at <= 15 * MINUTE);
+      const openFor15 =
+        lastFifteen.length > 0 &&
+        latest - (lastFifteen[0]?.at ?? latest) >= 15 * MINUTE &&
+        lastFifteen.every((s) => s.breakersOpen > 0);
+      line('ingestion_breaker_open', 'P2', openFor15, openNow);
+      const rejected = five ? five.to.pushRejected - five.from.pushRejected : 0;
+      line('ingestion_push_rejections', 'P3', rejected > 100, rejected);
       // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
       const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
       if (overdue) {

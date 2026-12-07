@@ -163,7 +163,7 @@ Open findings from the design reviews, settled here (each in the step named):
   - `api/src/ingestion/health.ts` and `api/src/ingestion/breaker.ts`.
   - New rate-limit rules in `api/src/access/rate-limits.ts`: `connectorPushIp`, `connectorPushToken` and `connectorKindFailures`.
   - `api/src/notifications/` accepts the new kinds and subjects (existence checks for a connection or source document in the current organisation), with email on by default and switchable per kind. Recipients: Admins, and the uploader for `upload-unreadable`. Titles are read at display time.
-- [ ] **Step 21. Red: scheduler and push setup.**
+- [x] **Step 21. Red: scheduler and push setup.**
   - `api/test/ingestion/scheduler.u8.test.ts` (W5, NFR4.8):
     - an injected clock queues due connections only, every 2 minutes without push and every 15 minutes with push;
     - two timers ticking together queue one job;
@@ -176,17 +176,17 @@ Open findings from the design reviews, settled here (each in the step named):
     - **Webhooks.** A webhook kind subscribes with `<public address>/v1/connector-push/<token>` and records the subscription. Without a public address, or on `*.localhost`, it does not subscribe and push stays off. A subscribe failure leaves health untouched.
     - **Listeners.** A listen kind runs a 9-minute stretch, which a second job for the same connection is refused.
     - **Removal.** `remove` unsubscribes while the credentials still exist, then reports `removed: true`.
-- [ ] **Step 22. Green.** `api/src/ingestion/scheduler.ts` (a 60-second timer started and stopped with the runners), `worker/src/ingestion/push-setup-handler.ts` and `worker/src/ingestion/listen-handler.ts`.
+- [x] **Step 22. Green.** `api/src/ingestion/scheduler.ts` (a 60-second timer started and stopped with the runners), `worker/src/ingestion/push-setup-handler.ts` and `worker/src/ingestion/listen-handler.ts`.
 
 ### Business logic: uploads and extraction (Rust and TypeScript)
 
-- [ ] **Step 23. Red: `ce-extract`.** `extract/tests/extract.rs` (BR5.3, NFR5.8, Q2):
+- [x] **Step 23. Red: `ce-extract`.** `extract/tests/extract.rs` (BR5.3, NFR5.8, Q2):
   - Each fixture type yields its text.
   - The empty file gives `empty`, the scanned PDF `no-text`, the password-protected PDF `password-protected`, the truncated DOCX `damaged`, and the zip bomb `damaged` without exceeding the limits.
   - Text over 5,000,000 characters gives `too-much-text`. A path outside the scratch folder and a symlinked entry are refused.
   - The output is one JSON line. The process sets its address-space limit before opening the file.
-- [ ] **Step 24. Green.** `extract/src/main.rs`, `extract/src/{pdf,ooxml,xlsx,text,limits}.rs`; `extract/deny.toml` bans networking crates.
-- [ ] **Step 25. Red: uploads.**
+- [x] **Step 24. Green.** `extract/src/main.rs`, `extract/src/{pdf,ooxml,xlsx,text,limits}.rs`; `extract/deny.toml` bans networking crates.
+- [x] **Step 25. Red: uploads.**
   - `api/test/ingestion/upload.u8.test.ts` (W8, BR5.1, BR5.2, BR5.4, BR5.5, AC1.5.1 to AC1.5.3):
     - **Refusals.** A Reader is refused with 403 before the body is read. Each allowed type is accepted with 202, a source document in `processing`, and `upload.process` queued. An empty file is refused. A 25 MB + 1 byte file is refused and its partial object removed. A renamed `.exe` is refused with the allowed types named.
     - **Idempotency.** The same `Idempotency-Key` returns the first upload.
@@ -196,11 +196,11 @@ Open findings from the design reviews, settled here (each in the step named):
     - **Outcome.** A PDF becomes `active` with version 1 and one `content.changed`. An unreadable file becomes `unreadable` with its reason, its file is deleted, and the uploader is notified (`upload-unreadable`).
     - **Policy.** Under discard the file is deleted after text is stored; under keep it becomes the raw reference.
     - **Robustness.** The tool is spawned with an empty environment and a scratch folder that is gone afterwards. It is killed at 60 seconds.
-- [ ] **Step 26. Green.** `api/src/ingestion/upload-routes.ts` (with `@fastify/multipart` and `file-type`, and the id generated before streaming), `api/src/ingestion/upload-service.ts`, and `worker/src/ingestion/upload-handler.ts` (spawns `ce-extract`).
+- [x] **Step 26. Green.** `api/src/ingestion/upload-routes.ts` (with `@fastify/multipart` and `file-type`, and the id generated before streaming), `api/src/ingestion/upload-service.ts`, and `worker/src/ingestion/upload-handler.ts` (spawns `ce-extract`).
 
 ### Business logic: sensitive content, removal and clean-up
 
-- [ ] **Step 27. Red.** `api/test/ingestion/content-policy.u8.test.ts` (BR2.7, BR6.1 to BR6.4, AC6.5.1, AC6.5.2):
+- [x] **Step 27. Red.** `api/test/ingestion/content-policy.u8.test.ts` (BR2.7, BR6.1 to BR6.4, AC6.5.1, AC6.5.2):
   - **Who sees what.** An Admin gets text and a raw link. A Contributor who can see an item citing the document gets metadata only, and 403 for raw. A Contributor who cannot see one gets 404, and the uploader sees their own upload.
   - **Download links.** The raw link downloads through the public client for 5 minutes, and each link is in the admin activity log.
   - **Switching to discard.** Without `existingRawContent` the change is refused with 422. With `delete`, `source.purge-raw` leaves only unreleased text younger than 7 days. With `keep`, nothing is deleted.
@@ -209,12 +209,12 @@ Open findings from the design reviews, settled here (each in the step named):
   - **Orphans.** The orphan clean-up deletes unreferenced objects older than a day, keeps `upload_object_ref` objects, and resets a connection's cursor when a referenced synced object is missing.
   - **Removing a connection.** It unsubscribes first, then deletes credentials, secret, text and raw objects in batches, keeps titles, links and paragraph indexes, and resumes after a crash.
   - Each job is idempotent.
-- [ ] **Step 28. Green.** `api/src/ingestion/content-jobs.ts` (the four `source.*` handlers on `api`'s job runner), `api/src/ingestion/source-documents.ts` (the reads and raw links, W9), and `purgeRawContent` called from U2's settings route (`api/src/settings/`), which now requires `existingRawContent` when switching to discard.
-- [ ] **Step 29. Refactor** the business logic with all tests green.
+- [x] **Step 28. Green.** `api/src/ingestion/content-jobs.ts` (the four `source.*` handlers on `api`'s job runner), `api/src/ingestion/source-documents.ts` (the reads and raw links, W9), and `purgeRawContent` called from U2's settings route (`api/src/settings/`), which now requires `existingRawContent` when switching to discard.
+- [x] **Step 29. Refactor** the business logic with all tests green.
 
 ### API / endpoint
 
-- [ ] **Step 30. Red.**
+- [x] **Step 30. Red.**
   - `api/test/ingestion/routes.u8.test.ts` (NFR5.1, NFR5.2, NFR5.5 to NFR5.7, AC1.9.1 to AC1.9.3):
     - **Authentication and roles.** No credential gives 401 on every route except the push route. Connection routes refuse non-Admins with 403.
     - **Creating a connection.** It tests credentials first, so a failed test stores nothing and answers 422 with the reason. An account connected to another organisation gets 409.
@@ -229,17 +229,17 @@ Open findings from the design reviews, settled here (each in the step named):
     - **Handshake and logs.** The challenge handshake is answered, and the body appears in no log.
   - `api/test/isolation/isolation.u8.test.ts`: organisation B never reads, syncs, uploads to, downloads from, removes or is notified about A's connections and documents, including through every new job type and the object-store prefix.
   - `worker/test/ingestion/config.u8.test.ts`: a missing object-store setting stops start-up naming the key. The credentials file is read when set; otherwise the key pair is used. `INGESTION_UPLOAD_CONCURRENCY` defaults to 1.
-- [ ] **Step 31. Green.**
+- [x] **Step 31. Green.**
   - `api/src/ingestion/routes.ts`: the connections, uploads and source-documents routes, and the push route, registered from `app.ts` with U2's route classes and principal hooks.
   - `api/openapi/v1.yaml`, tag `connections`, spec first (C1).
   - `api/src/config.ts` and `worker/src/config.ts`: object-store, `OBJECT_STORE_CREDENTIALS_FILE`, `FILES_SITE_ADDRESS` and `INGESTION_*` settings.
   - `worker/src/main.ts`: separate runners per type with `batchSize: 1` (4 sync, 1 upload, 4 listener, plus the existing runner).
   - `api/src/main.ts`: the `source.*` runner and the scheduler.
-- [ ] **Step 32. Refactor** the API with all tests green.
+- [x] **Step 32. Refactor** the API with all tests green.
 
 ### Observability
 
-- [ ] **Step 33. Red then Green.**
+- [x] **Step 33. Red then Green.**
   - `api/test/ingestion/metrics.u8.test.ts` and `worker/test/ingestion/metrics.u8.test.ts`: each metric in `observability-design.md` moves on its event, with labels from the fixed sets only.
   - `api/test/alerts.u8.test.ts`: `ingestion_storage_errors P2`, `ingestion_breaker_open P2` and `ingestion_push_rejections P3` lines read `ok` and `firing` as specified, and worker-reported storage errors count.
   - `api/test/ingestion/logs.u8.test.ts` (AC6.5.3, NFR6.1): a full sync, a failed sync, an upload, an unreadable upload and a dead-lettered job of documents containing a planted marker produce no log line, metric or dead letter containing it.
@@ -247,7 +247,7 @@ Open findings from the design reviews, settled here (each in the step named):
 
 ### Environment, build and deploy
 
-- [ ] **Step 34. Containers and Caddy.**
+- [x] **Step 34. Containers and Caddy.**
   - `worker/Dockerfile`: a first stage `FROM rust:<pinned>-bookworm AS extract` building `ce-extract --release`; the final stage copies only `/usr/local/bin/ce-extract` and keeps `USER node`.
   - `compose.yaml`:
     - `garage` (`dxflrs/garage:v2.1.0`): `deploy/garage.toml` read-only, `GARAGE_RPC_SECRET` and `GARAGE_ADMIN_TOKEN`, the `garage_data` volume, health check `["CMD", "/garage", "status"]`, `mem_limit: 256m`, private network only.
@@ -256,7 +256,7 @@ Open findings from the design reviews, settled here (each in the step named):
     - `worker`: gains `AI_KEY_ENCRYPTION_KEYS`, the object-store settings, and `mem_limit: 1g`.
   - `compose.hosted.yaml`: `garage` and `garage-init` behind the `selfhosted` profile; `!override` removes the `garage_init` mount and `OBJECT_STORE_CREDENTIALS_FILE` for `api` and `worker`.
   - `deploy/Caddyfile`: a `{$FILES_SITE_ADDRESS:files.localhost}` site allowing `GET` and `HEAD` with `X-Amz-Signature` only, proxied to `garage:3900` with `Host` kept, and 403 otherwise. The hosted Caddyfile is unchanged.
-- [ ] **Step 35. CI, deploy and docs.**
+- [x] **Step 35. CI, deploy and docs.**
   - `.github/workflows/ci.yml`:
     - the `rust` job gains `cargo llvm-cov --fail-under-lines 80` and `cargo deny check`, installed with `taiki-e/install-action` at pinned versions;
     - `checks` gains `npm run check:connector-docs`;
@@ -267,13 +267,13 @@ Open findings from the design reviews, settled here (each in the step named):
     - hosted: the Supabase Storage keys and the known limit that hosted files are not backed up;
     - upgrade notes.
   - Add `connections`, `push_subscriptions`, `source_documents`, `source_document_versions` and `sync_runs` to `ISOLATED_TABLES`, and the new routes and job types to the lists in `scripts/check-isolation.ts`.
-- [ ] **Step 36. End to end.** `e2e/w-ingestion.u8.test.ts`:
+- [x] **Step 36. End to end.** `e2e/w-ingestion.u8.test.ts`:
   - **Self-hosted shape.** An Admin uploads a small PDF, it becomes an active source document, and a `content.changed` job is queued. The Admin's raw link downloads through `files.localhost`; an unsigned request there gets 403. A Reader's upload is refused. A test connection fails with an expired token and shows as failed while another keeps syncing (with the test flag on).
   - **Hosted shape.** A presigned link against a Garage stand-in published on the CI network works.
 
 ### Documentation and traceability
 
-- [ ] **Step 37.** Write `code-summary.md`, `traceability.json` and `source-manifest.json`. Update `inception/contract-design/contract-summary.md` with the additive changes, as U4, U5 and U7 did:
+- [x] **Step 37.** Write `code-summary.md`, `traceability.json` and `source-manifest.json`. Update `inception/contract-design/contract-summary.md` with the additive changes, as U4, U5 and U7 did:
   - C1: the `connections` tag routes and the internal ingestion routes.
   - C3: the eight job types, `connection.sync`'s `trigger`, the run guard, and the runner's `DeferError`.
   - C4: the manifest, the push operations, the deletion changes, the call context with `fetch` and timeout, the registry shared by `api` and `worker`, and `upload` as a built-in kind.

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type PgBoss from 'pg-boss';
 import type { FastifyInstance } from 'fastify';
@@ -115,6 +116,11 @@ describe('worker', () => {
         MAILPIT_URL: 'http://127.0.0.1:9',
         MAIL_FROM_ADDRESS: 'noreply@ce.example',
         SYSTEM_TOKEN_WORKER: 'worker-token-for-tests-only-0123456789',
+        // U8 required keys (worker/src/config.ts ingestionConfig); the store is never called here.
+        AI_KEY_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
+        OBJECT_STORE_ENDPOINT: 'http://127.0.0.1:9',
+        OBJECT_STORE_ACCESS_KEY: 'generated-access',
+        OBJECT_STORE_SECRET_KEY: 'generated-secret',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
