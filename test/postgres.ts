@@ -152,6 +152,11 @@ export async function freshDatabase(options: { migrated?: boolean } = {}): Promi
     let p = pools.get(role);
     if (!p) {
       p = new pg.Pool({ connectionString: connectionUrl(info, role, name), max: 4 });
+      // DROP DATABASE ... WITH (FORCE) in close() terminates idle clients (57P01); anything else
+      // still surfaces as an uncaught error.
+      p.on('error', (err: Error & { code?: string }) => {
+        if (err.code !== '57P01') throw err;
+      });
       pools.set(role, p);
     }
     return p;
