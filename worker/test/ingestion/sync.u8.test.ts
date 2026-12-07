@@ -437,7 +437,9 @@ describe('connection.sync', () => {
 
     it('a push during a run produces exactly one follow-up run', async () => {
       testFixture.script(token, {}, [{ doc: doc('a', 'Text.') }]);
-      const [fixture] = loadRegistry({ testFlag: true }).available;
+      const fixture = loadRegistry({ testFlag: true }).available.find(
+        (x) => x.manifest.kindId === 'test-fixture',
+      );
       const pushing: Connector = {
         ...fixture!,
         async listChanges(input, ctx) {

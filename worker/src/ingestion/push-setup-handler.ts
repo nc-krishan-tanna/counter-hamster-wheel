@@ -5,9 +5,11 @@
  * public address (api answers `skip` without one). Push trouble is never a connection failure:
  * the job reports `failed`, push stays off and the regular checks carry on. With `remove`, it
  * unsubscribes while the credentials still exist and then reports `removed` (BR2.7 order).
+ * U10 BR5.7: a `renew` refused with `not-supported` unsubscribes the old subscription and
+ * subscribes afresh with the new push token api handed out with the renewal.
  */
 import { sealKey, sealedToJson, type Keyring } from '@ce/db/ai-key-seal';
-import type { Connector } from '@ce/connectors/contract';
+import { ConnectorError, type Connector } from '@ce/connectors/contract';
 import type { InstallMode, Resolver } from '@ce/api/ai-gateway/index';
 import { runCall } from '@ce/api/ingestion/connector-fetch';
 import { createIngestionLog } from '@ce/api/ingestion/log';
@@ -80,9 +82,27 @@ export function createPushSetupHandler(d: PushSetupDeps) {
       if (plan.action === 'renew') {
         const renewed = await runCall(opts('renew'), (ctx) =>
           renew({ credentials, subscriptionId: plan.subscriptionId }, ctx),
-        );
-        await report({ status: 'renewed', expiresAt: renewed.expiresAt });
-        return;
+        ).catch((error: unknown) => {
+          // U10 BR5.7: not-supported means "subscribe afresh"; anything else is a failure.
+          if (error instanceof ConnectorError && error.code === 'not-supported') return null;
+          throw error;
+        });
+        if (renewed) {
+          await report({ status: 'renewed', expiresAt: renewed.expiresAt });
+          return;
+        }
+        const unsubscribe = connector?.unsubscribe?.bind(connector);
+        if (unsubscribe)
+          await runCall(opts('unsubscribe'), (ctx) =>
+            unsubscribe({ credentials, subscriptionId: plan.subscriptionId }, ctx),
+          ).catch((error: unknown) =>
+            log('job.failed', {
+              organisationId: org,
+              connectionId,
+              operation: 'unsubscribe',
+              code: classify(error).code,
+            }),
+          );
       }
       const subscribed = await runCall(opts('subscribe'), (ctx) =>
         subscribe(

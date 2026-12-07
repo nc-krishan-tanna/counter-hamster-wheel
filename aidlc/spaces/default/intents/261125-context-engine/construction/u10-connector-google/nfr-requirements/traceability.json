@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u10-connector-google",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.2" },
+    { "id": "NFR2", "status": "N/A", "target": "U10 gives no answers through MCP, Slack or Teams" },
+    { "id": "NFR3", "status": "N/A", "target": "U10 has no map or list screen" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.12" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.12, NFR5.13, NFR5.14, NFR5.15, NFR5.16, NFR5.17, NFR5.18" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.4, NFR6.5" },
+    { "id": "NFR7", "status": "N/A", "target": "U10 builds no web screens (U19 builds Settings)" },
+    { "id": "NFR8", "status": "N/A", "target": "U10 builds no web screens (U19 builds Settings)" },
+    { "id": "NFR9", "status": "N/A", "target": "item history is U3; U10 stores nothing" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.9" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.2" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.7, NFR12.8, NFR12.9, NFR12.10" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.10" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.2" },
+    { "id": "NFR15", "status": "N/A", "target": "U10 stores nothing; U8 stores what it reads in the hosting region (U8 NFR15.1)" }
+  ]
+}

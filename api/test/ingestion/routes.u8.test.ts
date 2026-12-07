@@ -238,13 +238,15 @@ describe('connections routes', () => {
       const kinds = (await call('GET', '/v1/connector-kinds')).json().connectorKinds as {
         kindId: string;
       }[];
-      expect(kinds).toEqual([
+      // U10 adds production kinds (google-workspace) beside the fixture.
+      expect(kinds).toContainEqual(
         expect.objectContaining({
           kindId: TEST_FIXTURE_KIND,
           credentialFields: [{ name: 'token', label: 'Test token', secret: true }],
           pushMode: 'webhook',
         }),
-      ]);
+      );
+      expect(kinds.map((k) => k.kindId)).not.toContain('upload');
     });
   });
 

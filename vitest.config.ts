@@ -62,10 +62,11 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       include: ['db/src/**', 'connectors/src/**', 'api/src/**', 'worker/src/**', 'web/src/**'],
-      // NFR11.2 / team Testing Contract: at least 80% lines overall and in each of api, worker and
-      // web. The floor is set here and never lowered.
+      // NFR11.2 / team Testing Contract: at least 80% lines overall and in each of api, worker,
+      // web and (U10) connectors. The floor is set here and never lowered.
       thresholds: {
         lines: 80,
+        'connectors/src/**': { lines: 80 },
         'api/src/**': { lines: 80 },
         'worker/src/**': { lines: 80 },
         'web/src/**': { lines: 80 },

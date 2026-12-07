@@ -34,6 +34,9 @@ export interface FixtureScript {
   /** `ignore-signal` never settles, even when the call's signal fires. */
   hangList?: 'ignore-signal';
   subscribeError?: ConnectorErrorCode;
+  /** U10 BR5.7: `not-supported` makes the worker subscribe afresh. */
+  renewError?: ConnectorErrorCode;
+  unsubscribeError?: ConnectorErrorCode;
   /** Push calls carrying `x-test-signature: <secret>` are valid. */
   pushSecret?: string;
   /** How many changes `listen` reports at the start of a stretch. */
@@ -225,12 +228,14 @@ export function createTestFixtureConnector(): Connector {
     async renew({ credentials, subscriptionId }) {
       const s = source(tokenOf(credentials));
       s.calls.push(`renew:${subscriptionId}`);
+      if (s.script.renewError) throw new ConnectorError(s.script.renewError);
       return { expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString() };
     },
 
     async unsubscribe({ credentials, subscriptionId }) {
       const s = source(tokenOf(credentials));
       s.calls.push(`unsubscribe:${subscriptionId}`);
+      if (s.script.unsubscribeError) throw new ConnectorError(s.script.unsubscribeError);
       for (const sub of s.subscriptions)
         if (sub.subscriptionId === subscriptionId) sub.active = false;
     },
