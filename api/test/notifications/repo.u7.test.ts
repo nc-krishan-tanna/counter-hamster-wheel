@@ -84,6 +84,10 @@ describe('notifications repository', () => {
       { kind: 'item-stale', email: true },
       { kind: 'item.unowned', email: true },
       { kind: 'support-session-opened', email: true },
+      // U8: on by default too (functional spec, U7 Notify changes).
+      { kind: 'connection-failed', email: true },
+      { kind: 'connection-recovered', email: true },
+      { kind: 'upload-unreadable', email: true },
     ]);
     await f.inOrg('acme', (trx) =>
       setPreferences(trx, owner, [{ kind: 'item-stale', email: false }]),
@@ -101,6 +105,9 @@ describe('notifications repository', () => {
       { kind: 'item-stale', email: false },
       { kind: 'item.unowned', email: true },
       { kind: 'support-session-opened', email: true },
+      { kind: 'connection-failed', email: true },
+      { kind: 'connection-recovered', email: true },
+      { kind: 'upload-unreadable', email: true },
     ]);
     const { rows } = await f.su('SELECT count(*)::int AS n FROM notification_preferences');
     expect(rows[0]!.n).toBe(2);

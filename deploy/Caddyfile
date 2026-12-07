@@ -9,3 +9,21 @@ import internal-health
 {$SITE_ADDRESS:acme.localhost, globex.localhost} {
 	import routes
 }
+
+# U8: presigned object-store links only (security design, Bucket). GET and HEAD carrying an
+# X-Amz-Signature go to Garage with the Host kept, so the signature still matches; anything
+# else is refused. Garage itself is never published.
+{$FILES_SITE_ADDRESS:files.localhost} {
+	@signed {
+		method GET HEAD
+		query X-Amz-Signature=*
+	}
+	handle @signed {
+		reverse_proxy garage:3900 {
+			header_up Host {hostport}
+		}
+	}
+	handle {
+		respond 403
+	}
+}

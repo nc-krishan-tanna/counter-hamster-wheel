@@ -1,0 +1,122 @@
+/**
+ * `POST /v1/connector-push/{pushToken}` (W7; BR3.3; security design, Push intake; NFR5.6).
+ * Order: the per-address limit; the token's hash looked up; an unknown, disabled or removed
+ * connection, or a suspended organisation, gets the same 202 as a good push with nothing written
+ * for the token; then the per-token limit; then the connector checks the call with the opened
+ * push secret. A good push asks for one sync (the run guard folds repeats) and stamps
+ * `last_push_at`. The body and the token are never logged; each outcome is counted by kind and
+ * reason (observability design), `unknown` standing for a kind not yet known.
+ */
+import { sql } from 'kysely';
+import { openKey, sealedFromJson } from '@ce/db/ai-key-seal';
+import type { PushVerification } from '@ce/connectors/contract';
+import { hitLimit, LIMITS } from '../access/rate-limits.ts';
+import { ProblemError } from '../domain/errors.ts';
+import type { IngestionCore } from './core.ts';
+import { tokenHash } from './push-service.ts';
+import type { SyncService } from './sync-service.ts';
+
+export type PushOutcome =
+  | { kind: 'accepted' }
+  | { kind: 'challenge'; response: NonNullable<PushVerification['challengeResponse']> };
+
+type Reason = 'rate-limited' | 'unknown-token' | 'inactive' | 'bad-signature';
+
+const ACCEPTED: PushOutcome = { kind: 'accepted' };
+
+export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queueSyncIn'>) {
+  const reject = (kind: string, reason: Reason, connectionId?: string) => {
+    c.metrics.pushRejected.inc({ kind, reason });
+    c.log('push.rejected', { kindId: kind, reason, ...(connectionId ? { connectionId } : {}) });
+  };
+  const limited = (kind: string, retryAfterSeconds: number) => {
+    reject(kind, 'rate-limited');
+    const e = new ProblemError('rate-limited');
+    e.retryAfter = retryAfterSeconds;
+    return e;
+  };
+
+  return async function intake(input: {
+    pushToken: string;
+    ip: string;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }): Promise<PushOutcome> {
+    const started = performance.now();
+    const byIp = await hitLimit(c.db, LIMITS.connectorPushIp, input.ip, c.now());
+    if (!byIp.allowed) throw limited('unknown', byIp.retryAfterSeconds);
+
+    const hash = tokenHash(input.pushToken);
+    const { rows } = await sql<{ organisation_id: string; connection_id: string; kind_id: string }>`
+      SELECT organisation_id, connection_id, kind_id FROM ingestion_push_target(${hash})
+    `.execute(c.db);
+    const target = rows[0];
+    const connector = target && c.connector(target.kind_id);
+    if (!target || !connector?.verifyPush) {
+      reject('unknown', 'unknown-token');
+      return ACCEPTED;
+    }
+    const kind = target.kind_id;
+    const connectionId = target.connection_id;
+
+    const org = target.organisation_id;
+    const live = await c.inOrg(org, async (trx) => {
+      const o = await trx
+        .selectFrom('organisations')
+        .select('status')
+        .where('organisation_id', '=', org)
+        .executeTakeFirst();
+      if (o?.status !== 'active') return undefined;
+      return trx
+        .selectFrom('connections as c')
+        .innerJoin('push_subscriptions as p', 'p.connection_id', 'c.connection_id')
+        .select(['c.state', 'p.sealed_secret as sealedSecret'])
+        .where('c.connection_id', '=', connectionId)
+        .executeTakeFirst();
+    });
+    if (!live || live.state !== 'active' || !live.sealedSecret) {
+      reject(kind, 'inactive', connectionId);
+      return ACCEPTED;
+    }
+
+    const byToken = await hitLimit(c.db, LIMITS.connectorPushToken, hash, c.now());
+    if (!byToken.allowed) throw limited(kind, byToken.retryAfterSeconds);
+
+    const opened = openKey(c.keyring, sealedFromJson(live.sealedSecret), {
+      organisationId: org,
+      credentialId: `push:${connectionId}`,
+    });
+    if (!opened.ok) throw new ProblemError('internal');
+    const verdict = await connector.verifyPush({
+      headers: input.headers,
+      body: input.body,
+      secret: opened.key,
+    });
+    if (!verdict.valid) {
+      reject(kind, 'bad-signature', connectionId);
+      throw new ProblemError('unauthenticated');
+    }
+
+    const jobId = await c.inOrg(org, async (trx) => {
+      await trx
+        .updateTable('push_subscriptions')
+        .set({ last_push_at: c.now() })
+        .where('connection_id', '=', connectionId)
+        .execute();
+      return sync.queueSyncIn(trx, connectionId, 'push');
+    });
+    c.metrics.pushReceived.inc({ kind });
+    c.metrics.pushToJob.observe({ kind }, (performance.now() - started) / 1000);
+    c.log('push.accepted', {
+      organisationId: org,
+      connectionId,
+      kindId: kind,
+      ...(jobId ? { jobId } : {}),
+    });
+    return verdict.challengeResponse
+      ? { kind: 'challenge', response: verdict.challengeResponse }
+      : ACCEPTED;
+  };
+}
+
+export type PushIntake = ReturnType<typeof createPushIntake>;

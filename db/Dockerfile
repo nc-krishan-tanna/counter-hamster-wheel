@@ -4,6 +4,7 @@ FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY db/package.json db/
+COPY connectors/package.json connectors/
 COPY api/package.json api/
 COPY worker/package.json worker/
 COPY web/package.json web/
@@ -17,5 +18,7 @@ COPY --from=deps /app/node_modules node_modules
 COPY package.json ./
 COPY db/package.json db/
 COPY db/src db/src
+# U8: the garage-init one-shot runs from this image (compose.yaml `garage-init`).
+COPY deploy/garage-init.ts deploy/garage-init.ts
 USER node
 CMD ["node", "db/src/migrate.ts"]

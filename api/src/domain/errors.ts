@@ -73,6 +73,13 @@ export const PROBLEMS = {
     title: 'Payload too large',
     detail: 'The request body is larger than this address accepts.',
   },
+  // U8 (C1 additive): built-in, removed or disabled connections, and accounts already connected.
+  'connection-conflict': {
+    status: 409,
+    title: 'Connection conflict',
+    detail:
+      'This connection cannot do that now: it is built in, removed or disabled, or its account is already connected.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',

@@ -35,6 +35,11 @@ import {
   registerFreshnessRoutes,
 } from './freshness/index.ts';
 import { createInbox, createNotify, registerNotificationRoutes } from './notifications/index.ts';
+import {
+  registerIngestionInternalRoutes,
+  registerIngestionRoutes,
+  type Ingestion,
+} from './ingestion/index.ts';
 import { ProblemError, problemBody, type FieldError } from './domain/errors.ts';
 import { createKnowledge, type Knowledge } from './domain/knowledge.ts';
 import { registerHealth } from './health.ts';
@@ -82,6 +87,8 @@ export interface AppDeps {
   };
   /** U4: the encryption keys (always set by main.ts) and test-only seams. */
   ai?: Partial<Pick<GatewayDeps, 'keyring' | 'resolve' | 'providerBaseURL' | 'ca'>>;
+  /** U8: ingestion (main.ts builds it with the object store and the connector registry). */
+  ingestion?: Ingestion;
 }
 
 /** What route and tool modules receive: never a raw database handle (R-02, C7). */
@@ -300,6 +307,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     attention: createAttention({ db: deps.db, now: services.now }),
     confirmations: createConfirmations({ db: deps.db }),
   });
+
+  // U8: the worker's internal ingestion routes.
+  if (deps.ingestion) {
+    registerIngestionInternalRoutes(app, deps.ingestion);
+    registerIngestionRoutes(app, deps.ingestion);
+  }
 
   // MCP is for agents' bearer tokens (C2).
   app.post(

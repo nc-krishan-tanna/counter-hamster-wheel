@@ -200,6 +200,8 @@ async function removeOrganisation(db: Kysely<Database>, organisationId: string) 
   // U3: the built-in types the organisation was given when it was created.
   await db.deleteFrom('item_types').where('organisation_id', '=', organisationId).execute();
   await db.deleteFrom('link_types').where('organisation_id', '=', organisationId).execute();
+  // U8: the built-in upload connection it was given when it was created.
+  await db.deleteFrom('connections').where('organisation_id', '=', organisationId).execute();
   await db.deleteFrom('organisations').where('organisation_id', '=', organisationId).execute();
 }
 

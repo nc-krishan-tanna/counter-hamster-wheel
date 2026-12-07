@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apiFixture, type ApiFixture } from './harness.ts';
 
 const doc = JSON.parse(readFileSync(new URL('../../openapi/v1.yaml', import.meta.url), 'utf8')) as {
-  paths: Record<string, Record<string, unknown>>;
+  paths: Record<string, Record<string, { tags?: string[] }>>;
 };
 
 describe('/v1 routes', () => {
@@ -199,8 +199,14 @@ describe('/v1 routes', () => {
   });
 
   it('serves exactly the routes in api/openapi/v1.yaml, and none edits or deletes history (NFR9.1)', () => {
+    // U8's `connections` tag is served only when the app is built with ingestion (this harness is
+    // not); routes.u8.test.ts checks the full set.
     const documented = Object.entries(doc.paths)
-      .flatMap(([path, ops]) => Object.keys(ops).map((m) => `${m.toUpperCase()} /v1${path}`))
+      .flatMap(([path, ops]) =>
+        Object.entries(ops)
+          .filter(([, op]) => !op.tags?.includes('connections'))
+          .map(([m]) => `${m.toUpperCase()} /v1${path}`),
+      )
       .sort();
     // U2 adds PUT, PATCH and DELETE routes for people, groups and settings (C1); history (items,
     // proposals, decisions) still has none.

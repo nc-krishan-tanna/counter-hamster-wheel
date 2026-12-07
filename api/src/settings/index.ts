@@ -9,4 +9,10 @@ export {
   type Settings,
   type SettingsPatch,
 } from './repo.ts';
-export { contrastRatio, readPersonalDataSetting, readSettings, saveSettings } from './service.ts';
+export {
+  contrastRatio,
+  readContentPolicy,
+  readPersonalDataSetting,
+  readSettings,
+  saveSettings,
+} from './service.ts';

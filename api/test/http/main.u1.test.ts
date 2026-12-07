@@ -84,6 +84,11 @@ describe('api entry point', () => {
         SYSTEM_TOKEN_WORKER: 'worker-token-for-tests-only-0123456789',
         // U4: required at start; a fresh random value per run.
         AI_KEY_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
+        // U8: required at start; start-up never calls the store, so it need not be reachable.
+        OBJECT_STORE_ENDPOINT: 'http://127.0.0.1:9',
+        OBJECT_STORE_PUBLIC_URL: 'http://127.0.0.1:9',
+        OBJECT_STORE_ACCESS_KEY: 'generated-access',
+        OBJECT_STORE_SECRET_KEY: 'generated-secret',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

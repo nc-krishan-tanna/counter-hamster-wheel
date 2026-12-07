@@ -28,6 +28,11 @@ export const LIMITS = {
   aiModelTest: { name: 'ai_model_test', windowSeconds: 60, max: 10 },
   // U5 (BR4.4, NFR5.2): live assessment previews per organisation.
   assessmentPreview: { name: 'assessment_preview', windowSeconds: 60, max: 30 },
+  // U8 (security design, Push intake): pushes per client address, then per known token.
+  connectorPushIp: { name: 'connector_push_ip', windowSeconds: 60, max: 600 },
+  connectorPushToken: { name: 'connector_push_token', windowSeconds: 60, max: 60 },
+  // U8 (reliability design, per-kind breaker): passing failures per kind, current + previous window.
+  connectorKindFailures: { name: 'connector_kind_failures', windowSeconds: 300, max: 20 },
 } as const satisfies Record<string, LimitRule>;
 
 export interface LimitResult {
@@ -63,6 +68,31 @@ export async function hitLimit(
   `.execute(db);
   const count = rows[0]?.count ?? 1;
   return { count, allowed: count <= rule.max, retryAfterSeconds: w.retryAfterSeconds };
+}
+
+/**
+ * U8 breaker: the count of the window before the current one, so a burst straddling a window
+ * boundary is still seen (reliability design, Counting).
+ */
+export async function previousWindowCount(
+  db: Db,
+  rule: LimitRule,
+  value: string,
+  now = new Date(),
+): Promise<number> {
+  const w = windowOf(rule, new Date(now.getTime() - rule.windowSeconds * 1000));
+  const { rows } = await sql<{ count: number }>`
+    SELECT count FROM rate_limit_counters WHERE key = ${keyOf(rule, value)} AND window_start = ${w.start}
+  `.execute(db);
+  return rows[0]?.count ?? 0;
+}
+
+/** U8 (security design, step 7): deletes counter rows whose window ended over an hour ago. */
+export async function deleteOldCounters(db: Db, now = new Date()): Promise<number> {
+  const { numAffectedRows } = await sql`
+    DELETE FROM rate_limit_counters WHERE window_start < ${new Date(now.getTime() - 3_600_000)}::timestamptz - interval '1 day'
+  `.execute(db);
+  return Number(numAffectedRows ?? 0);
 }
 
 /** Reads the current count without adding to it: is the limit already reached? */

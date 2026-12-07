@@ -1,0 +1,11 @@
+# U8: the project's Rust workspace (tech-stack decision NFR12.3). Its one member is the text
+# extraction tool `ce-extract`, built into the worker image and run by the worker per upload.
+[workspace]
+resolver = "2"
+members = ["extract"]
+
+[profile.release]
+# A small, self-contained binary for the worker image.
+lto = true
+codegen-units = 1
+strip = true

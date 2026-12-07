@@ -88,7 +88,8 @@ jobs:
           printf '%s' "$AI_KEY" | ssh "$HOST" "sh /opt/context-engine/set-env-key.sh /opt/context-engine/.env AI_KEY_ENCRYPTION_KEYS"
       # U2 preflight (infrastructure CI/CD, first deploy): before anything changes, the new migrate
       # image checks that every required .env key (by name) and the ce_system role exist. A miss
-      # fails here with the missing names, and the running copy is untouched.
+      # fails here with the missing names, and the running copy is untouched. U8 adds the object
+      # store keys api and worker need (OBJECT_STORE_ENDPOINT, _PUBLIC_URL, _ACCESS_KEY, _SECRET_KEY).
       - name: Preflight
         env:
           HOST: deploy@${{ vars.SERVICE_ADDRESS }}

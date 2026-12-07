@@ -112,6 +112,72 @@ the new version: `api` refuses to start without a valid value, and `migrate --ch
    deploy again. Removed too early, the affected keys read as needing re-entry and `migrate`
    names the missing version.
 
+## Upgrading to U8 (ingestion) and the object store
+
+U8 adds connections to other tools, file uploads and an object store for the files and the text
+read from them. Download links are short-lived presigned links that people's browsers fetch from
+the object store's own address.
+
+**Self-hosted (Garage).** Compose runs Garage (`dxflrs/garage:v2.1.0`, one node) and a one-shot
+`garage-init` that creates the bucket and an access key, and writes the key to a file only `api`
+and `worker` read. Before starting the new version:
+
+1. **Generate the two Garage secrets** into `.env` (the value travels on standard input, never as
+   an argument):
+   ```bash
+   openssl rand -hex 32 | tr -d '\n' | sh deploy/set-env-key.sh .env GARAGE_RPC_SECRET
+   openssl rand -base64 32 | tr -d '\n' | sh deploy/set-env-key.sh .env GARAGE_ADMIN_TOKEN
+   ```
+   Compose refuses to start without them. Never commit them.
+2. **The files address.** Caddy serves the object store at `files.<domain>`
+   (`FILES_SITE_ADDRESS`, default `files.localhost`) and passes on only signed `GET` and `HEAD`
+   requests; anything else gets 403. Add a DNS record for `files.<domain>` pointing at the install,
+   and set `OBJECT_STORE_PUBLIC_URL=https://files.<domain>` (with `:<PUBLIC_PORT>` when that is not
+   443).
+3. **Deploy:** `docker compose pull && docker compose up -d --wait`. `garage` starts, `garage-init`
+   runs once (re-running it changes nothing), then `api` and `worker` start.
+
+**Backing up and restoring the files (self-hosted).** The files live in the `garage_data` volume and
+the access key file in `garage_init`; back them up together with the database, at the same moment,
+so source documents and their files match:
+
+```bash
+docker compose stop api worker garage
+docker compose exec -T postgres pg_dump -U postgres -Fc ce > ce.dump
+for v in garage_data garage_init; do
+  docker run --rm -v "context-engine_$v:/v:ro" -v "$PWD:/backup" alpine tar czf "/backup/$v.tgz" -C /v .
+done
+docker compose up -d --wait
+```
+
+To restore, stop `api`, `worker` and `garage`, restore `ce.dump` with `pg_restore --clean`, empty
+each volume and untar its archive into it the same way, then `docker compose up -d --wait`. Restore
+all three from the same backup: a database newer than the files points at objects that are gone.
+
+**Hosted (Supabase Storage).** The hosted service uses Supabase Storage's S3 API instead of Garage
+(`compose.hosted.yaml` does not run `garage` or `garage-init`):
+
+1. In the Supabase project, Storage: create the private bucket `context-engine`, then under
+   Storage, S3 access keys, create a key pair.
+2. Add to `/opt/context-engine/.env`: `OBJECT_STORE_ENDPOINT` (the project's S3 endpoint),
+   `OBJECT_STORE_PUBLIC_URL` (the same endpoint, which browsers fetch), `OBJECT_STORE_ACCESS_KEY`,
+   `OBJECT_STORE_SECRET_KEY`, and `OBJECT_STORE_REGION` (the project's region). `migrate --check`
+   names any that is missing before the deploy changes anything.
+3. **Known limit:** Supabase's database backups do not include Storage objects, so hosted files are
+   not backed up. Losing the bucket means uploaded files have to be uploaded again, and connected
+   sources brought in again.
+
+**Optional settings (both).** `INGESTION_SYNC_CONCURRENCY`, `INGESTION_UPLOAD_CONCURRENCY`,
+`INGESTION_LISTENER_SLOTS` and `INGESTION_PAGE_SIZE` tune the worker (defaults 4, 1, 4, 100).
+`INGESTION_TEST_CONNECTOR=true` registers a test connector kind for tests and the end-to-end run
+only; leave it empty on a real install.
+
+**Release notes (U8).** Admins connect other tools and choose what to bring in; the worker syncs on
+a schedule, on request and when a source pushes a change; Admins upload PDF, Word, Excel, Markdown
+and text files, read by a separate extraction tool; every source document keeps its versions, raw
+file and read text; new metrics and three new alerts (storage errors, a connector kind's circuit
+breaker open for 15 minutes, many rejected pushes). Upgrade steps above.
+
 ## The hosted service: first-time setup (a tech lead, once)
 
 1. **Supabase.** Create a project on the Pro plan in the EU region nearest the VM (for example

@@ -64,6 +64,11 @@ services:
       HOSTING_REGION: ${HOSTING_REGION:-}
       OPERATOR_BASE_ADDRESS: ${OPERATOR_BASE_ADDRESS:-}
       BETTER_AUTH_OPERATOR_SECRET: ${BETTER_AUTH_OPERATOR_SECRET:-}
+      # U8: the hosted object store keys api and worker need, checked by name only.
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-}
+      OBJECT_STORE_PUBLIC_URL: ${OBJECT_STORE_PUBLIC_URL:-}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:-}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:-}
       ORGANISATION_ADDRESS: ${ORGANISATION_ADDRESS:-}
       ORGANISATION_NAME: ${ORGANISATION_NAME:-}
       # U4: checks that the stored provider keys open (migrate and --check), and the reseal.
@@ -97,9 +102,20 @@ services:
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       # U4: seals and opens provider keys; api refuses to start without it.
       AI_KEY_ENCRYPTION_KEYS: ${AI_KEY_ENCRYPTION_KEYS:?}
+      # U8: the object store. Self-hosted, the key pair is read from garage-init's file; the
+      # public address is the files site, with its port when it is not 443.
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-http://garage:3900}
+      OBJECT_STORE_PUBLIC_URL: ${OBJECT_STORE_PUBLIC_URL:-https://files.localhost}
+      OBJECT_STORE_REGION: ${OBJECT_STORE_REGION:-garage}
+      OBJECT_STORE_BUCKET: ${OBJECT_STORE_BUCKET:-context-engine}
+      OBJECT_STORE_CREDENTIALS_FILE: /run/garage-init/credentials.json
+      INGESTION_TEST_CONNECTOR: ${INGESTION_TEST_CONNECTOR:-false}
+    volumes:
+      - garage_init:/run/garage-init:ro
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      garage-init: { condition: service_completed_successfully }
     healthcheck:
       test:
         [
@@ -128,9 +144,24 @@ services:
       MAIL_PROVIDER_API_KEY: ${MAIL_PROVIDER_API_KEY:-}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?}
       MAILPIT_URL: ${MAILPIT_URL:-}
+      # U8: opens sealed connection credentials (same value as api), and the object store.
+      INSTALL_MODE: ${INSTALL_MODE:-hosted}
+      AI_KEY_ENCRYPTION_KEYS: ${AI_KEY_ENCRYPTION_KEYS:?}
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-http://garage:3900}
+      OBJECT_STORE_REGION: ${OBJECT_STORE_REGION:-garage}
+      OBJECT_STORE_BUCKET: ${OBJECT_STORE_BUCKET:-context-engine}
+      OBJECT_STORE_CREDENTIALS_FILE: /run/garage-init/credentials.json
+      INGESTION_SYNC_CONCURRENCY: ${INGESTION_SYNC_CONCURRENCY:-}
+      INGESTION_UPLOAD_CONCURRENCY: ${INGESTION_UPLOAD_CONCURRENCY:-}
+      INGESTION_LISTENER_SLOTS: ${INGESTION_LISTENER_SLOTS:-}
+      INGESTION_PAGE_SIZE: ${INGESTION_PAGE_SIZE:-}
+      INGESTION_TEST_CONNECTOR: ${INGESTION_TEST_CONNECTOR:-false}
+    volumes:
+      - garage_init:/run/garage-init:ro
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      garage-init: { condition: service_completed_successfully }
     healthcheck:
       test:
         [
@@ -144,7 +175,47 @@ services:
       retries: 6
       start_period: 10s
     restart: unless-stopped
+    # U8: one 512 MB extraction plus Node (INGESTION_UPLOAD_CONCURRENCY 1).
+    mem_limit: 1g
+    logging: *logging
+
+  # U8: the object store (infrastructure specification). Private network only; the files site in
+  # Caddy reaches it for presigned GET links.
+  garage:
+    image: dxflrs/garage:v2.1.0
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?set GARAGE_RPC_SECRET in .env (deploy/set-env-key.sh)}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?set GARAGE_ADMIN_TOKEN in .env (deploy/set-env-key.sh)}
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - garage_data:/var/lib/garage
+    healthcheck:
+      test: ['CMD', '/garage', 'status']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
     mem_limit: 256m
+    logging: *logging
+
+  # U8: layout, bucket and key, once, from the migrate image; writes the key for api and worker
+  # to the garage_init volume (uid 1000, mode 0400). Root only to set that ownership.
+  garage-init:
+    image: ${IMAGE_PREFIX:-context-engine}-migrate:${IMAGE_TAG:-local}
+    user: '0'
+    command: ['node', 'deploy/garage-init.ts']
+    environment:
+      GARAGE_ADMIN_URL: http://garage:3903
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
+      OBJECT_STORE_BUCKET: ${OBJECT_STORE_BUCKET:-context-engine}
+      OBJECT_STORE_CREDENTIALS_FILE: /run/garage-init/credentials.json
+    volumes:
+      - garage_init:/run/garage-init
+    depends_on:
+      garage: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: 'no'
+    mem_limit: 128m
     logging: *logging
 
   web:
@@ -152,6 +223,8 @@ services:
     build: { context: ., dockerfile: web/Dockerfile, target: web }
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-acme.localhost, globex.localhost}
+      # U8: the presigned-link site in front of Garage (deploy/Caddyfile).
+      FILES_SITE_ADDRESS: ${FILES_SITE_ADDRESS:-files.localhost}
     ports:
       - '80:80'
       - '${PUBLIC_PORT:-443}:443'
@@ -184,3 +257,5 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
+  garage_data:
+  garage_init:

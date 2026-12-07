@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { parseKeyring, type Keyring } from '@ce/db/ai-key-seal';
 import { MissingEnvError, requireEnvOrExit } from '@ce/db/config';
 
@@ -104,6 +105,70 @@ export function installConfig(env: NodeJS.ProcessEnv = process.env): InstallConf
       : {}),
   };
 }
+
+/** U8: where `api` and `worker` reach the object store (infrastructure specification, New settings). */
+export interface ObjectStoreSettings {
+  endpoint: string;
+  publicUrl: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+/**
+ * U8's object-store settings. The key pair comes from `OBJECT_STORE_CREDENTIALS_FILE` when set
+ * (self-hosted: written by `garage-init`), else from the two keys. Missing or unreadable settings
+ * throw `MissingEnvError` naming them, never a value. Without `publicUrl` (the worker) the public
+ * address is the endpoint: the worker never makes a presigned link.
+ */
+export function objectStoreSettings(
+  env: NodeJS.ProcessEnv,
+  o: { publicUrl: boolean },
+): ObjectStoreSettings {
+  const missing: string[] = [];
+  const need = (name: string) => {
+    if (!env[name]) missing.push(name);
+    return env[name] ?? '';
+  };
+  const endpoint = need('OBJECT_STORE_ENDPOINT');
+  const publicUrl = o.publicUrl ? need('OBJECT_STORE_PUBLIC_URL') : endpoint;
+  let keys = { accessKeyId: '', secretAccessKey: '' };
+  const file = env.OBJECT_STORE_CREDENTIALS_FILE;
+  if (file) {
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<typeof keys>;
+      if (typeof parsed.accessKeyId !== 'string' || typeof parsed.secretAccessKey !== 'string')
+        throw new Error('incomplete');
+      keys = { accessKeyId: parsed.accessKeyId, secretAccessKey: parsed.secretAccessKey };
+    } catch {
+      missing.push('OBJECT_STORE_CREDENTIALS_FILE');
+    }
+  } else {
+    keys = {
+      accessKeyId: need('OBJECT_STORE_ACCESS_KEY'),
+      secretAccessKey: need('OBJECT_STORE_SECRET_KEY'),
+    };
+  }
+  if (missing.length > 0) throw new MissingEnvError(missing);
+  return {
+    endpoint,
+    publicUrl,
+    region: env.OBJECT_STORE_REGION || 'garage',
+    bucket: env.OBJECT_STORE_BUCKET || 'context-engine',
+    ...keys,
+  };
+}
+
+/** U8: `api`'s ingestion settings. The test connector kind is registered only with the flag. */
+export function apiIngestionConfig(env: NodeJS.ProcessEnv = process.env) {
+  return {
+    objectStore: objectStoreSettings(env, { publicUrl: true }),
+    testConnector: env.INGESTION_TEST_CONNECTOR === 'true',
+  };
+}
+
+export type ApiIngestionConfig = ReturnType<typeof apiIngestionConfig>;
 
 /** Startup form of `installConfig`: prints the missing names and exits (NFR5.2). */
 export function installConfigOrExit(env: NodeJS.ProcessEnv = process.env): InstallConfig {

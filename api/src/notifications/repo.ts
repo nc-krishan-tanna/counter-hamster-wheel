@@ -12,8 +12,12 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'item-stale',
   'item.unowned',
   'support-session-opened',
+  // U8 (functional spec, U7 Notify changes).
+  'connection-failed',
+  'connection-recovered',
+  'upload-unreadable',
 ];
-export type SubjectType = 'item' | 'support-session';
+export type SubjectType = 'item' | 'support-session' | 'connection' | 'source-document';
 
 const PAGE = { default: 50, max: 200 } as const;
 

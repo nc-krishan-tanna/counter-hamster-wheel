@@ -8,6 +8,7 @@ FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY db/package.json db/
+COPY connectors/package.json connectors/
 COPY api/package.json api/
 COPY worker/package.json worker/
 COPY web/package.json web/

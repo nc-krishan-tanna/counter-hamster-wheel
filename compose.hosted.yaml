@@ -11,15 +11,34 @@ services:
     depends_on: !override {}
     volumes: ['${SUPABASE_CA_FILE:-/dev/null}:/run/supabase-ca.crt:ro']
 
+  # U8: the object store is Supabase Storage's S3 API; its key pair comes from .env, so the
+  # garage_init mount and the credentials file setting go (Garage runs only when self-hosted).
   api:
     depends_on: !override
       migrate: { condition: service_completed_successfully }
-    volumes: ['${SUPABASE_CA_FILE:-/dev/null}:/run/supabase-ca.crt:ro']
+    environment:
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:?set OBJECT_STORE_ENDPOINT in .env}
+      OBJECT_STORE_PUBLIC_URL: ${OBJECT_STORE_PUBLIC_URL:?set OBJECT_STORE_PUBLIC_URL in .env}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?set OBJECT_STORE_ACCESS_KEY in .env}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?set OBJECT_STORE_SECRET_KEY in .env}
+      OBJECT_STORE_CREDENTIALS_FILE: !reset null
+    volumes: !override ['${SUPABASE_CA_FILE:-/dev/null}:/run/supabase-ca.crt:ro']
 
   worker:
     depends_on: !override
       migrate: { condition: service_completed_successfully }
-    volumes: ['${SUPABASE_CA_FILE:-/dev/null}:/run/supabase-ca.crt:ro']
+    environment:
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:?set OBJECT_STORE_ENDPOINT in .env}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?set OBJECT_STORE_ACCESS_KEY in .env}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?set OBJECT_STORE_SECRET_KEY in .env}
+      OBJECT_STORE_CREDENTIALS_FILE: !reset null
+    volumes: !override ['${SUPABASE_CA_FILE:-/dev/null}:/run/supabase-ca.crt:ro']
+
+  garage:
+    profiles: [selfhosted]
+
+  garage-init:
+    profiles: [selfhosted]
 
   web:
     image: ${IMAGE_PREFIX:-context-engine}-web-hosted:${IMAGE_TAG:-local}

@@ -189,6 +189,11 @@ const fullEnv = (): Record<string, string> => ({
   BETTER_AUTH_OPERATOR_SECRET: 'x',
   // U4: required by migrate --check; a fresh random value per run.
   AI_KEY_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
+  // U8: the hosted object store (Supabase Storage's S3 API).
+  OBJECT_STORE_ENDPOINT: 'x',
+  OBJECT_STORE_PUBLIC_URL: 'x',
+  OBJECT_STORE_ACCESS_KEY: 'x',
+  OBJECT_STORE_SECRET_KEY: 'x',
 });
 
 describe('U2 upgrade path', () => {
@@ -250,6 +255,23 @@ describe('U2 upgrade path', () => {
     delete env.HOSTING_REGION;
     delete env.OPERATOR_BASE_ADDRESS;
     delete env.BETTER_AUTH_OPERATOR_SECRET;
+    expect(await checkMigrate({ url: t.url('ce_migrate'), env })).toEqual([]);
+  });
+
+  it('U8: migrate --check names the object store keys a hosted copy is missing', async () => {
+    const env = fullEnv();
+    delete env.OBJECT_STORE_ENDPOINT;
+    delete env.OBJECT_STORE_PUBLIC_URL;
+    delete env.OBJECT_STORE_ACCESS_KEY;
+    delete env.OBJECT_STORE_SECRET_KEY;
+    expect(await checkMigrate({ url: t.url('ce_migrate'), env })).toEqual([
+      'OBJECT_STORE_ACCESS_KEY',
+      'OBJECT_STORE_ENDPOINT',
+      'OBJECT_STORE_PUBLIC_URL',
+      'OBJECT_STORE_SECRET_KEY',
+    ]);
+    // Self-hosted reads the key pair from garage-init's file, so none of them is needed there.
+    env.INSTALL_MODE = 'self-hosted';
     expect(await checkMigrate({ url: t.url('ce_migrate'), env })).toEqual([]);
   });
 

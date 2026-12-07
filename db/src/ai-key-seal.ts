@@ -61,6 +61,28 @@ export function sealKey(ring: Keyring, plain: string, at: SealedFor): Sealed {
   return { keyVersion: ring.current, nonce, ciphertext, authTag: cipher.getAuthTag() };
 }
 
+/** U8: a sealed value as one jsonb document (`connections.sealed_credentials`, push secrets). */
+export interface SealedJson {
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+  authTag: string;
+}
+
+export const sealedToJson = (s: Sealed): SealedJson => ({
+  keyVersion: s.keyVersion,
+  nonce: s.nonce.toString('base64'),
+  ciphertext: s.ciphertext.toString('base64'),
+  authTag: s.authTag.toString('base64'),
+});
+
+export const sealedFromJson = (j: SealedJson): Sealed => ({
+  keyVersion: j.keyVersion,
+  nonce: Buffer.from(j.nonce, 'base64'),
+  ciphertext: Buffer.from(j.ciphertext, 'base64'),
+  authTag: Buffer.from(j.authTag, 'base64'),
+});
+
 /** `unlisted`: this copy does not hold that version; `failed`: listed, but it did not open. */
 export function openKey(ring: Keyring, sealed: Sealed, at: SealedFor): Opened {
   const key = ring.keys.get(sealed.keyVersion);

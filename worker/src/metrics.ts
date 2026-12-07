@@ -3,11 +3,14 @@
  * job type, read from pg-boss on each scrape, plus attempts counted by the runner.
  */
 import type PgBoss from 'pg-boss';
-import { Counter, Gauge, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 import { deadLetterQueue } from '@ce/db/queues';
 
-export function createWorkerMetrics(boss: PgBoss, types: readonly string[]) {
-  const registry = new Registry();
+export function createWorkerMetrics(
+  boss: PgBoss,
+  types: readonly string[],
+  registry = new Registry(),
+) {
   collectDefaultMetrics({ register: registry });
 
   new Gauge({
@@ -55,3 +58,61 @@ export function createWorkerMetrics(boss: PgBoss, types: readonly string[]) {
 }
 
 export type WorkerMetrics = ReturnType<typeof createWorkerMetrics>;
+
+const SECONDS = [0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600];
+
+/**
+ * U8's worker metrics (observability design): syncs, documents and uploads. Labels: kind ids
+ * from the registry, triggers, outcomes, C4 codes, unreadable reasons, allowed media types and
+ * storage operations; never an organisation, title or id.
+ */
+export function createWorkerIngestionMetrics(registry: Registry) {
+  const counter = <L extends string>(name: string, help: string, labelNames: readonly L[]) =>
+    new Counter({ name, help, labelNames, registers: [registry] });
+  const histogram = <L extends string>(
+    name: string,
+    help: string,
+    labelNames: readonly L[],
+    buckets = SECONDS,
+  ) => new Histogram({ name, help, labelNames, buckets, registers: [registry] });
+  return {
+    syncs: counter('ingestion_syncs_total', 'Syncs by kind, trigger and outcome', [
+      'kind',
+      'trigger',
+      'outcome',
+    ]),
+    syncDuration: histogram('ingestion_sync_duration_seconds', 'Sync duration by kind', ['kind']),
+    documentsChanged: counter('ingestion_documents_changed_total', 'Documents changed, by kind', [
+      'kind',
+    ]),
+    documentsSkipped: counter(
+      'ingestion_documents_skipped_total',
+      'Documents skipped, by kind and code',
+      ['kind', 'code'],
+    ),
+    contentChangedPublished: counter(
+      'ingestion_content_changed_published_total',
+      'content.changed events published, by kind',
+      ['kind'],
+    ),
+    saveToJob: histogram(
+      'ingestion_save_to_job_seconds',
+      "Time from a document's save at its source to its content.changed job, by kind",
+      ['kind'],
+      [10, 30, 60, 120, 300, 600, 1800, 3600, 86_400],
+    ),
+    uploads: counter('ingestion_uploads_total', 'Upload processing outcomes', ['outcome']),
+    extractionDuration: histogram(
+      'ingestion_extraction_duration_seconds',
+      'Text extraction duration by media type',
+      ['mediaType'],
+    ),
+    storageErrors: counter(
+      'ingestion_storage_errors_total',
+      'Object-store calls that failed after retries, by operation',
+      ['operation'],
+    ),
+  };
+}
+
+export type WorkerIngestionMetrics = ReturnType<typeof createWorkerIngestionMetrics>;

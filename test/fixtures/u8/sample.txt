@@ -1,0 +1,2 @@
+Generated fixture for U8 upload tests.
+Refunds over one hundred pounds need a second approver.

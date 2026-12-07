@@ -1,10 +1,42 @@
+import { objectStoreSettings } from '@ce/api/config';
 import { MissingEnvError, requireEnvOrExit } from '@ce/db/config';
+import { EXTRACT_BINARY } from './ingestion/upload-handler.ts';
 
 export const WORKER_ENV = ['DATABASE_URL_WORKER'] as const;
 
 export function workerConfig(env: NodeJS.ProcessEnv = process.env) {
   const vars = requireEnvOrExit(WORKER_ENV, env);
   return { databaseUrl: vars.DATABASE_URL_WORKER, port: Number(env.PORT || 3001) };
+}
+
+/** U8: concurrency defaults (infrastructure design; upload 1 so one extraction fits in 1 GB). */
+const INGESTION_DEFAULTS = {
+  INGESTION_SYNC_CONCURRENCY: 4,
+  INGESTION_UPLOAD_CONCURRENCY: 1,
+  INGESTION_LISTENER_SLOTS: 4,
+  INGESTION_PAGE_SIZE: 100,
+} as const;
+
+/** U8's worker settings; a missing or invalid one throws `MissingEnvError` naming it. */
+export function ingestionConfig(env: NodeJS.ProcessEnv = process.env) {
+  const objectStore = objectStoreSettings(env, { publicUrl: false });
+  const bad: string[] = [];
+  const count = (name: keyof typeof INGESTION_DEFAULTS) => {
+    const raw = env[name];
+    if (!raw) return INGESTION_DEFAULTS[name];
+    if (!/^[1-9]\d{0,3}$/.test(raw)) bad.push(name);
+    return Number(raw);
+  };
+  const config = {
+    objectStore,
+    syncConcurrency: count('INGESTION_SYNC_CONCURRENCY'),
+    uploadConcurrency: count('INGESTION_UPLOAD_CONCURRENCY'),
+    listenerSlots: count('INGESTION_LISTENER_SLOTS'),
+    pageSize: count('INGESTION_PAGE_SIZE'),
+    extractBinary: EXTRACT_BINARY,
+  };
+  if (bad.length > 0) throw new MissingEnvError(bad);
+  return config;
 }
 
 export interface MailConfig {

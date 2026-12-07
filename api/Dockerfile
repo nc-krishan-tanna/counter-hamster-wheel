@@ -4,6 +4,7 @@ FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY db/package.json db/
+COPY connectors/package.json connectors/
 COPY api/package.json api/
 COPY worker/package.json worker/
 COPY web/package.json web/
@@ -17,6 +18,9 @@ COPY --from=deps /app/node_modules node_modules
 COPY package.json ./
 COPY db/package.json db/
 COPY db/src db/src
+# U8: the shared connector registry and contract (C4).
+COPY connectors/package.json connectors/
+COPY connectors/src connectors/src
 COPY api/package.json api/
 COPY api/src api/src
 COPY api/openapi api/openapi
