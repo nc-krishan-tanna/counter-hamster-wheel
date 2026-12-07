@@ -66,7 +66,11 @@ describe('reading the knowledge graph', () => {
 
   it('reads items as they stood at a time', async () => {
     const at = new Date();
-    await f.version('acme', item, { title: 'Payroll cut-off (new)' });
+    // Approved strictly after `at`: both can fall in the same millisecond otherwise.
+    await f.version('acme', item, {
+      title: 'Payroll cut-off (new)',
+      approvedAt: new Date(at.getTime() + 1),
+    });
     const [then] = await f.inOrg('acme', (trx) =>
       KnowledgeGraphReader.getItems(trx, [item.itemId], { atTime: at }),
     );
