@@ -77,7 +77,22 @@
 
 
 
-- **Construction Verification Command**: docker compose --profile dev up -d --wait && docker compose cp web:/data/caddy/pki/authorities/local/root.crt node_modules/.cache/caddy-root.crt && set -a && . ./.env && set +a && E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE=node_modules/.cache/caddy-root.crt E2E_MAILPIT_URL=http://localhost:8025 npx vitest run --coverage.enabled=false e2e/
+- **Construction Verification Command**: export PATH="$HOME/.docker/bin:$PATH" && npm run lint && npm run typecheck && npx vitest run --coverage.enabled=false u11.test
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -247,7 +262,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-07T14:28:11Z
+- **Last Updated**: 2026-12-08T15:28:31Z
 
 - **Construction Autonomy Mode**: gated
 

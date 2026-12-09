@@ -89,8 +89,12 @@ export function createPushService(c: IngestionCore) {
         // Security design: 32 random bytes; only the hash is stored, when the worker reports back.
         const pushToken = randomBytes(32).toString('base64url');
         const callbackUrl = `${webhookBase}/v1/connector-push/${pushToken}`;
+        // U11 NFR5.24: the provider may check the new address before the worker reports back.
+        const pending = () =>
+          repo.setPendingPushToken(trx, connectionId, tokenHash(pushToken), c.now());
         if (sub?.subscriptionId) {
-          if (sub.expiresAt && sub.expiresAt.getTime() - now <= RENEW_WITHIN_MS)
+          if (sub.expiresAt && sub.expiresAt.getTime() - now <= RENEW_WITHIN_MS) {
+            await pending();
             return {
               action: 'renew',
               kindId: conn.kindId,
@@ -100,9 +104,11 @@ export function createPushService(c: IngestionCore) {
               callbackUrl,
               pushToken,
             };
+          }
           await repo.setPushState(trx, connectionId, { pushActive: true });
           return { action: 'skip', reason: 'current' };
         }
+        await pending();
         return {
           action: 'subscribe',
           kindId: conn.kindId,
@@ -134,9 +140,14 @@ export function createPushService(c: IngestionCore) {
               connectionId,
               body.expiresAt ? new Date(body.expiresAt) : null,
             );
+            if (body.pushToken)
+              await repo.clearPendingPushToken(trx, connectionId, tokenHash(body.pushToken));
             await repo.setPushState(trx, connectionId, { pushActive: conn.state === 'active' });
             break;
           case 'failed':
+            // U11: the token handed out for this attempt is dropped; an active one stays.
+            if (body.pushToken)
+              await repo.clearPendingPushToken(trx, connectionId, tokenHash(body.pushToken));
             // NFR10.5: push off, health untouched; the scheduler asks again within the hour rule.
             await repo.releaseListener(trx, connectionId);
             await repo.setPushState(trx, connectionId, { pushActive: false });

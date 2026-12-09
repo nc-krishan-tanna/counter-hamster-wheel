@@ -81,6 +81,7 @@ async function everyOperation(fake: FakeGoogle, ctx: CallContext = ctxOf(fake)) 
     await settle(
       c.verifyPush({
         headers: { 'x-goog-channel-token': 'x' },
+        query: {},
         body: new Uint8Array(),
         secret: 'y',
       }),

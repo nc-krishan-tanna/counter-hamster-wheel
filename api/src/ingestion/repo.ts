@@ -623,10 +623,56 @@ export async function upsertPushSubscription(
     expires_at: s.expiresAt,
     sealed_secret: s.sealedSecret ? JSON.stringify(s.sealedSecret) : null,
   };
+  // U11 NFR5.24: the pending token becomes active; another plan's pending token stays.
+  const ours = sql<boolean>`push_subscriptions.pending_token_hash = ${s.tokenHash}`;
   await trx
     .insertInto('push_subscriptions')
     .values({ connection_id: connectionId, organisation_id: currentOrganisation(), ...values })
-    .onConflict((oc) => oc.column('connection_id').doUpdateSet(values))
+    .onConflict((oc) =>
+      oc.column('connection_id').doUpdateSet({
+        ...values,
+        pending_token_hash: sql`CASE WHEN ${ours} THEN NULL ELSE push_subscriptions.pending_token_hash END`,
+        pending_since: sql`CASE WHEN ${ours} THEN NULL ELSE push_subscriptions.pending_since END`,
+      }),
+    )
+    .execute();
+}
+
+/**
+ * U11 NFR5.24: the token of a subscribe in progress, matched for 10 minutes by the push intake.
+ * The active token, subscription id and sealed secret are never touched here.
+ */
+export async function setPendingPushToken(
+  trx: OrgTransaction,
+  connectionId: string,
+  tokenHash: string,
+  now: Date,
+) {
+  const pending = { pending_token_hash: tokenHash, pending_since: now };
+  await trx
+    .insertInto('push_subscriptions')
+    .values({ connection_id: connectionId, organisation_id: currentOrganisation(), ...pending })
+    .onConflict((oc) => oc.column('connection_id').doUpdateSet(pending))
+    .execute();
+}
+
+/** Clears the pending token only when it is this one; a row left with no token is deleted. */
+export async function clearPendingPushToken(
+  trx: OrgTransaction,
+  connectionId: string,
+  tokenHash: string,
+) {
+  await trx
+    .updateTable('push_subscriptions')
+    .set({ pending_token_hash: null, pending_since: null })
+    .where('connection_id', '=', connectionId)
+    .where('pending_token_hash', '=', tokenHash)
+    .execute();
+  await trx
+    .deleteFrom('push_subscriptions')
+    .where('connection_id', '=', connectionId)
+    .where('token_hash', 'is', null)
+    .where('pending_token_hash', 'is', null)
     .execute();
 }
 

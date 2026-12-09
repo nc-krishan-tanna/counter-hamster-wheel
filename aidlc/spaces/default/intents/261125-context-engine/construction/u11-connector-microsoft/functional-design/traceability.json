@@ -1,0 +1,43 @@
+{
+  "stage": "functional-design",
+  "unit": "u11-connector-microsoft",
+  "upstream_ids": ["AC1.2.1", "AC1.2.2", "AC1.2.3"],
+  "coverage": [
+    { "id": "AC1.2.1", "status": "OK", "target": "BR1.1, BR1.2, BR1.4" },
+    { "id": "AC1.2.2", "status": "OK", "target": "BR2.2, BR3.6" },
+    { "id": "AC1.2.3", "status": "OK", "target": "BR1.2, BR1.3, BR6.1" }
+  ],
+  "reverse": [
+    { "id": "BR2.1", "status": "N/A", "target": "SharePoint and OneDrive folder options (FR12.4, Q2)" },
+    { "id": "BR2.3", "status": "N/A", "target": "meeting options by organiser and channel (FR12.4, Q5)" },
+    { "id": "BR2.4", "status": "N/A", "target": "a folder choice includes everything under it (Q2)" },
+    { "id": "BR2.5", "status": "N/A", "target": "only files under chosen scopes (FR12.4)" },
+    { "id": "BR2.6", "status": "N/A", "target": "no per-item sharing filter (FR12.2)" },
+    { "id": "BR2.7", "status": "N/A", "target": "one change feed per library or OneDrive (Q2)" },
+    { "id": "BR3.1", "status": "N/A", "target": "full listing on a new or stale cursor (FR5.3, C4)" },
+    { "id": "BR3.2", "status": "N/A", "target": "incremental drive delta (FR5.3)" },
+    { "id": "BR3.3", "status": "N/A", "target": "deletions and moved-out files (FR5.3)" },
+    { "id": "BR3.4", "status": "N/A", "target": "C4 page size, time limit and cursor size" },
+    { "id": "BR3.5", "status": "N/A", "target": "vanished scope named in the failure (FR5.7)" },
+    { "id": "BR3.7", "status": "N/A", "target": "transcripts by organiser (FR5.3, Q5)" },
+    { "id": "BR3.8", "status": "N/A", "target": "transcripts of channel meetings (FR5.3, Q5)" },
+    { "id": "BR3.9", "status": "N/A", "target": "group expansion (Q5)" },
+    { "id": "BR4.1", "status": "N/A", "target": "Office and PDF files through U8's extractor (FR5.3, Q4)" },
+    { "id": "BR4.2", "status": "N/A", "target": "text and Markdown files (FR5.3, Q4)" },
+    { "id": "BR4.3", "status": "N/A", "target": "other file types skipped and counted (Q4)" },
+    { "id": "BR4.4", "status": "N/A", "target": "channel conversation as one document (FR5.3, Q3)" },
+    { "id": "BR4.5", "status": "N/A", "target": "group chat one document per day (FR5.3, Q3)" },
+    { "id": "BR4.6", "status": "N/A", "target": "transcript text (FR5.3)" },
+    { "id": "BR4.7", "status": "N/A", "target": "message HTML to plain text (FR5.3)" },
+    { "id": "BR4.8", "status": "N/A", "target": "C4 FetchedDocument fields" },
+    { "id": "BR5.1", "status": "N/A", "target": "drive push subscription (U10 Q6 carried forward)" },
+    { "id": "BR5.2", "status": "N/A", "target": "push renewal (C4 renew)" },
+    { "id": "BR5.3", "status": "N/A", "target": "push removal (C4)" },
+    { "id": "BR5.4", "status": "N/A", "target": "push verification and handshake (NFR5)" },
+    { "id": "BR5.5", "status": "N/A", "target": "subscription id size limit (U8 entities)" },
+    { "id": "BR5.6", "status": "N/A", "target": "U8 push handshake change (C4)" },
+    { "id": "BR5.7", "status": "N/A", "target": "no push for Teams messages and transcripts" },
+    { "id": "BR6.2", "status": "N/A", "target": "connector isolation (NFR5, NFR6, C4)" },
+    { "id": "BR6.3", "status": "N/A", "target": "token reuse (Microsoft token limits)" }
+  ]
+}

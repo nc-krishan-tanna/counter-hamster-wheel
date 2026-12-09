@@ -22,6 +22,16 @@ function headersOf(request: FastifyRequest): Record<string, string> {
   return out;
 }
 
+/** The push address's query (U11 NFR5.24): string values only, the first 10 keys. */
+const PUSH_QUERY_KEYS = 10;
+function queryOf(query: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!query || typeof query !== 'object') return out;
+  for (const [name, value] of Object.entries(query).slice(0, PUSH_QUERY_KEYS))
+    if (typeof value === 'string') out[name] = value;
+  return out;
+}
+
 export function registerIngestionRoutes(app: FastifyInstance, ingestion: Ingestion) {
   const signedIn = { config: { routeClass: 'org-signed-in' as const, action: 'read' as const } };
   const admin = { config: { routeClass: 'org-signed-in' as const, action: 'admin' as const } };
@@ -63,6 +73,7 @@ export function registerIngestionRoutes(app: FastifyInstance, ingestion: Ingesti
           pushToken,
           ip: r.ip,
           headers: headersOf(r),
+          query: queryOf(r.query),
           body: Buffer.isBuffer(r.body) ? r.body : Buffer.alloc(0),
         });
         if (outcome.kind === 'challenge')

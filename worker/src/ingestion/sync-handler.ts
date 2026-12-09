@@ -27,6 +27,7 @@ import type { Job } from '@ce/api/jobs/job-queue';
 import { DeferError } from '@ce/api/jobs/runner';
 import type { WorkerIngestionMetrics } from '../metrics.ts';
 import type { IngestionApiClient } from './api-client.ts';
+import { extractText, type ExtractOptions } from './extract.ts';
 
 export const BUSY_DEFER_MS = 30_000;
 export const DEFAULT_LIMITS = { pageSize: 100, maxDocuments: 500, maxRunMs: 8 * 60_000 };
@@ -44,6 +45,8 @@ export interface SyncHandlerDeps {
   resolve?: Resolver;
   log?: (line: Record<string, unknown>) => void;
   metrics?: WorkerIngestionMetrics;
+  /** U11: `ce-extract` for raw-only documents (defaults as for uploads). */
+  extract?: ExtractOptions;
 }
 
 type Failure = NonNullable<FinishBody['failure']>;
@@ -196,7 +199,17 @@ export function createSyncHandler(d: SyncHandlerDeps) {
             skip('too-large');
             continue;
           }
-          const hash = hashText(checked.doc.text);
+          let text = checked.doc.text;
+          if (text === undefined) {
+            // U11 BR4.1, NFR6.8: raw-only bytes are extracted as an upload is.
+            const extracted = await extractText(checked.doc.raw ?? new Uint8Array(), d.extract);
+            if (!extracted.ok) {
+              skip('unreadable');
+              continue;
+            }
+            text = extracted.text;
+          }
+          const hash = hashText(text);
           if (!hash) {
             skip('empty');
             continue;

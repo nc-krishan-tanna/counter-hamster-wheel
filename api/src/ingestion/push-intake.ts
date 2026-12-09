@@ -20,7 +20,7 @@ export type PushOutcome =
   | { kind: 'accepted' }
   | { kind: 'challenge'; response: NonNullable<PushVerification['challengeResponse']> };
 
-type Reason = 'rate-limited' | 'unknown-token' | 'inactive' | 'bad-signature';
+type Reason = 'rate-limited' | 'unknown-token' | 'inactive' | 'bad-signature' | 'pending';
 
 const ACCEPTED: PushOutcome = { kind: 'accepted' };
 
@@ -40,6 +40,7 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
     pushToken: string;
     ip: string;
     headers: Record<string, string>;
+    query: Record<string, string>;
     body: Uint8Array;
   }): Promise<PushOutcome> {
     const started = performance.now();
@@ -47,8 +48,13 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
     if (!byIp.allowed) throw limited('unknown', byIp.retryAfterSeconds);
 
     const hash = tokenHash(input.pushToken);
-    const { rows } = await sql<{ organisation_id: string; connection_id: string; kind_id: string }>`
-      SELECT organisation_id, connection_id, kind_id FROM ingestion_push_target(${hash})
+    const { rows } = await sql<{
+      organisation_id: string;
+      connection_id: string;
+      kind_id: string;
+      pending: boolean;
+    }>`
+      SELECT organisation_id, connection_id, kind_id, pending FROM ingestion_push_target(${hash})
     `.execute(c.db);
     const target = rows[0];
     const connector = target && c.connector(target.kind_id);
@@ -58,6 +64,23 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
     }
     const kind = target.kind_id;
     const connectionId = target.connection_id;
+
+    // U11 NFR5.24: a token handed out but not yet reported back only answers the provider's
+    // handshake (no secret exists yet); anything else to it is accepted and dropped.
+    if (target.pending) {
+      const byToken = await hitLimit(c.db, LIMITS.connectorPushToken, hash, c.now());
+      if (!byToken.allowed) throw limited(kind, byToken.retryAfterSeconds);
+      const verdict = await connector.verifyPush({
+        headers: input.headers,
+        query: input.query,
+        body: input.body,
+        secret: '',
+      });
+      if (verdict.valid && verdict.challengeResponse)
+        return { kind: 'challenge', response: verdict.challengeResponse };
+      reject(kind, 'pending', connectionId);
+      return ACCEPTED;
+    }
 
     const org = target.organisation_id;
     const live = await c.inOrg(org, async (trx) => {
@@ -89,6 +112,7 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
     if (!opened.ok) throw new ProblemError('internal');
     const verdict = await connector.verifyPush({
       headers: input.headers,
+      query: input.query,
       body: input.body,
       secret: opened.key,
     });

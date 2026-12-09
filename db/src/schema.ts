@@ -613,7 +613,11 @@ export interface ConnectionsTable {
 export interface PushSubscriptionsTable {
   connection_id: string;
   organisation_id: string;
-  token_hash: string;
+  /** Null while a first subscribe is pending (U11 NFR5.24). */
+  token_hash: string | null;
+  /** U11 NFR5.24: the token of a subscribe in progress; matches for 10 minutes. */
+  pending_token_hash: string | null;
+  pending_since: Timestamp | null;
   provider_subscription_id: string | null;
   sealed_secret: ColumnType<SealedJson | null, string | null | undefined, string | null>;
   expires_at: Timestamp | null;

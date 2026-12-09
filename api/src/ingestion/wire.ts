@@ -213,11 +213,13 @@ const sealedJson = z
   })
   .strict();
 
+const pushTokenField = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
 export const pushRecordBody = z.discriminatedUnion('status', [
   z
     .object({
       status: z.literal('subscribed'),
-      pushToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+      pushToken: pushTokenField,
       subscriptionId: z.string().min(1).max(400),
       expiresAt: z.iso.datetime({ offset: true }).nullable(),
       sealedSecret: sealedJson,
@@ -227,9 +229,11 @@ export const pushRecordBody = z.discriminatedUnion('status', [
     .object({
       status: z.literal('renewed'),
       expiresAt: z.iso.datetime({ offset: true }).nullable(),
+      /** U11: the pending token api handed out with this renewal. */
+      pushToken: pushTokenField.optional(),
     })
     .strict(),
-  z.object({ status: z.literal('failed'), code }).strict(),
+  z.object({ status: z.literal('failed'), code, pushToken: pushTokenField.optional() }).strict(),
   z.object({ status: z.literal('removed') }).strict(),
 ]);
 export type PushRecordBody = z.infer<typeof pushRecordBody>;
