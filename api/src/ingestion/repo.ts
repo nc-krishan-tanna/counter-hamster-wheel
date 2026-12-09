@@ -692,6 +692,110 @@ export async function deletePushSubscription(trx: OrgTransaction, connectionId: 
   await trx.deleteFrom('push_subscriptions').where('connection_id', '=', connectionId).execute();
 }
 
+// ---------- pending push changes (U12 BR5.7) ----------
+
+/** BR5.7: the most pending push changes one connection keeps. */
+export const MAX_PENDING_PUSH_CHANGES = 1_000;
+
+export interface PendingPushChange {
+  type: 'upsert' | 'delete';
+  externalId: string;
+  scopeId: string | null;
+  receivedAt: Date;
+}
+
+/**
+ * Saves a push's changes, one row per document (the latest winning), then drops the oldest past
+ * 1,000 and returns how many it dropped. The connection row is locked first, so two pushes at
+ * once cannot both leave more than the cap (NFR design review).
+ */
+export async function savePushChanges(
+  trx: OrgTransaction,
+  connectionId: string,
+  changes: readonly {
+    type: 'upsert' | 'delete';
+    externalId: string;
+    scopeId?: string | undefined;
+  }[],
+  now: Date,
+): Promise<number> {
+  const latest = new Map(changes.map((c) => [c.externalId, c]));
+  if (latest.size === 0) return 0;
+  await trx
+    .selectFrom('connections')
+    .select('connection_id')
+    .where('connection_id', '=', connectionId)
+    .forUpdate()
+    .execute();
+  await trx
+    .insertInto('push_pending_changes')
+    .values(
+      [...latest.values()].map((c) => ({
+        organisation_id: currentOrganisation(),
+        connection_id: connectionId,
+        external_id: c.externalId,
+        change_type: c.type,
+        scope_id: c.scopeId ?? null,
+        received_at: now,
+      })),
+    )
+    .onConflict((oc) =>
+      oc.columns(['connection_id', 'external_id']).doUpdateSet((eb) => ({
+        change_type: eb.ref('excluded.change_type'),
+        scope_id: eb.ref('excluded.scope_id'),
+        received_at: eb.ref('excluded.received_at'),
+      })),
+    )
+    .execute();
+  const dropped = await sql`
+    DELETE FROM push_pending_changes
+     WHERE connection_id = ${connectionId}
+       AND external_id IN (
+         SELECT external_id FROM push_pending_changes
+          WHERE connection_id = ${connectionId}
+          ORDER BY received_at DESC, external_id DESC
+         OFFSET ${MAX_PENDING_PUSH_CHANGES})
+  `.execute(trx);
+  return Number(dropped.numAffectedRows ?? 0);
+}
+
+/** The rows received at or before `upTo` (the run's claim), oldest first. */
+export async function readPushChanges(
+  trx: OrgTransaction,
+  connectionId: string,
+  upTo: Date,
+): Promise<PendingPushChange[]> {
+  const rows = await trx
+    .selectFrom('push_pending_changes')
+    .select(['change_type', 'external_id', 'scope_id', 'received_at'])
+    .where('connection_id', '=', connectionId)
+    .where('received_at', '<=', upTo)
+    .orderBy('received_at')
+    .orderBy('external_id')
+    .limit(MAX_PENDING_PUSH_CHANGES)
+    .execute();
+  return rows.map((r) => ({
+    type: r.change_type,
+    externalId: r.external_id,
+    scopeId: r.scope_id,
+    receivedAt: new Date(r.received_at),
+  }));
+}
+
+/** Deletes exactly the rows received at or before `upTo`; a row replaced after it stays. */
+export async function clearPushChanges(
+  trx: OrgTransaction,
+  connectionId: string,
+  upTo: Date,
+): Promise<number> {
+  const result = await trx
+    .deleteFrom('push_pending_changes')
+    .where('connection_id', '=', connectionId)
+    .where('received_at', '<=', upTo)
+    .executeTakeFirst();
+  return Number(result.numDeletedRows);
+}
+
 /** NFR4.11 listener guard: one stretch per connection, held until `until`. */
 export async function claimListener(
   trx: OrgTransaction,

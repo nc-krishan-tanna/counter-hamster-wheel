@@ -9,10 +9,12 @@
  */
 import { sql } from 'kysely';
 import { openKey, sealedFromJson } from '@ce/db/ai-key-seal';
+import { checkPushChanges } from '@ce/connectors/check';
 import type { PushVerification } from '@ce/connectors/contract';
 import { hitLimit, LIMITS } from '../access/rate-limits.ts';
 import { ProblemError } from '../domain/errors.ts';
 import type { IngestionCore } from './core.ts';
+import * as repo from './repo.ts';
 import { tokenHash } from './push-service.ts';
 import type { SyncService } from './sync-service.ts';
 
@@ -64,11 +66,16 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
     }
     const kind = target.kind_id;
     const connectionId = target.connection_id;
+    // U12 NFR5.6: a hand-set-up kind sends all its events to one token, so it gets the higher limit.
+    const tokenRule =
+      connector.manifest.pushSetup === 'manual'
+        ? LIMITS.connectorPushTokenManual
+        : LIMITS.connectorPushToken;
 
     // U11 NFR5.24: a token handed out but not yet reported back only answers the provider's
     // handshake (no secret exists yet); anything else to it is accepted and dropped.
     if (target.pending) {
-      const byToken = await hitLimit(c.db, LIMITS.connectorPushToken, hash, c.now());
+      const byToken = await hitLimit(c.db, tokenRule, hash, c.now());
       if (!byToken.allowed) throw limited(kind, byToken.retryAfterSeconds);
       const verdict = await connector.verifyPush({
         headers: input.headers,
@@ -93,7 +100,7 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
       return trx
         .selectFrom('connections as c')
         .innerJoin('push_subscriptions as p', 'p.connection_id', 'c.connection_id')
-        .select(['c.state', 'p.sealed_secret as sealedSecret'])
+        .select(['c.state', 'c.scopes', 'p.sealed_secret as sealedSecret'])
         .where('c.connection_id', '=', connectionId)
         .executeTakeFirst();
     });
@@ -102,7 +109,7 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
       return ACCEPTED;
     }
 
-    const byToken = await hitLimit(c.db, LIMITS.connectorPushToken, hash, c.now());
+    const byToken = await hitLimit(c.db, tokenRule, hash, c.now());
     if (!byToken.allowed) throw limited(kind, byToken.retryAfterSeconds);
 
     const opened = openKey(c.keyring, sealedFromJson(live.sealedSecret), {
@@ -121,12 +128,24 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
       throw new ProblemError('unauthenticated');
     }
 
+    // U12 BR5.7, NFR5.31: only well-formed changes in chosen scopes are kept; a connector that
+    // breaks the contract has its changes dropped, and the sync's listing still catches up.
+    const checked = checkPushChanges(verdict.changes);
+    const chosen = new Set(live.scopes.map((s) => s.scopeId));
+    const changes = checked.ok
+      ? checked.changes.filter((ch) => ch.scopeId !== undefined && chosen.has(ch.scopeId))
+      : [];
+
     const jobId = await c.inOrg(org, async (trx) => {
       await trx
         .updateTable('push_subscriptions')
         .set({ last_push_at: c.now() })
         .where('connection_id', '=', connectionId)
         .execute();
+      if (changes.length > 0) {
+        const dropped = await repo.savePushChanges(trx, connectionId, changes, c.now());
+        if (dropped > 0) c.metrics.pushChangesDropped.inc({ kind }, dropped);
+      }
       return sync.queueSyncIn(trx, connectionId, 'push');
     });
     c.metrics.pushReceived.inc({ kind });
@@ -136,6 +155,8 @@ export function createPushIntake(c: IngestionCore, sync: Pick<SyncService, 'queu
       connectionId,
       kindId: kind,
       ...(jobId ? { jobId } : {}),
+      // The refused changes are logged as a code and a count only, never their ids.
+      ...(checked.ok ? {} : { code: 'changes-refused', count: checked.count }),
     });
     return verdict.challengeResponse
       ? { kind: 'challenge', response: verdict.challengeResponse }

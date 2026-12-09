@@ -5,6 +5,7 @@
  * content except `excerptIndex` (offsets and hashes) and the metadata a document already has.
  */
 import { z } from 'zod';
+import type { Change } from '@ce/connectors/contract';
 
 const uuid = z.uuid();
 const key = z.string().min(1).max(600);
@@ -39,6 +40,12 @@ export type StartAnswer =
         ciphertext: string;
         authTag: string;
       } | null;
+      /**
+       * U12 BR5.7: the pending push changes received at or before the claim, oldest first (at most
+       * 1,000), and the claim time to send back with `finish`. Absent when there are none.
+       */
+      pushChanges?: Change[];
+      pushChangesUpTo?: string;
     };
 
 const metadata = z
@@ -155,6 +162,8 @@ export const finishBody = z
     /** Worker-reported object-store failures, so api's alert sees them (infrastructure Minors). */
     storageErrors: z.number().int().min(0).default(0),
     durationMs: z.number().int().min(0).optional(),
+    /** U12 BR5.7: the start answer's `pushChangesUpTo`; those rows are cleared on a finish without failure. */
+    pushChangesUpTo: z.iso.datetime().optional(),
   })
   .strict();
 export type FinishBody = z.input<typeof finishBody>;

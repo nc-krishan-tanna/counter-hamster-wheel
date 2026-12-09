@@ -13,6 +13,7 @@ import { checkDocument } from '@ce/connectors/check';
 import {
   ConnectorError,
   MAX_RAW_BYTES,
+  type ChangePage,
   type Connector,
   type Credentials,
   type OperationName,
@@ -160,10 +161,17 @@ export function createSyncHandler(d: SyncHandlerDeps) {
       const chosen = new Set(scopes.map((s) => s.scopeId));
       let cursor = start.cursor;
       const store = objectStore.forOrganisation(org);
+      // U12 BR5.7: a push's pending changes go first, as a page that leaves the cursor alone.
+      let pushed: ChangePage | null = start.pushChanges?.length
+        ? { changes: start.pushChanges, nextCursor: null, hasMore: true }
+        : null;
       while (scopes.length > 0) {
-        const page = await runCall(callOpts('listChanges'), (ctx) =>
-          connector.listChanges({ credentials, scopes, cursor, pageSize: limits.pageSize }, ctx),
-        );
+        const page =
+          pushed ??
+          (await runCall(callOpts('listChanges'), (ctx) =>
+            connector.listChanges({ credentials, scopes, cursor, pageSize: limits.pageSize }, ctx),
+          ));
+        pushed = null;
         type Ready = {
           externalId: string;
           scopeId: string;
@@ -328,6 +336,7 @@ export function createSyncHandler(d: SyncHandlerDeps) {
       continue: more && !failure,
       storageErrors: counts.storageErrors,
       durationMs: Math.round(performance.now() - started),
+      ...(start.pushChangesUpTo ? { pushChangesUpTo: start.pushChangesUpTo } : {}),
     };
     if (m) {
       const kind = { kind: start.kindId };

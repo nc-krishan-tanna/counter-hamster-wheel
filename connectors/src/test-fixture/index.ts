@@ -13,6 +13,7 @@ import {
   type Connector,
   type ConnectorErrorCode,
   type FetchedDocument,
+  type Manifest,
   type ScopeOption,
 } from '../contract.ts';
 
@@ -54,6 +55,8 @@ interface Source {
 
 const sources = new Map<string, Source>();
 let counter = 0;
+/** U12: the kind's scripted `pushSetup` (absent unless a test sets it). */
+let pushSetup: Manifest['pushSetup'];
 
 const generated = (token: string, n: number): FetchedDocument => ({
   externalId: `doc-${n}`,
@@ -114,6 +117,14 @@ export const testFixture = {
     s.documents.set(externalId, doc);
     s.log.push({ type: 'upsert', externalId, scopeId });
   },
+  /** U12: a document the source holds but its change log does not show (only a push brings it). */
+  setDocument(token: string, doc: FetchedDocument) {
+    source(token).documents.set(doc.externalId, doc);
+  },
+  /** U12: the kind's `pushSetup`; `reset` clears it. */
+  setPushSetup(value: Manifest['pushSetup']) {
+    pushSetup = value;
+  },
   remove(token: string, externalId: string, scopeId = 'folder-1') {
     const s = source(token);
     s.documents.delete(externalId);
@@ -124,6 +135,7 @@ export const testFixture = {
   listening: (token: string) => source(token).listening,
   reset() {
     sources.clear();
+    pushSetup = undefined;
   },
 };
 
@@ -152,6 +164,9 @@ export function createTestFixtureConnector(): Connector {
       scopeKinds: ['folder', 'channel'],
       credentialFields: [{ name: 'token', label: 'Test token', secret: true }],
       pushMode: 'webhook',
+      get pushSetup() {
+        return pushSetup;
+      },
     },
 
     async describeScopes(credentials) {
@@ -260,7 +275,12 @@ export function createTestFixtureConnector(): Connector {
             body: headers['x-test-challenge'],
           },
         };
-      return { valid: headers['x-test-signature'] === secret };
+      // U12: `x-test-changes` (JSON) is returned as the push's changes, unchecked.
+      const changes = headers['x-test-changes'];
+      return {
+        valid: headers['x-test-signature'] === secret,
+        ...(changes ? { changes: JSON.parse(changes) as Change[] } : {}),
+      };
     },
 
     async listen({ credentials, onChange }, ctx) {

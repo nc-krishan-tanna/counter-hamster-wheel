@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u12-connector-slack",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.4" },
+    { "id": "NFR2", "status": "N/A", "target": "U12 gives no answers; answering in Slack is U16" },
+    { "id": "NFR3", "status": "N/A", "target": "U12 has no map or list screen" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.14" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.27, NFR5.28, NFR5.29, NFR5.30, NFR5.31, NFR5.32" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.9, NFR6.10" },
+    { "id": "NFR7", "status": "N/A", "target": "U12 builds no web screens (U19 builds Settings)" },
+    { "id": "NFR8", "status": "N/A", "target": "U12 builds no web screens (U19 builds Settings)" },
+    { "id": "NFR9", "status": "N/A", "target": "item history is U3; U12 stores nothing" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.11" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.5" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.17, NFR12.18, NFR12.19, NFR12.20, NFR12.21, NFR12.22" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.12" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.6" },
+    { "id": "NFR15", "status": "N/A", "target": "U12 stores nothing; U8 stores what it reads in the hosting region (U8 NFR15.1)" }
+  ]
+}

@@ -30,6 +30,7 @@ import * as m0016 from './migrations/0016_risk_settings.ts';
 import * as m0017 from './migrations/0017_notifications_freshness.ts';
 import * as m0018 from './migrations/0018_ingestion.ts';
 import * as m0019 from './migrations/0019_push_pending.ts';
+import * as m0020 from './migrations/0020_push_changes.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
 import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
@@ -55,6 +56,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0017_notifications_freshness': m0017,
   '0018_ingestion': m0018,
   '0019_push_pending': m0019,
+  '0020_push_changes': m0020,
 };
 
 const SYSTEM_ROLE = 'ce_system';

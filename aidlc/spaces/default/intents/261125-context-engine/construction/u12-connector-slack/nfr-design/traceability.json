@@ -1,0 +1,23 @@
+{
+  "stage": "nfr-design",
+  "unit": "u12-connector-slack",
+  "upstream_ids": ["NFR5.3", "NFR5.9", "NFR6.1", "NFR14.1", "NFR5.27", "NFR5.28", "NFR5.4", "NFR5.29", "NFR5.30", "NFR5.31", "NFR5.32", "NFR6.9", "NFR6.10", "NFR6.2", "NFR14.6", "NFR5.6"],
+  "coverage": [
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: Module and boundary, bot token, signing secret and push secret sealed and stored by U8 (U8-owned; U12 relies on it)" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: Credentials, token and secret passed as arguments for one call; U8 opens them per call" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md: Event loss, connectorPushTokenManual 600 a minute for pushSetup manual kinds; per-address limit unchanged; 429 with Retry-After" },
+    { "id": "NFR5.9", "status": "OK", "target": "security-design.md: Outbound calls, Slack ESLint block repeats U8's connectorForbidden patterns" },
+    { "id": "NFR5.27", "status": "OK", "target": "security-design.md: Permissions, frozen REQUIRED_PERMISSIONS equal to BR1.4 and the published manifest; x-oauth-scopes header check; recorder test of methods requested replaces the substring test" },
+    { "id": "NFR5.28", "status": "OK", "target": "security-design.md: Credentials, argument-only token and secret, Authorization header only, fixed messages, planted-marker test" },
+    { "id": "NFR5.29", "status": "OK", "target": "security-design.md: Outbound calls, client.ts fixed slack.com/api URL, typed method allow-list, form-encoded values, next_cursor as a value, ESLint ban, throwing global fetch stub" },
+    { "id": "NFR5.30", "status": "OK", "target": "security-design.md: Events, ordered checks: empty secret, timestamp age 300 s, signature shape, HMAC over raw bytes with timingSafeEqual and length check, parse last; printable 1-200 challenge" },
+    { "id": "NFR5.31", "status": "OK", "target": "security-design.md: Events, channel id ^[CG][A-Z0-9]{2,30}$ (D removed), at most 100 changes; The U8 push changes, chosen-scope filter and 1,000 cap; Event loss, threat answer restated" },
+    { "id": "NFR5.32", "status": "OK", "target": "security-design.md: Credentials, zod token and secret; Limits, cursor size checks; Outbound calls, zod answer schemas to unavailable" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: Content stays inside results, codes, permissions and channel ids only; U8 allow-list; no logging (lint)" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md: Content stays inside results, raw content follows FR12.2 via U8" },
+    { "id": "NFR6.9", "status": "OK", "target": "security-design.md: Content stays inside results, errors.ts templates, planted-marker test over channel names, text, file names and user names" },
+    { "id": "NFR6.10", "status": "OK", "target": "security-design.md: Content stays inside results, conversations.list public and private only, no file URL requested; Events, D ids refused everywhere" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: The U8 push changes, push_pending_changes with organisation_id and U8 row-level policy, cascade on connection removal, cross-organisation test" },
+    { "id": "NFR14.6", "status": "OK", "target": "security-design.md: Module and boundary, no state between calls; team id as externalAccountId and Enterprise Grid refused (BR1.2)" }
+  ]
+}

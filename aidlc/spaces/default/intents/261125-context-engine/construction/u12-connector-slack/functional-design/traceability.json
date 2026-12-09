@@ -1,0 +1,29 @@
+{
+  "stage": "functional-design",
+  "unit": "u12-connector-slack",
+  "upstream_ids": ["AC1.3.1", "AC1.3.2", "AC1.3.3"],
+  "coverage": [
+    { "id": "AC1.3.1", "status": "OK", "target": "BR1.1, BR1.2, BR3.1, BR3.2, BR3.6, BR3.7, BR4.1, BR5.4" },
+    { "id": "AC1.3.2", "status": "OK", "target": "BR2.1, BR3.2, BR5.4" },
+    { "id": "AC1.3.3", "status": "OK", "target": "BR1.3, BR6.1" }
+  ],
+  "reverse": [
+    { "id": "BR1.4", "status": "N/A", "target": "read-only permissions, only what is used (NFR5, Q1)" },
+    { "id": "BR2.2", "status": "N/A", "target": "at most 100 channels for Slack's read limits (FR12.4)" },
+    { "id": "BR2.3", "status": "N/A", "target": "Settings warnings for private and shared channels (FR12.4, Q2)" },
+    { "id": "BR3.3", "status": "N/A", "target": "system messages ignored (FR5.4)" },
+    { "id": "BR3.4", "status": "N/A", "target": "C4 page size and time limit" },
+    { "id": "BR3.5", "status": "N/A", "target": "a vanished or unreadable channel fails the check (FR5.7)" },
+    { "id": "BR4.2", "status": "N/A", "target": "Slack markup to plain text (FR5.4)" },
+    { "id": "BR4.3", "status": "N/A", "target": "title, link, author and time within C4 limits (AC1.6.2)" },
+    { "id": "BR4.4", "status": "N/A", "target": "a thread that is gone cannot be fetched (FR5.4)" },
+    { "id": "BR5.1", "status": "N/A", "target": "subscribe hands over the signing secret (Q5)" },
+    { "id": "BR5.2", "status": "N/A", "target": "event signature and age check (NFR5, Q5)" },
+    { "id": "BR5.3", "status": "N/A", "target": "Slack's address check answered (Q5)" },
+    { "id": "BR5.5", "status": "N/A", "target": "renew and unsubscribe change nothing at Slack (Q5)" },
+    { "id": "BR5.6", "status": "N/A", "target": "2-minute checks kept with events on (Q4, Q5)" },
+    { "id": "BR5.7", "status": "N/A", "target": "two additive C4 changes (FR5.1, Q5)" },
+    { "id": "BR6.2", "status": "N/A", "target": "ctx.fetch to Slack only, no logs (NFR5, NFR6)" },
+    { "id": "BR6.3", "status": "N/A", "target": "limits without instant events, shown in Settings (Q4, Q5)" }
+  ]
+}

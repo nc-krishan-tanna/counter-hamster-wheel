@@ -236,6 +236,43 @@ export default defineConfig(
     },
   },
   {
+    // U12 NFR5.29: the Slack connector reaches Slack only through ctx.fetch, never an SDK.
+    files: ['connectors/src/slack/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the fetch in the call context (NFR5.29).' },
+        { name: 'XMLHttpRequest', message: 'Slack calls go through ctx.fetch only (NFR5.29).' },
+        { name: 'WebSocket', message: 'Slack calls go through ctx.fetch only (NFR5.29).' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...connectorForbidden.patterns,
+            {
+              group: [
+                'node:http',
+                'node:https',
+                'node:net',
+                'node:tls',
+                'node:dgram',
+                'http',
+                'https',
+                'net',
+                'tls',
+                'dgram',
+                'undici',
+                '@slack/*',
+              ],
+              message: 'Slack calls go through ctx.fetch only (C4, NFR5.29).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // U8 BR7.4: no database imports in the worker's ingestion code.
     files: ['worker/src/ingestion/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },

@@ -12,6 +12,10 @@ export const SUPPORTED_CONTRACT_VERSIONS: readonly number[] = [1];
 
 export const SCOPE_KINDS = ['folder', 'channel', 'meeting', 'project', 'none'] as const;
 export const PUSH_MODES = ['none', 'webhook', 'listen'] as const;
+/** U12 (C4 change): how a webhook push is set up at the provider. */
+export const PUSH_SETUPS = ['api', 'manual'] as const;
+/** U12 (C4 change): the most changes one push may carry. */
+export const MAX_PUSH_CHANGES = 100;
 export const DOCUMENT_KINDS = ['document', 'message', 'transcript', 'export'] as const;
 /** BR1.2: the most text one document may carry. */
 export const MAX_TEXT_CHARS = 5_000_000;
@@ -111,6 +115,12 @@ export const manifestSchema = z
       .describe(
         'none; webhook (the provider calls our public address); listen (the worker keeps a connection open).',
       ),
+    pushSetup: z
+      .enum(PUSH_SETUPS)
+      .optional()
+      .describe(
+        'U12: api (subscribe sets the push up; the default) or manual (the Admin pastes the push address into the provider; 600 pushes a minute per address).',
+      ),
   })
   .strict();
 export type Manifest = z.infer<typeof manifestSchema>;
@@ -171,10 +181,30 @@ export interface ChangePage {
   hasMore: boolean;
 }
 
+/** A `Change` as data, for checking what a push carries (U12 BR5.7). */
+export const changeSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('upsert'),
+      externalId: z.string().min(1).max(400),
+      scopeId: z.string().min(1).max(400),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('delete'),
+      externalId: z.string().min(1).max(400),
+      scopeId: z.string().min(1).max(400).optional(),
+    })
+    .strict(),
+]);
+
 export interface PushVerification {
   valid: boolean;
   /** When the provider asks for a handshake, what to answer it with. */
   challengeResponse?: { status: number; contentType: string; body: string };
+  /** U12: what the push says changed (at most 100), applied by the next sync before `listChanges`. */
+  changes?: Change[];
 }
 
 export interface Connector {

@@ -174,6 +174,7 @@ export const INGESTION_ALERT_METRICS = {
   storageErrors: 'ingestion_storage_errors_total',
   breakerOpen: 'ingestion_breaker_open',
   pushRejected: 'ingestion_push_rejected_total',
+  pushChangesDropped: 'ingestion_push_changes_dropped_total',
 } as const;
 
 /** One kind and health's connections, as counts only (no organisation, no id). */
@@ -276,6 +277,12 @@ export function createIngestionApiMetrics(
       name: INGESTION_ALERT_METRICS.pushRejected,
       help: 'Rejected provider pushes, by kind and reason',
       labelNames: ['kind', 'reason'] as const,
+      registers: [registry],
+    }),
+    pushChangesDropped: new Counter({
+      name: INGESTION_ALERT_METRICS.pushChangesDropped,
+      help: 'Pending push changes dropped past 1,000 per connection, by kind (U12 BR5.7)',
+      labelNames: ['kind'] as const,
       registers: [registry],
     }),
     pushToJob: new Histogram({

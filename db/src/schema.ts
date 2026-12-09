@@ -625,6 +625,16 @@ export interface PushSubscriptionsTable {
   listener_until: Timestamp | null;
 }
 
+/** U12 BR5.7: a change a push carried, waiting for the next sync run (ids only). */
+export interface PushPendingChangesTable {
+  organisation_id: string;
+  connection_id: string;
+  external_id: string;
+  change_type: 'upsert' | 'delete';
+  scope_id: string | null;
+  received_at: Timestamp;
+}
+
 export interface SourceDocumentsTable {
   source_document_id: Generated<string>;
   organisation_id: string;
@@ -719,6 +729,7 @@ export interface Database {
   connector_kind_breakers: ConnectorKindBreakersTable;
   connections: ConnectionsTable;
   push_subscriptions: PushSubscriptionsTable;
+  push_pending_changes: PushPendingChangesTable;
   source_documents: SourceDocumentsTable;
   source_document_versions: SourceDocumentVersionsTable;
   sync_runs: SyncRunsTable;
