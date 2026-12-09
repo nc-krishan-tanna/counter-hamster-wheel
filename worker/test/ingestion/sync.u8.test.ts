@@ -316,11 +316,12 @@ describe('connection.sync', () => {
       expect(await versions()).toEqual([]);
       const objects = await f.store.forOrganisation(f.s.acme.organisationId).list();
       expect(objects.length).toBeGreaterThan(0);
-      // The killed worker never finished: its claim runs out after 10 minutes.
-      await f.su(
-        `UPDATE connections SET sync_running_until = now() - interval '1 second' WHERE connection_id = $1`,
-        [connectionId],
-      );
+      // The killed worker never finished: its claim runs out after 10 minutes. Expire it by the
+      // service's own (frozen) clock, not the database's, or a slow run sees it still held.
+      await f.su(`UPDATE connections SET sync_running_until = $2 WHERE connection_id = $1`, [
+        connectionId,
+        new Date(f.clock.now.getTime() - 1000),
+      ]);
       await run();
       expect(await versions()).toHaveLength(1);
       expect(await f.jobs('content.changed')).toHaveLength(1);
