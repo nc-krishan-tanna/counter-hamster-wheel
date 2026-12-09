@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMicrosoftConnector } from '../../src/microsoft/index.ts';
 import { clearTokenCache } from '../../src/microsoft/token.ts';
 import { DOWNLOAD, MIME, type FakeMicrosoft } from './fake-microsoft.ts';
-import { HOUR, ago, credentials, ctxOf, world } from './helpers.ts';
+import { HOUR, ago, credentials, ctxOf, useFakeClock, world } from './helpers.ts';
 
 const connector = createMicrosoftConnector();
 const fetchDoc = (fake: FakeMicrosoft, externalId: string) =>
@@ -140,7 +140,12 @@ describe('fetching files', () => {
 
 /** fetchDocument for conversations and transcripts (BR4.4 to BR4.8). */
 describe('fetching conversations and transcripts', () => {
-  beforeEach(() => clearTokenCache());
+  // The fixtures are dated from now; pin the clock so the fixed 2026-12-08 day holds.
+  beforeEach(() => {
+    clearTokenCache();
+    useFakeClock();
+  });
+  afterEach(() => vi.useRealTimers());
 
   it('a thread gives root and replies oldest first as "<author> (<time>):" blocks, without deleted replies', async () => {
     const fake = world();
