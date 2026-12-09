@@ -17,6 +17,13 @@ export const DOCUMENT_KINDS = ['document', 'message', 'transcript', 'export'] as
 export const MAX_TEXT_CHARS = 5_000_000;
 /** BR3.8: the largest raw file a connector may hand over. */
 export const MAX_RAW_BYTES = 25 * 1024 * 1024;
+/** U11 BR4.1: raw bytes U8 extracts itself when a document carries no text (NFR6.8). */
+export const EXTRACTABLE_MEDIA_TYPES: readonly string[] = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+];
 
 export type ScopeKind = (typeof SCOPE_KINDS)[number];
 export type PushMode = (typeof PUSH_MODES)[number];
@@ -133,14 +140,23 @@ export const fetchedDocumentSchema = z
     text: z
       .string()
       .max(MAX_TEXT_CHARS)
-      .describe('The plain text, at most 5,000,000 characters; empty text is skipped.'),
+      .optional()
+      .describe(
+        'The plain text, at most 5,000,000 characters; empty text is skipped. Optional only with raw PDF, DOCX, PPTX or XLSX bytes, which U8 extracts.',
+      ),
     raw: z
       .instanceof(Uint8Array)
       .optional()
       .describe('The original bytes, at most 25 MB; stored only under the keep-raw policy.'),
     mediaType: z.string().max(200).optional().describe('The media type of the raw bytes.'),
   })
-  .strict();
+  .strict()
+  .refine(
+    (d) =>
+      d.text !== undefined ||
+      (d.raw !== undefined && EXTRACTABLE_MEDIA_TYPES.includes(d.mediaType ?? '')),
+    { message: 'text, or raw bytes of an extractable media type', path: ['text'] },
+  );
 export type FetchedDocument = z.infer<typeof fetchedDocumentSchema>;
 
 /** One entry of a `listChanges` page: something changed, or was deleted (U8 additive change). */
@@ -195,6 +211,8 @@ export interface Connector {
   ): Promise<void>;
   verifyPush?(input: {
     headers: Record<string, string>;
+    /** The push address's query string (U11: Graph's `validationToken`), at most 10 keys. */
+    query: Record<string, string>;
     body: Uint8Array;
     secret: string;
   }): Promise<PushVerification>;
@@ -272,7 +290,7 @@ export const OPERATIONS: readonly {
     name: 'verifyPush',
     requiredWhen: 'webhook',
     timeoutSeconds: null,
-    signature: '({ headers, body, secret }) -> { valid, challengeResponse? }',
+    signature: '({ headers, query, body, secret }) -> { valid, challengeResponse? }',
     description:
       "Checks a provider's call to the push address, and answers its handshake when it asks; no network call.",
   },

@@ -1,0 +1,26 @@
+{
+  "stage": "nfr-design",
+  "unit": "u11-connector-microsoft",
+  "upstream_ids": ["NFR5.3", "NFR5.9", "NFR6.1", "NFR14.1", "NFR5.24", "NFR5.26", "NFR5.19", "NFR5.20", "NFR5.4", "NFR5.21", "NFR5.22", "NFR5.23", "NFR5.25", "NFR6.6", "NFR6.7", "NFR6.2", "NFR6.8", "NFR14.5", "NFR5.6"],
+  "coverage": [
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: Push, secret returned to U8 which seals it (U8-owned; U11 relies on it)" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: Credentials and the secret, secret passed as an argument for one mint; U8 opens it per call" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md: The U8 push changes, per-token rate limit applies to pending tokens; U8's route answers probes" },
+    { "id": "NFR5.9", "status": "OK", "target": "security-design.md: Outbound calls, Microsoft ESLint block repeats U8's connectorForbidden patterns" },
+    { "id": "NFR5.19", "status": "OK", "target": "security-design.md: Tokens and permissions, frozen REQUIRED_PERMISSIONS and no-Write source test" },
+    { "id": "NFR5.20", "status": "OK", "target": "security-design.md: Credentials and the secret, per-mint MSAL instance, fixed messages, planted-marker test" },
+    { "id": "NFR5.21", "status": "OK", "target": "security-design.md: Tokens and permissions, SHA-256-keyed cache, 5-minute margin, 1,000 entries, testConnection bypasses cache" },
+    { "id": "NFR5.22", "status": "OK", "target": "security-design.md: Outbound calls, client.ts fixed host, nextLink host check, download URL via ctx.fetch, ESLint ban, throwing global fetch stub" },
+    { "id": "NFR5.23", "status": "OK", "target": "security-design.md: Push, randomBytes(32), printable 1-1,024 validationToken echo, timingSafeEqual on every clientState" },
+    { "id": "NFR5.24", "status": "OK", "target": "security-design.md: The U8 push changes, migration 0019 pending_token_hash with 10-minute life, record() never drops a live row, intake pending branch uses only challengeResponse, query passed through" },
+    { "id": "NFR5.25", "status": "OK", "target": "security-design.md: Credentials and the secret, zod GUIDs and secret length; Limits, cursor size check; schemas.ts" },
+    { "id": "NFR5.26", "status": "OK", "target": "security-design.md: Tokens and permissions, shared 403 fresh-token check in client.ts for every operation; Refused scopes and the whole check (restated honestly)" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md: Content stays inside results, codes and ids only; no logging (lint)" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md: Content stays inside results, raw content only to Admins via U8" },
+    { "id": "NFR6.6", "status": "OK", "target": "security-design.md: Content stays inside results, errors.ts templates, planted-marker test" },
+    { "id": "NFR6.7", "status": "OK", "target": "security-design.md: Content stays inside results, group chats only, refused non-group chat ids; U19 warning" },
+    { "id": "NFR6.8", "status": "OK", "target": "security-design.md: Raw-only documents, U8 upload extractor and policy-based deletion" },
+    { "id": "NFR14.1", "status": "OK", "target": "security-design.md: Module and boundary, no state but the token cache; U8 row-level security" },
+    { "id": "NFR14.5", "status": "OK", "target": "security-design.md: Tokens and permissions, tid as externalAccountId; cache keyed by tenant, client and secret hash" }
+  ]
+}

@@ -7,10 +7,8 @@
  * The scratch folder is removed whatever happens. A store that cannot be reached is reported (so
  * api's alert counts it) and the job retries; on its last attempt the upload is `damaged`.
  */
-import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { hashText } from '@ce/api/ingestion/content-hash';
@@ -22,7 +20,6 @@ import {
   type ObjectStore,
 } from '@ce/api/ingestion/object-store';
 import {
-  UNREADABLE_REASONS,
   uploadJobPayload,
   type UploadResultBody,
   type UploadTaskAnswer,
@@ -30,11 +27,15 @@ import {
 import type { Job } from '@ce/api/jobs/job-queue';
 import type { WorkerIngestionMetrics } from '../metrics.ts';
 import type { IngestionApiClient } from './api-client.ts';
+import {
+  EXTRACT_BINARY,
+  EXTRACT_KILL_MS,
+  runTool,
+  scratchFolder,
+  type Extracted,
+} from './extract.ts';
 
-/** BR5.3: the tool is killed after this long. */
-export const EXTRACT_KILL_MS = 60_000;
-/** Where the worker image installs the tool (infrastructure design). */
-export const EXTRACT_BINARY = '/usr/local/bin/ce-extract';
+export { EXTRACT_BINARY, EXTRACT_KILL_MS };
 
 export interface UploadHandlerDeps {
   api: IngestionApiClient;
@@ -45,43 +46,6 @@ export interface UploadHandlerDeps {
   scratchRoot?: string;
   log?: (line: Record<string, unknown>) => void;
   metrics?: WorkerIngestionMetrics;
-}
-
-type Reason = (typeof UNREADABLE_REASONS)[number];
-type Extracted = { ok: true; text: string } | { ok: false; reason: Reason };
-
-/** Runs the tool once; resolves with its answer, or `damaged` for anything else. */
-function runTool(binary: string, folder: string, killAfterMs: number): Promise<Extracted> {
-  const input = join(folder, 'input');
-  const output = join(folder, 'output.json');
-  const damaged: Extracted = { ok: false, reason: 'damaged' };
-  return new Promise((resolve) => {
-    let child: ReturnType<typeof spawn>;
-    try {
-      child = spawn(binary, [input, output], { cwd: folder, env: {}, stdio: 'ignore' });
-    } catch {
-      return resolve(damaged);
-    }
-    const timer = setTimeout(() => child.kill('SIGKILL'), killAfterMs);
-    child.on('error', () => {
-      clearTimeout(timer);
-      resolve(damaged);
-    });
-    child.on('exit', (code) => {
-      clearTimeout(timer);
-      if (code !== 0) return resolve(damaged);
-      readFile(output, 'utf8')
-        .then((line) => {
-          const answer = JSON.parse(line) as Record<string, unknown>;
-          if (answer.ok === true && typeof answer.text === 'string')
-            return resolve({ ok: true, text: answer.text });
-          if (answer.ok === false && UNREADABLE_REASONS.includes(answer.reason as Reason))
-            return resolve({ ok: false, reason: answer.reason as Reason });
-          resolve(damaged);
-        })
-        .catch(() => resolve(damaged));
-    });
-  });
 }
 
 export function createUploadHandler(deps: UploadHandlerDeps) {
@@ -116,7 +80,7 @@ export function createUploadHandler(deps: UploadHandlerDeps) {
     const started = Date.now();
     const outcome = (value: string) => m?.uploads.inc({ outcome: value });
     // The canonical path: the tool refuses paths whose folders differ once resolved.
-    const folder = await realpath(await mkdtemp(join(deps.scratchRoot ?? tmpdir(), 'ce-extract-')));
+    const folder = await scratchFolder(deps.scratchRoot);
     try {
       let extracted: Extracted;
       try {

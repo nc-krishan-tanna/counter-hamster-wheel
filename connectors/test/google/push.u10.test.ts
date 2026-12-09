@@ -128,7 +128,7 @@ describe('push', () => {
   describe('verifyPush', () => {
     const secret = 'S'.repeat(43);
     const verify = (headers: Record<string, string>) =>
-      connector.verifyPush!({ headers, body: new Uint8Array(), secret });
+      connector.verifyPush!({ headers, query: {}, body: new Uint8Array(), secret });
 
     it('accepts the right token, on the sync handshake too, whatever the header case', async () => {
       expect(

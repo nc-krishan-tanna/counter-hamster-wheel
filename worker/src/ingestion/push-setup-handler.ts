@@ -88,7 +88,11 @@ export function createPushSetupHandler(d: PushSetupDeps) {
           throw error;
         });
         if (renewed) {
-          await report({ status: 'renewed', expiresAt: renewed.expiresAt });
+          await report({
+            status: 'renewed',
+            expiresAt: renewed.expiresAt,
+            pushToken: plan.pushToken,
+          });
           return;
         }
         const unsubscribe = connector?.unsubscribe?.bind(connector);
@@ -130,7 +134,8 @@ export function createPushSetupHandler(d: PushSetupDeps) {
     } catch (error) {
       const code = classify(error).code;
       log('job.failed', { organisationId: org, connectionId, operation: plan.action, code });
-      await report({ status: 'failed', code });
+      // U11 NFR5.24: api drops the pending token handed out for this attempt.
+      await report({ status: 'failed', code, pushToken: plan.pushToken });
     }
   };
 }

@@ -240,7 +240,17 @@ export function createTestFixtureConnector(): Connector {
         if (sub.subscriptionId === subscriptionId) sub.active = false;
     },
 
-    async verifyPush({ headers, secret }) {
+    async verifyPush({ headers, query, secret }) {
+      // U11: a Graph-style handshake, answered even before the secret exists.
+      if (query.validationToken)
+        return {
+          valid: true,
+          challengeResponse: {
+            status: 200,
+            contentType: 'text/plain',
+            body: query.validationToken,
+          },
+        };
       if (headers['x-test-challenge'])
         return {
           valid: headers['x-test-signature'] === secret,

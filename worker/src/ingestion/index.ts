@@ -61,6 +61,7 @@ export function workerIngestion(s: WorkerIngestionSettings) {
             store,
             limits: { pageSize: s.pageSize },
             metrics,
+            extract: { binary: s.extractBinary },
           }),
         },
         slots: s.syncConcurrency,

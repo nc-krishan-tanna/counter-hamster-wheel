@@ -7,12 +7,13 @@
 import { checkRegistry, type CheckResult } from './check.ts';
 import type { Connector } from './contract.ts';
 import { createGoogleConnector } from './google/index.ts';
+import { createMicrosoftConnector } from './microsoft/index.ts';
 import { createTestFixtureConnector } from './test-fixture/index.ts';
 
 export const BUILT_IN_KINDS: readonly string[] = ['upload'];
 
-/** Production connectors: U10 Google Workspace; U11 to U13 add theirs here. */
-const PRODUCTION: readonly (() => Connector)[] = [createGoogleConnector];
+/** Production connectors: U10 Google Workspace, U11 Microsoft 365; U12 and U13 add theirs here. */
+const PRODUCTION: readonly (() => Connector)[] = [createGoogleConnector, createMicrosoftConnector];
 
 /** The entries before checking; `test-fixture` only with the install's test flag (functional spec). */
 export function registryEntries(o: { testFlag: boolean }): Connector[] {

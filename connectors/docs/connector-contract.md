@@ -38,7 +38,7 @@ a signal that fires at the time limit. A call still running at its limit is aban
 | `subscribe` | push mode `webhook` | 30 s | `({ credentials, scopes, callbackUrl }, ctx) -> { subscriptionId, expiresAt, secret }` | Asks the provider to call callbackUrl when the chosen scopes change. |
 | `renew` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> { expiresAt }` | Extends a subscription that is about to expire. Throwing not-supported means "subscribe afresh": the worker unsubscribes the old one and subscribes again with a new callback address. |
 | `unsubscribe` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> void` | Ends a subscription, before the credentials are deleted. |
-| `verifyPush` | push mode `webhook` | none | `({ headers, body, secret }) -> { valid, challengeResponse? }` | Checks a provider's call to the push address, and answers its handshake when it asks; no network call. |
+| `verifyPush` | push mode `webhook` | none | `({ headers, query, body, secret }) -> { valid, challengeResponse? }` | Checks a provider's call to the push address, and answers its handshake when it asks; no network call. |
 | `listen` | push mode `listen` | none | `({ credentials, scopes, onChange }, ctx) -> void` | Keeps an outgoing connection open until ctx.signal ends the stretch, calling onChange when content changes. |
 
 `listChanges` returns `changes`: `{ type: "upsert", externalId, scopeId }` for something new or
@@ -55,7 +55,7 @@ opaque position of at most 4,000 characters; and `hasMore`.
 | `url` | Link to the original, at most 2,000 characters. |
 | `author` | At most 200 characters. |
 | `sourceTimestamp` | When it was last saved at the source, ISO 8601 with a time. |
-| `text` | The plain text, at most 5,000,000 characters; empty text is skipped. |
+| `text` | The plain text, at most 5,000,000 characters; empty text is skipped. Optional only with raw PDF, DOCX, PPTX or XLSX bytes, which U8 extracts. |
 | `raw` | The original bytes, at most 25 MB; stored only under the keep-raw policy. |
 | `mediaType` | The media type of the raw bytes. |
 

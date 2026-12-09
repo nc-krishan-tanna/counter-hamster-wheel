@@ -217,7 +217,7 @@ describe('U8 ingestion tables', () => {
       await expect(su(statement)).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('push_subscriptions.token_hash is unique; ingestion_push_target answers organisation, connection and kind only', async () => {
+  it('push_subscriptions.token_hash is unique; ingestion_push_target answers organisation, connection, kind and (U11) pending only', async () => {
     const org = s.globex.organisationId;
     const c = await connection(org);
     const hash = createHash('sha256').update(randomUUID()).digest('hex');
@@ -234,7 +234,9 @@ describe('U8 ingestion tables', () => {
     ).rejects.toMatchObject({ code: '23505' });
     // No organisation is set: the lookup works from the hash alone.
     const found = await asRole('ce_api', null, `SELECT * FROM ingestion_push_target($1)`, [hash]);
-    expect(found.rows).toEqual([{ organisation_id: org, connection_id: c, kind_id: 'test-kind' }]);
+    expect(found.rows).toEqual([
+      { organisation_id: org, connection_id: c, kind_id: 'test-kind', pending: false },
+    ]);
     expect(
       (await asRole('ce_api', null, `SELECT * FROM ingestion_push_target('unknown')`)).rows,
     ).toEqual([]);

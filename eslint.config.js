@@ -198,6 +198,44 @@ export default defineConfig(
     },
   },
   {
+    // U11 NFR5.22 (security design, Outbound calls): Microsoft calls go through ctx.fetch only.
+    // Repeats U8's ban: a later `no-restricted-imports` replaces the earlier one for the same file.
+    files: ['connectors/src/microsoft/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the fetch in the call context (NFR5.22).' },
+        { name: 'XMLHttpRequest', message: 'Microsoft calls go through ctx.fetch only (NFR5.22).' },
+        { name: 'WebSocket', message: 'Microsoft calls go through ctx.fetch only (NFR5.22).' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...connectorForbidden.patterns,
+            {
+              group: [
+                'node:http',
+                'node:https',
+                'node:net',
+                'node:tls',
+                'node:dgram',
+                'http',
+                'https',
+                'net',
+                'tls',
+                'dgram',
+                'undici',
+                'axios',
+              ],
+              message: 'Microsoft calls go through ctx.fetch only (C4, NFR5.22).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // U8 BR7.4: no database imports in the worker's ingestion code.
     files: ['worker/src/ingestion/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },
