@@ -31,6 +31,8 @@ export const LIMITS = {
   // U8 (security design, Push intake): pushes per client address, then per known token.
   connectorPushIp: { name: 'connector_push_ip', windowSeconds: 60, max: 600 },
   connectorPushToken: { name: 'connector_push_token', windowSeconds: 60, max: 60 },
+  // U12 (NFR5.6, R-01): a hand-set-up kind (Slack) sends every event to one token.
+  connectorPushTokenManual: { name: 'connector_push_token_manual', windowSeconds: 60, max: 600 },
   // U8 (reliability design, per-kind breaker): passing failures per kind, current + previous window.
   connectorKindFailures: { name: 'connector_kind_failures', windowSeconds: 300, max: 20 },
 } as const satisfies Record<string, LimitRule>;

@@ -47,6 +47,8 @@ export const ISOLATED_TABLES = [
   'source_documents',
   'source_document_versions',
   'sync_runs',
+  // U12 (security design, The U8 push changes).
+  'push_pending_changes',
 ];
 
 /**

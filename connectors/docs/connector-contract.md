@@ -21,6 +21,7 @@ logs: it receives credentials, scopes and a cursor, and makes network calls only
 | `scopeKinds` | What the Admin chooses for this kind: folder, channel, meeting, project, or none. |
 | `credentialFields` | What Settings asks for: { name, label, secret } each; may be empty. |
 | `pushMode` | none; webhook (the provider calls our public address); listen (the worker keeps a connection open). |
+| `pushSetup` | U12: api (subscribe sets the push up; the default) or manual (the Admin pastes the push address into the provider; 600 pushes a minute per address). |
 
 Scope kinds: `folder`, `channel`, `meeting`, `project`, `none`. Push modes: `none`, `webhook`, `listen`.
 

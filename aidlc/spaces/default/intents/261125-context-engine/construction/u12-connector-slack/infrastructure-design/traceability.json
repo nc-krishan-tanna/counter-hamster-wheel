@@ -1,0 +1,30 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u12-connector-slack",
+  "upstream_ids": ["NFR5.31", "NFR6.10", "NFR5.3", "NFR5.4", "NFR5.32", "NFR5.29", "NFR12.17", "NFR14.6", "NFR5.6", "NFR5.9", "NFR6.1", "NFR14.1", "NFR5.28", "NFR5.27", "NFR12.18", "NFR5.30", "NFR13.12", "NFR1.4", "NFR12.22", "NFR6.9", "NFR4.14", "NFR10.11", "NFR11.5"],
+  "coverage": [
+    { "id": "NFR1.4", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (push-to-run target with a fake clock in U8's suites)" },
+    { "id": "NFR4.14", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (limit tests with fake clock and large fixtures)" },
+    { "id": "NFR5.3", "status": "N/A", "target": "U8 seals the bot token, signing secret and push secret with the existing keyring; no new secret or infrastructure" },
+    { "id": "NFR5.4", "status": "N/A", "target": "U8 opens credentials per call in the existing api and worker; no infrastructure change" },
+    { "id": "NFR5.6", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (600 limit for manual kinds, 60 for others); existing push route, no new infrastructure" },
+    { "id": "NFR5.9", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm run lint (U8's connector import ban kept in the Slack block)" },
+    { "id": "NFR5.27", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (x-oauth-scopes check, method recorder against the allow-list, manifest file matches REQUIRED_PERMISSIONS)" },
+    { "id": "NFR5.28", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, gitleaks and npm test (secret generated at test start, planted-marker tests); no Slack credential in GitHub" },
+    { "id": "NFR5.29", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm run lint (Slack ESLint block) and npm test (throwing global fetch, origin recorder)" },
+    { "id": "NFR5.30", "status": "N/A", "target": "event signature check is application code; tested in npm test with fake timers" },
+    { "id": "NFR5.31", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (D ids refused, chosen-scope filter, 1,000 cap and counter)" },
+    { "id": "NFR5.32", "status": "N/A", "target": "input validation is application code; tested in npm test" },
+    { "id": "NFR6.1", "status": "N/A", "target": "U12 adds no logs; U8's existing log stream unchanged" },
+    { "id": "NFR6.9", "status": "N/A", "target": "error message content is application code; tested in npm test (planted-marker tests)" },
+    { "id": "NFR6.10", "status": "N/A", "target": "channel types requested are application code; the warnings are U19's Settings text" },
+    { "id": "NFR10.11", "status": "OK", "target": "cicd-pipeline.md: Rollback (a Slack connection fails alone; others carry on)" },
+    { "id": "NFR11.5", "status": "OK", "target": "cicd-pipeline.md: Tests in CI (tests first, 80% line threshold for connectors, api and worker; synthetic fixtures; no test calls Slack)" },
+    { "id": "NFR12.17", "status": "OK", "target": "cicd-pipeline.md: Build (registry entry) and Tests in CI (typecheck, U8 contract check)" },
+    { "id": "NFR12.18", "status": "OK", "target": "cicd-pipeline.md: Build (no new dependency) and Tests in CI (typed method allow-list)" },
+    { "id": "NFR12.22", "status": "OK", "target": "cicd-pipeline.md: Build and Deploy (migration 0020 via migrate step), Tests in CI (database tests, check:isolation), Rollback (older code ignores the table)" },
+    { "id": "NFR13.12", "status": "OK", "target": "cicd-pipeline.md: Deploy and release (dropped and rate-limited counters added to U8's in-app alert rules, tested)" },
+    { "id": "NFR14.1", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, database tests (row-level policy on push_pending_changes) and check:isolation" },
+    { "id": "NFR14.6", "status": "N/A", "target": "workspace check is application code and U8's existing BR2.3; no infrastructure change" }
+  ]
+}

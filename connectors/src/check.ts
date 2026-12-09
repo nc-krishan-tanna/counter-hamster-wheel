@@ -3,13 +3,18 @@
  * and by the sync on every fetched document. A refusal carries a plain reason, never a stack trace;
  * one refused kind never stops the others.
  */
+import { z } from 'zod';
 import {
+  changeSchema,
   credentialFieldSchema,
   fetchedDocumentSchema,
+  MAX_PUSH_CHANGES,
   OPERATIONS,
   PUSH_MODES,
+  PUSH_SETUPS,
   SCOPE_KINDS,
   SUPPORTED_CONTRACT_VERSIONS,
+  type Change,
   type Connector,
   type FetchedDocument,
 } from './contract.ts';
@@ -57,6 +62,10 @@ function problems(entry: Record<string, unknown>, manifest: Record<string, unkno
       out.push(`push mode ${mode} needs ${list}; missing: ${missing.join(', ')}`);
     }
   }
+
+  const setup = manifest.pushSetup;
+  if (setup !== undefined && !PUSH_SETUPS.includes(setup as never))
+    out.push(`pushSetup ${String(setup)} is not valid: ${PUSH_SETUPS.join(' or ')}`);
 
   const scopes = manifest.scopeKinds;
   if (
@@ -120,6 +129,17 @@ export function checkRegistry(entries: readonly unknown[]): CheckResult {
 
 export type DocumentCheck =
   { ok: true; doc: FetchedDocument } | { ok: false; code: 'contract-violation'; fields: string[] };
+
+/** U12 BR5.7: a push's `changes`, all C4 changes and at most 100, or refused whole (with a count). */
+export function checkPushChanges(
+  changes: unknown,
+): { ok: true; changes: Change[] } | { ok: false; count: number } {
+  if (changes === undefined) return { ok: true, changes: [] };
+  const count = Array.isArray(changes) ? changes.length : 0;
+  if (!Array.isArray(changes) || count > MAX_PUSH_CHANGES) return { ok: false, count };
+  const parsed = z.array(changeSchema).safeParse(changes);
+  return parsed.success ? { ok: true, changes: parsed.data } : { ok: false, count };
+}
 
 /** BR1.2 at run time: the field names that failed only, never the values (NFR6.1). */
 export function checkDocument(doc: unknown): DocumentCheck {

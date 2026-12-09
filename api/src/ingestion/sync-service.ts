@@ -4,6 +4,7 @@
  * routes; every U8 row is written here, never by the worker (BR7.4).
  */
 import { randomUUID } from 'node:crypto';
+import type { Change } from '@ce/connectors/contract';
 import type { SyncTrigger } from '@ce/db/schema';
 import type { OrgTransaction } from '../db/with-organisation.ts';
 import { ProblemError } from '../domain/errors.ts';
@@ -91,6 +92,8 @@ export function createSyncService(c: IngestionCore) {
           return { action: 'skip', reason: 'provider-unavailable' };
         if (!(await repo.claimRun(trx, connectionId, now))) return { action: 'busy' };
         const syncRunId = await repo.insertSyncRun(trx, connectionId, trigger);
+        // U12 BR5.7: rows received after this claim wait for the next run, already requested.
+        const pending = await repo.readPushChanges(trx, connectionId, now);
         return {
           action: 'run',
           syncRunId,
@@ -98,6 +101,19 @@ export function createSyncService(c: IngestionCore) {
           scopes: conn.scopes,
           cursor: conn.cursor,
           sealedCredentials: conn.sealedCredentials,
+          ...(pending.length > 0
+            ? {
+                // The intake saves only changes in chosen scopes, so an upsert always has one.
+                pushChanges: pending.flatMap(({ type, externalId, scopeId }): Change[] =>
+                  type === 'delete'
+                    ? [{ type, externalId, ...(scopeId ? { scopeId } : {}) }]
+                    : scopeId
+                      ? [{ type, externalId, scopeId }]
+                      : [],
+                ),
+                pushChangesUpTo: now.toISOString(),
+              }
+            : {}),
         };
       });
       if (answer.action === 'run')
@@ -263,6 +279,9 @@ export function createSyncService(c: IngestionCore) {
           errorCode: failure?.code ?? null,
         });
         await repo.releaseRun(trx, run.connectionId);
+        // U12 BR5.7: applied rows go only on success; a failed run leaves them for the next.
+        if (!failure && body.pushChangesUpTo)
+          await repo.clearPushChanges(trx, run.connectionId, new Date(body.pushChangesUpTo));
         const change = await applyRunResult(
           trx,
           { notify: c.notify, now },

@@ -21,6 +21,8 @@ interface Sample {
   storageErrors: number;
   breakersOpen: number;
   pushRejected: number;
+  /** U12 (NFR13.12): push changes dropped past the cap, plus known kinds' rate-limited pushes. */
+  pushLost: number;
   /** By histogram name: the access check (U2) and U3's timings. */
   histograms: Map<string, HistogramSample>;
 }
@@ -74,6 +76,13 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       storageErrors: sum(values(INGESTION_ALERT_METRICS.storageErrors)),
       breakersOpen: sum(values(INGESTION_ALERT_METRICS.breakerOpen)),
       pushRejected: sum(values(INGESTION_ALERT_METRICS.pushRejected)),
+      pushLost:
+        sum(values(INGESTION_ALERT_METRICS.pushChangesDropped)) +
+        sum(
+          values(INGESTION_ALERT_METRICS.pushRejected).filter(
+            (v) => v.labels.reason === 'rate-limited' && v.labels.kind !== 'unknown',
+          ),
+        ),
       histograms,
     };
   }
@@ -137,6 +146,9 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       line('ingestion_breaker_open', 'P2', openFor15, openNow);
       const rejected = five ? five.to.pushRejected - five.from.pushRejected : 0;
       line('ingestion_push_rejections', 'P3', rejected > 100, rejected);
+      // U12 (R-01): a lost event is not recovered by a check, so any loss fires.
+      const lost = five ? five.to.pushLost - five.from.pushLost : 0;
+      line('ingestion_push_changes_lost', 'P3', lost > 0, lost);
       // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
       const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
       if (overdue) {
