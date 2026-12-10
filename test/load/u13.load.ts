@@ -3,7 +3,7 @@
  * process (`worker/src/main.ts` with test settings, the fixture connector kind and a local object
  * store) and samples that process's RSS, threads included, every 100 ms:
  *
- * 1. an import alone stays within 320 MB over the RSS before the job, and finishes within 30
+ * 1. an import alone stays within 384 MB over the RSS before the job, and finishes within 30
  *    minutes, for a 200 MB export of 20,000 made-up conversations holding one 19 MB conversation,
  *    one 19 MB conversation of millions of tiny nodes, a 25 MB conversation (skipped) and one full
  *    of control characters;
@@ -34,7 +34,7 @@ import { SYSTEM_TOKENS, u8Api, type U8Api } from '../../api/test/ingestion/harne
 const MB = 1024 * 1024;
 const CONVERSATIONS = 20_000;
 const IMPORT_LIMIT_MS = 30 * 60_000;
-const EXPORT_SHARE_MB = 320;
+const EXPORT_SHARE_MB = 384;
 const EXTRACTION_MB = 512;
 const MARGIN_MB = 64;
 const P1 = 'g-p-loadgenerated0001';
@@ -349,7 +349,7 @@ describe('U13 export memory (NFR4.15)', () => {
   }
 
   it(
-    'check 1: an import alone stays within 320 MB over the start and ends within 30 minutes',
+    'check 1: an import alone stays within 384 MB over the start and ends within 30 minutes',
     async () => {
       const before = await rssMb(worker.pid!);
       const s = sampler(worker.pid!);

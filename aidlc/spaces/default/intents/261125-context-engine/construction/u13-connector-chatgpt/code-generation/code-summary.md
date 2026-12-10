@@ -73,13 +73,13 @@ Docker for testcontainers needs `PATH="$HOME/.docker/bin:$PATH"` in this shell.
 |---|---|---|
 | Check 1: RSS before the job | 158 MB | |
 | Check 1: peak RSS | 451 MB | |
-| Check 1: peak over the start | **292 MB** | at most 320 MB (raised from 256 MB by the person on 2026-12-10): met |
+| Check 1: peak over the start | **292 MB** (CI on Linux: 322 MB) | at most 384 MB (raised from 256 MB by the person on 2026-12-10): met |
 | Check 1: import time | 5.3 minutes (20,000 conversations, 19,999 days imported, 1 skipped `too-large`) | at most 30 minutes: met |
 | Check 2: absolute peak with four syncs (80 sync runs) | **512 MB** | at most `mem_limit − 576 MB`: 448 MB at 1 GB, **missed**; 704 MB at 1280 MB, met |
 | Check 2: import time | 9.1 minutes | |
 
 - **Check 2 fallback applied**, as the infrastructure design says: `mem_limit: 1280m` for the worker in `compose.yaml`, and the sizing note in `deploy/README.md`. The test reads the limit from `compose.yaml`, so check 2's bar is now 704 MB.
-- **Check 1 missed the 256 MB target** (292 MB). The person chose to raise the import's budget to 320 MB (2026-12-10), which fits the worker's 1,280 MB beside one extraction; `EXPORT_SHARE_MB` in `test/load/u13.load.ts` and `deploy/README.md` now say 320 MB. The 19 MB conversations and the millions-of-tiny-nodes conversation both imported without running out of memory.
+- **Check 1 missed the 256 MB target** (292 MB). The person chose to raise the import's budget to 320 MB (2026-12-10); CI on Linux then measured 322 MB (check 2 there: 570 MB against 704 MB), and the person raised it to 384 MB, which fits the worker's 1,280 MB beside one extraction. `EXPORT_SHARE_MB` in `test/load/u13.load.ts` and `deploy/README.md` now say 384 MB. The 19 MB conversations and the millions-of-tiny-nodes conversation both imported without running out of memory.
 - Measured on macOS with `ps` RSS; CI runs on Linux with `/proc`, which may read differently.
 - The test uses Garage (testcontainers) as the local object store instead of a hand-written S3 fake, and a small Host-rewriting proxy so the worker process reaches the in-process api as `api`.
 
@@ -118,5 +118,5 @@ Docker for testcontainers needs `PATH="$HOME/.docker/bin:$PATH"` in this shell.
 ## Deferred and open
 
 - **Deferred by the person's decision:** the Compliance API path: AC1.4.1, BR1.2 (API branch), BR1.3, BR1.4, BR2.1, BR3.1, BR3.4, BR4.3, BR4.4, NFR1.5, NFR5.34, NFR5.38, NFR12.24.
-- **Settled by the person:** load-u13 check 1 now allows 320 MB (292 MB measured).
+- **Settled by the person:** load-u13 check 1 now allows 384 MB (292 MB measured on macOS, 322 MB on CI).
 - **Not done:** Step 38's run of one import against the built image under `docker compose up`. The local `.env` lacks `AI_KEY_ENCRYPTION_KEYS`, `GARAGE_ADMIN_TOKEN` and `GARAGE_RPC_SECRET`, so Compose will not start, and those are the person's secrets to set. The real thread is covered by the real-`Worker` test and by load-u13, which runs `worker/src/main.ts`.

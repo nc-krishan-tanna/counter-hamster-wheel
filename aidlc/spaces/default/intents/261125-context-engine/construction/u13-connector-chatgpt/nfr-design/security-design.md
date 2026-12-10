@@ -187,7 +187,7 @@ Infrastructure Design measures the baseline at peak sync to confirm it stays wit
 | Inflated total | 2 GB |
 | Inflation ratio | 100 × max(stored size, 1 MB) |
 | One conversation | 20 MB |
-| Export job memory | 320 MB (raised from 256 MB after measurement, 2026-12-10); thread heap 176 + 16 MB |
+| Export job memory | 384 MB (raised from 256 MB after measurement: 292 MB on macOS, 322 MB on CI, 2026-12-10); thread heap 176 + 16 MB |
 | Page | 100 documents, 10 MB text |
 | Read | 1 MB window, 8 MB at most |
 | Claim | renewed every 2 min to 10 min ahead |

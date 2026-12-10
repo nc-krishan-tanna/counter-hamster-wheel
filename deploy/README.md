@@ -169,7 +169,7 @@ all three from the same backup: a database newer than the files points at object
 
 **Optional settings (both).** `INGESTION_SYNC_CONCURRENCY`, `INGESTION_UPLOAD_CONCURRENCY`,
 `INGESTION_LISTENER_SLOTS` and `INGESTION_PAGE_SIZE` tune the worker (defaults 4, 1, 4, 100).
-Each upload slot is sized for one 512 MB extraction; since U13 an export job (320 MB) may run
+Each upload slot is sized for one 512 MB extraction; since U13 an export job (384 MB) may run
 beside each extraction, one at a time, with no setting. Since U13 the worker's memory limit is
 1280 MB (it was 1 GB): the worker measured 512 MB with four syncs and a 200 MB export running,
 which leaves room for one extraction and a 64 MB margin. Hosts sized for the old 1 GB need 256 MB
