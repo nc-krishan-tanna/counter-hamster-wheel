@@ -11,6 +11,8 @@ import { ProblemError } from '../domain/errors.ts';
 import { readContentPolicy } from '../settings/index.ts';
 import { breakerOpen, recordPassingFailure } from './breaker.ts';
 import type { IngestionCore } from './core.ts';
+import * as exportsRepo from './export-repo.ts';
+import { createExportService } from './export-service.ts';
 import { applyRunResult } from './health.ts';
 import { objectKeys } from './object-store.ts';
 import * as repo from './repo.ts';
@@ -67,6 +69,56 @@ export function createSyncService(c: IngestionCore) {
     return run;
   }
 
+  const exportsService = createExportService(c);
+
+  /**
+   * U13 BR6.4: an export run's finish records the run, releases the claim and moves its import
+   * to done or failed with the counts and problems, deleting the zip. Connection health, the
+   * breaker and continuation are left alone. Undefined for a run that is not an export run.
+   */
+  async function finishExport(
+    organisationId: string,
+    syncRunId: string,
+    body: FinishBody,
+    outcome: 'ok' | 'partial' | 'failed',
+  ): Promise<FinishAnswer | undefined> {
+    const r = await c.inOrg(organisationId, async (trx) => {
+      const run = await runOf(trx, syncRunId);
+      if (run.trigger !== 'export') return undefined;
+      const conn = await repo.getConnection(trx, run.connectionId);
+      const health = conn?.health ?? 'ok';
+      if (run.finishedAt) return { answer: { outcome, health }, objectKey: null };
+      await repo.finishSyncRun(trx, syncRunId, {
+        outcome,
+        seen: body.documentsSeen,
+        changed: body.documentsChanged,
+        skipped: body.documentsSkipped,
+        errorCode: body.failure?.code ?? null,
+      });
+      await repo.releaseRun(trx, run.connectionId);
+      const imp = await exportsRepo.importOfRun(trx, syncRunId);
+      if (!imp) return { answer: { outcome, health }, objectKey: null };
+      const to: 'failed' | 'done' = body.failure ? 'failed' : 'done';
+      const moved = await exportsService.finishIn(trx, imp.id, ['importing'], to, {
+        ...(body.exportImport
+          ? {
+              counts: body.exportImport.counts,
+              problems: body.exportImport.problems,
+              moreProblems: body.exportImport.moreProblems,
+            }
+          : {}),
+        ...(body.failure ? { refusedReason: body.failure.message } : {}),
+      });
+      return {
+        answer: { outcome, health, ...(moved.moved ? { exportStatus: to } : {}) },
+        objectKey: moved.objectKey,
+      };
+    });
+    if (!r) return undefined;
+    await exportsService.deleteZip(organisationId, r.objectKey);
+    return r.answer;
+  }
+
   return {
     requestSyncIn,
     /** As `requestSyncIn`, answering the queued job's id (or null when one was already queued). */
@@ -80,6 +132,7 @@ export function createSyncService(c: IngestionCore) {
       organisationId: string,
       connectionId: string,
       trigger: SyncTrigger,
+      exportImportId?: string,
     ): Promise<StartAnswer> {
       const now = c.now();
       const answer = await c.inOrg<StartAnswer>(organisationId, async (trx) => {
@@ -87,13 +140,27 @@ export function createSyncService(c: IngestionCore) {
         if (!conn || conn.state === 'removed') return { action: 'skip', reason: 'removed' };
         if (conn.state !== 'active') return { action: 'skip', reason: 'disabled' };
         if (conn.builtIn) return { action: 'skip', reason: 'built-in' };
-        // Reliability design: Sync now ignores the breaker so an Admin can still try.
-        if (trigger !== 'sync-now' && (await breakerOpen(trx, conn.kindId, now)))
+        // U13 BR6.4: an export run is for one import of this connection that is importing.
+        if (trigger === 'export') {
+          const imp = exportImportId && (await exportsRepo.getImport(trx, exportImportId));
+          if (!imp || imp.connectionId !== connectionId || imp.status !== 'importing')
+            return { action: 'skip', reason: 'import-not-open' };
+        }
+        // Reliability design: Sync now ignores the breaker so an Admin can still try. U13
+        // NFR10.12: an export run calls no provider, so the breaker never stops it.
+        if (
+          trigger !== 'sync-now' &&
+          trigger !== 'export' &&
+          (await breakerOpen(trx, conn.kindId, now))
+        )
           return { action: 'skip', reason: 'provider-unavailable' };
         if (!(await repo.claimRun(trx, connectionId, now))) return { action: 'busy' };
         const syncRunId = await repo.insertSyncRun(trx, connectionId, trigger);
+        if (trigger === 'export' && exportImportId)
+          await exportsRepo.linkRun(trx, exportImportId, syncRunId);
         // U12 BR5.7: rows received after this claim wait for the next run, already requested.
-        const pending = await repo.readPushChanges(trx, connectionId, now);
+        const pending =
+          trigger === 'export' ? [] : await repo.readPushChanges(trx, connectionId, now);
         return {
           action: 'run',
           syncRunId,
@@ -178,6 +245,8 @@ export function createSyncService(c: IngestionCore) {
       const result = await c.inOrg(organisationId, async (trx) => {
         const run = await runOf(trx, syncRunId);
         if (run.finishedAt) throw new ProblemError('conflict');
+        // U13 NFR10.12: every committed page of an export run renews its claim.
+        if (run.trigger === 'export') await repo.renewRun(trx, run.connectionId, now);
         const discard =
           (await readContentPolicy(trx)).sensitiveContentPolicy === 'discard-raw-keep-excerpt';
         const expires = discard ? new Date(now.getTime() + DISCARD_TEXT_DAYS * 86_400_000) : null;
@@ -247,6 +316,16 @@ export function createSyncService(c: IngestionCore) {
       return result;
     },
 
+    /** U13 NFR10.12: extends an unfinished run's claim by 10 minutes; 409 when it is lost. */
+    async renew(organisationId: string, syncRunId: string) {
+      return c.inOrg(organisationId, async (trx) => {
+        const run = await runOf(trx, syncRunId);
+        if (run.finishedAt || !(await repo.renewRun(trx, run.connectionId, c.now())))
+          throw new ProblemError('conflict');
+        return { renewed: true };
+      });
+    },
+
     /** W4 step 8: outcome, BR4.1 health, BR4.3 notices, next check, breaker, continuation. */
     async finish(
       organisationId: string,
@@ -266,6 +345,8 @@ export function createSyncService(c: IngestionCore) {
             }
           : null);
       const outcome = failure ? 'failed' : skipped > 0 || body.continue ? 'partial' : 'ok';
+      const exported = await finishExport(organisationId, syncRunId, body, outcome);
+      if (exported) return exported;
       const done = await c.inOrg(organisationId, async (trx) => {
         const run = await runOf(trx, syncRunId);
         const conn = await repo.getConnection(trx, run.connectionId);

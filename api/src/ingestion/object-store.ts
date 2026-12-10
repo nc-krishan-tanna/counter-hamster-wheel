@@ -60,6 +60,8 @@ export const objectKeys = {
   raw: (org: string, sourceDocumentId: string, version: number) =>
     `${org}/docs/${sourceDocumentId}/${version}/raw`,
   upload: (org: string, sourceDocumentId: string) => `${org}/uploads/${sourceDocumentId}`,
+  // U13: under the organisation like every key (`forOrganisation` refuses any other shape).
+  export: (org: string, exportImportId: string) => `${org}/exports/${exportImportId}.zip`,
 };
 
 export interface StoredObject {
@@ -73,6 +75,8 @@ export interface OrganisationStore {
   putStream(key: string, body: Readable, o?: { contentType?: string }): Promise<void>;
   get(key: string): Promise<Buffer>;
   getStream(key: string): Promise<Readable>;
+  /** U13: exactly `length` bytes from `start`; a range not wholly inside the object throws. */
+  getRange(key: string, start: number, length: number): Promise<Uint8Array>;
   /** A missing object counts as deleted. */
   delete(key: string): Promise<void>;
   /** Returns how many keys are now gone (missing ones included). */
@@ -145,6 +149,7 @@ export function countingStore(
         putStream: counted(inner.putStream),
         get: counted(inner.get),
         getStream: counted(inner.getStream),
+        getRange: counted(inner.getRange),
         delete: counted(inner.delete),
         deleteMany: counted(inner.deleteMany),
         list: counted(inner.list),
@@ -228,6 +233,25 @@ export function createObjectStore(
             return res.Body as Readable;
           }),
         ),
+        getRange: checked(async (Key, start: number, length: number) => {
+          if (
+            !Number.isSafeInteger(start) ||
+            !Number.isSafeInteger(length) ||
+            start < 0 ||
+            length < 1
+          )
+            throw new RangeError('bad range');
+          const bytes = await call('get', async () => {
+            const res = await s3.send(
+              new GetObjectCommand({ Bucket, Key, Range: `bytes=${start}-${start + length - 1}` }),
+            );
+            if (!res.Body) throw new Error('empty body');
+            return res.Body.transformToByteArray();
+          });
+          // S3 shortens a range that runs past the end; the caller clamps, so a short read is a bug.
+          if (bytes.length !== length) throw new RangeError('range past the end of the object');
+          return bytes;
+        }),
         delete: checked((Key) =>
           call('delete', async () => {
             await s3.send(new DeleteObjectCommand({ Bucket, Key }));

@@ -536,7 +536,9 @@ export type PushMode = 'none' | 'webhook' | 'listen';
 export type ConnectionState = 'active' | 'disabled' | 'removed';
 export type ConnectionHealth = 'waiting-first-sync' | 'ok' | 'retrying' | 'failed';
 export type FailureKind = 'access' | 'passing' | 'connector-unavailable';
-export type SyncTrigger = 'scheduled' | 'push' | 'sync-now' | 'first-run' | 'continuation';
+export type SyncTrigger =
+  // U13 BR6.4 (migration 0021): `export`, the run an export import commits through.
+  'scheduled' | 'push' | 'sync-now' | 'first-run' | 'continuation' | 'export';
 export type SourceDocumentKind = 'document' | 'message' | 'transcript' | 'export';
 export type SourceDocumentStatus = 'processing' | 'active' | 'unreadable' | 'deleted-at-source';
 export type UnreadableReason =
@@ -688,6 +690,52 @@ export interface SyncRunsTable {
   error_code: string | null;
 }
 
+// ---------- U13 export imports (entities ExportImport; migration 0021) ----------
+
+export type ExportImportStatus =
+  'scanning' | 'choosing' | 'importing' | 'done' | 'refused' | 'failed';
+export interface ExportProject {
+  scopeId: string;
+  label: string;
+  conversations: number;
+}
+export interface ExportCounts {
+  conversations: number;
+  imported: number;
+  unchanged: number;
+  skipped: number;
+  outsideProjects: number;
+}
+export interface ExportProblem {
+  conversationId?: string;
+  title?: string;
+  reason: string;
+}
+/** At most 1,000 problems are kept; `more` counts the rest (BR5.3). */
+export interface ExportProblems {
+  items: ExportProblem[];
+  more: number;
+}
+
+export interface ExportImportsTable {
+  id: string;
+  organisation_id: string;
+  connection_id: string;
+  uploaded_by: string;
+  object_key: string | null;
+  size_bytes: ColumnType<string, number, number>;
+  status: Generated<ExportImportStatus>;
+  projects_found: Json<ExportProject[]> | null;
+  projects_chosen: Json<string[]> | null;
+  counts: Json<ExportCounts> | null;
+  problems: Json<ExportProblems> | null;
+  sync_run_id: string | null;
+  refused_reason: string | null;
+  created_at: Generated<Date>;
+  finished_at: Timestamp | null;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   organisations: OrganisationsTable;
   user: UserTable;
@@ -733,4 +781,5 @@ export interface Database {
   source_documents: SourceDocumentsTable;
   source_document_versions: SourceDocumentVersionsTable;
   sync_runs: SyncRunsTable;
+  export_imports: ExportImportsTable;
 }

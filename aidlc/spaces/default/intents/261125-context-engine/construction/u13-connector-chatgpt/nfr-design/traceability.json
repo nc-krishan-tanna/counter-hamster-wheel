@@ -1,0 +1,25 @@
+{
+  "stage": "nfr-design",
+  "unit": "u13-connector-chatgpt",
+  "upstream_ids": ["NFR5.3", "NFR5.9", "NFR6.1", "NFR14.1", "NFR10.12", "NFR5.38", "NFR5.33", "NFR5.34", "NFR5.4", "NFR5.35", "NFR12.27", "NFR12.26", "NFR4.15", "NFR5.36", "NFR5.37", "NFR6.11", "NFR6.12", "NFR14.7"],
+  "coverage": [
+    { "id": "NFR5.3", "status": "N/A", "target": "U8's credential sealing, relied on unchanged" },
+    { "id": "NFR5.4", "status": "N/A", "target": "U8 passes credentials per call, relied on unchanged" },
+    { "id": "NFR5.9", "status": "N/A", "target": "U8's object store and logging rules, relied on unchanged" },
+    { "id": "NFR6.1", "status": "N/A", "target": "U8's log allow-list, relied on unchanged" },
+    { "id": "NFR14.1", "status": "N/A", "target": "U8's organisation-scoped transactions, relied on unchanged" },
+    { "id": "NFR5.33", "status": "OK", "target": "security-design.md Outbound calls: fixed GET paths, ESLint block, null-account short-circuit" },
+    { "id": "NFR5.34", "status": "OK", "target": "security-design.md Credentials: header-only key, fixed error text, marker test" },
+    { "id": "NFR5.35", "status": "OK", "target": "security-design.md Untrusted zips: five ordered checks over yauzl and stream-json" },
+    { "id": "NFR5.36", "status": "OK", "target": "security-design.md Uploads and caps: locked count before streaming, 200 MB abort" },
+    { "id": "NFR5.37", "status": "OK", "target": "security-design.md Credentials and module files: zod checks, cursor clamp, id pattern" },
+    { "id": "NFR5.38", "status": "OK", "target": "cursor.ts 29-day clamp (security-design.md Module files)" },
+    { "id": "NFR6.11", "status": "OK", "target": "security-design.md Content and logs" },
+    { "id": "NFR6.12", "status": "OK", "target": "security-design.md Projects, fail closed; Run lifecycle (stale imports and export clean-up)" },
+    { "id": "NFR4.15", "status": "OK", "target": "security-design.md Memory: one-slot export pool, 256 MB itemised budget, thread heap 176 + 16 MB, page ack" },
+    { "id": "NFR10.12", "status": "OK", "target": "security-design.md Run lifecycle: status-change function, renew, watchdog, job expiry, stale clean-up" },
+    { "id": "NFR12.26", "status": "OK", "target": "security-design.md Untrusted zips check 4: unpacked chunked tokens, 20 MB cap" },
+    { "id": "NFR12.27", "status": "OK", "target": "logical-components.md Files changed outside connectors/src/chatgpt" },
+    { "id": "NFR14.7", "status": "OK", "target": "security-design.md Isolation: RLS, ISOLATED_TABLES, isolation tests per route and job" }
+  ]
+}

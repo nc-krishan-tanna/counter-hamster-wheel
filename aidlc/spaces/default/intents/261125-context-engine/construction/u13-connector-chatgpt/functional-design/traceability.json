@@ -1,0 +1,25 @@
+{
+  "stage": "functional-design",
+  "unit": "u13-connector-chatgpt",
+  "upstream_ids": ["AC1.4.1", "AC1.4.2", "AC1.4.3"],
+  "coverage": [
+    { "id": "AC1.4.1", "status": "OK", "target": "BR1.1, BR1.2, BR1.3, BR2.1, BR3.1, BR4.1, BR4.3" },
+    { "id": "AC1.4.2", "status": "OK", "target": "BR1.2, BR2.2, BR4.1, BR5.1, BR6.1, BR6.3, BR6.4" },
+    { "id": "AC1.4.3", "status": "OK", "target": "BR5.2, BR5.3, BR5.5, BR7.2" }
+  ],
+  "reverse": [
+    { "id": "BR1.4", "status": "N/A", "target": "plain-word refusals with no content (FR5.7, NFR6)" },
+    { "id": "BR2.3", "status": "N/A", "target": "at most 100 projects (FR5.5)" },
+    { "id": "BR3.2", "status": "N/A", "target": "nothing outside chosen projects is stored (Q3, NFR5)" },
+    { "id": "BR3.3", "status": "N/A", "target": "no deletions reported (Q6, Q8)" },
+    { "id": "BR3.4", "status": "N/A", "target": "fail closed when a conversation's project is unknown (Q7, NFR5)" },
+    { "id": "BR4.2", "status": "N/A", "target": "canonical message text from both sources (FR5.5, AC1.7.2)" },
+    { "id": "BR4.4", "status": "N/A", "target": "a stored day never shrinks (Q6, Q8)" },
+    { "id": "BR5.4", "status": "N/A", "target": "export zip deleted and swept (Q4, NFR5)" },
+    { "id": "BR5.6", "status": "N/A", "target": "newer export updates, matched by id (Q6, AC1.7.2)" },
+    { "id": "BR5.7", "status": "N/A", "target": "safe retry of an interrupted import (FR5.8)" },
+    { "id": "BR6.2", "status": "N/A", "target": "export-only connection has no external account (FR5.1, Q1)" },
+    { "id": "BR6.5", "status": "N/A", "target": "export-only connections are not scheduled (FR5.5)" },
+    { "id": "BR7.1", "status": "N/A", "target": "read-only, one host, no content in logs (NFR5, NFR6)" }
+  ]
+}

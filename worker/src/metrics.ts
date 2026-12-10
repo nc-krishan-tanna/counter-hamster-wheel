@@ -107,6 +107,10 @@ export function createWorkerIngestionMetrics(registry: Registry) {
       'Text extraction duration by media type',
       ['mediaType'],
     ),
+    // U13 NFR6.11: one count per import reaching refused, done or failed; nothing else labelled.
+    exportImports: counter('ingestion_export_imports_total', 'Export imports finished, by result', [
+      'result',
+    ]),
     storageErrors: counter(
       'ingestion_storage_errors_total',
       'Object-store calls that failed after retries, by operation',

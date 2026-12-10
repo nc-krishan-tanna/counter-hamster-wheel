@@ -7,6 +7,7 @@ import { z } from 'zod';
 import {
   changeSchema,
   credentialFieldSchema,
+  exportImportSchema,
   fetchedDocumentSchema,
   MAX_PUSH_CHANGES,
   OPERATIONS,
@@ -81,6 +82,13 @@ function problems(entry: Record<string, unknown>, manifest: Record<string, unkno
     !fields.every((f) => credentialFieldSchema.safeParse(f).success)
   )
     out.push('credentialFields is not valid: each needs a name, a label and secret true or false');
+  // U13: an export upload needs a reader for it.
+  if (manifest.exportImport !== undefined) {
+    if (!exportImportSchema.safeParse(manifest.exportImport).success)
+      out.push('exportImport is not valid: it needs a label, media types and a positive maxBytes');
+    if (!isFunction(entry.readExport))
+      out.push('exportImport needs readExport; missing: readExport');
+  }
   return out;
 }
 

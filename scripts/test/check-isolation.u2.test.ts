@@ -25,6 +25,9 @@ describe('isolation check: job types', () => {
       'source.retention',
       'source.orphan-cleanup',
       'content.changed',
+      // U13: the two export jobs.
+      'export.scan',
+      'export.import',
     ]);
     expect(found.routes).toContain('POST /v1/invitations');
     expect(findMissing(found)).toEqual([]);

@@ -21,6 +21,9 @@ export function startIngestionScheduler(
 ) {
   const c = ingestion.core;
   let lastCounterCleanup = 0;
+  /** U13 BR6.5: no account and a kind taking export files: nothing to sync, ever. */
+  const exportOnly = (due: { kindId: string; externalAccountId: string | null }) =>
+    due.externalAccountId === null && c.connector(due.kindId)?.manifest.exportImport !== undefined;
 
   async function expireText(organisationId: string, now: Date) {
     const expired = await c.inOrg(organisationId, (trx) => repo.expiredText(trx, now));
@@ -49,7 +52,8 @@ export function startIngestionScheduler(
     const date = now.toISOString().slice(0, 10);
     await c.inOrg(organisationId, async (trx) => {
       for (const due of await repo.dueConnections(trx, now))
-        await ingestion.sync.requestSyncIn(trx, due.connectionId, 'scheduled');
+        if (!exportOnly(due))
+          await ingestion.sync.requestSyncIn(trx, due.connectionId, 'scheduled');
       for (const id of await repo.pushSetupDue(trx, now, ingestion.push.webhooks))
         await ingestion.push.requestPushSetupIn(trx, id);
       for (const type of DAILY_JOBS)

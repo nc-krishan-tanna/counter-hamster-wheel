@@ -175,8 +175,9 @@ services:
       retries: 6
       start_period: 10s
     restart: unless-stopped
-    # U8: one 512 MB extraction plus Node (INGESTION_UPLOAD_CONCURRENCY 1).
-    mem_limit: 1g
+    # U8: one 512 MB extraction plus Node (INGESTION_UPLOAD_CONCURRENCY 1). U13: raised from 1g by
+    # the infrastructure design's fallback, after load-u13 check 2 measured 512 MB beside one export.
+    mem_limit: 1280m
     logging: *logging
 
   # U8: the object store (infrastructure specification). Private network only; the files site in

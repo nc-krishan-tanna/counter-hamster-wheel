@@ -16,6 +16,7 @@ import { createIngestionLog } from './log.ts';
 import { createPushService } from './push-service.ts';
 import { createConnectionsService } from './connections-service.ts';
 import { createContentJobs } from './content-jobs.ts';
+import { createExportService } from './export-service.ts';
 import { createPushIntake } from './push-intake.ts';
 import { createSourceDocuments } from './source-documents.ts';
 import { createUploadService } from './upload-service.ts';
@@ -75,7 +76,8 @@ export function createIngestion(deps: IngestionDeps) {
   const push = createPushService(core);
   const uploads = createUploadService(core);
   const sources = createSourceDocuments(core);
-  const contentJobs = createContentJobs(core, push);
+  const exports = createExportService(core);
+  const contentJobs = createContentJobs(core, push, exports);
   const connections = createConnectionsService(core, { push, sync });
   const pushIntake = createPushIntake(core, sync);
 
@@ -182,6 +184,8 @@ export function createIngestion(deps: IngestionDeps) {
     sources,
     connections,
     pushIntake,
+    /** U13: export imports (routes, the worker's export routes, the clean-up). */
+    exports,
     /** The four `source.*` handlers for api's job runner (W10). */
     contentJobs,
     registerKinds,

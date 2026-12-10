@@ -10,6 +10,7 @@ import type { Job } from '../jobs/job-queue.ts';
 import type { JobHandler } from '../jobs/runner.ts';
 import { readContentPolicy } from '../settings/index.ts';
 import type { IngestionCore } from './core.ts';
+import type { ExportService } from './export-service.ts';
 import { REMOVE_CONTENT, type PushService } from './push-service.ts';
 import * as repo from './repo.ts';
 import { DISCARD_TEXT_DAYS } from './sync-service.ts';
@@ -46,7 +47,11 @@ const versions = (trx: OrgTransaction) =>
     .selectFrom('source_document_versions as v')
     .select(['v.source_document_id as sourceDocumentId', 'v.version_number as versionNumber']);
 
-export function createContentJobs(c: IngestionCore, push: Pick<PushService, 'requestPushSetupIn'>) {
+export function createContentJobs(
+  c: IngestionCore,
+  push: Pick<PushService, 'requestPushSetupIn'>,
+  exportsService: Pick<ExportService, 'cleanUp' | 'openObjectKeys'>,
+) {
   /**
    * Deletes what `pick` selects, batch after batch: objects, then references. An upload's file
    * that was also its raw content loses its upload reference with it.
@@ -164,6 +169,8 @@ export function createContentJobs(c: IngestionCore, push: Pick<PushService, 'req
    */
   async function orphanCleanup(job: Job) {
     const org = job.organisationId;
+    // U13 BR5.4: stale and expired imports fail first, so their zips count as orphans below.
+    await exportsService.cleanUp(org);
     const store = c.store.forOrganisation(org);
     const objects = await store.list();
     const present = new Set(objects.map((o) => o.key));
@@ -201,6 +208,8 @@ export function createContentJobs(c: IngestionCore, push: Pick<PushService, 'req
         if (r.rawRef) referenced.add(r.rawRef);
       }
       for (const u of uploads) if (u.ref) referenced.add(u.ref);
+      // U13 NFR6.12: an export object is kept only while its import is open.
+      for (const k of await exportsService.openObjectKeys(trx)) referenced.add(k);
       await repo.clearRefs(trx, missingText, { text: true });
       await repo.clearRefs(trx, missingRaw, { raw: true });
       const refetch = [...new Set([...missingText, ...missingRaw].map((r) => r.connectionId))];

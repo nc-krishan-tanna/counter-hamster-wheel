@@ -245,6 +245,18 @@ export async function claimRun(trx: OrgTransaction, connectionId: string, now: D
   return row !== undefined;
 }
 
+/** U13 NFR10.12: extends a claim still held; false when it was released or lapsed. */
+export async function renewRun(trx: OrgTransaction, connectionId: string, now: Date) {
+  const row = await trx
+    .updateTable('connections')
+    .set({ sync_running_until: new Date(now.getTime() + RUN_CLAIM_MS) })
+    .where('connection_id', '=', connectionId)
+    .where('sync_running_until', '>=', now)
+    .returning('connection_id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
 export async function releaseRun(trx: OrgTransaction, connectionId: string) {
   await trx
     .updateTable('connections')
@@ -506,7 +518,12 @@ export async function dueConnections(trx: OrgTransaction, now: Date) {
     .selectFrom('connections as c')
     .innerJoin('connector_kinds as k', 'k.kind_id', 'c.kind_id')
     .leftJoin('connector_kind_breakers as b', 'b.kind_id', 'c.kind_id')
-    .select(['c.connection_id as connectionId', 'c.kind_id as kindId'])
+    .select([
+      'c.connection_id as connectionId',
+      'c.kind_id as kindId',
+      // U13 BR6.5: an export-only connection (no account) is not scheduled.
+      'c.external_account_id as externalAccountId',
+    ])
     .where('c.state', '=', 'active')
     .where('k.built_in', '=', false)
     .where((eb) => eb.or([eb('c.next_check_at', 'is', null), eb('c.next_check_at', '<=', now)]))

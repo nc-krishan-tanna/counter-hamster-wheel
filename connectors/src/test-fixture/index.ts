@@ -16,6 +16,7 @@ import {
   type Manifest,
   type ScopeOption,
 } from '../contract.ts';
+import { readExport } from '../chatgpt/export/read-export.ts';
 
 export const TEST_FIXTURE_KIND = 'test-fixture';
 
@@ -28,7 +29,8 @@ export type ScriptedDocument =
   | { invalid: unknown };
 
 export interface FixtureScript {
-  externalAccountId?: string;
+  /** U13: null for an export-only account. */
+  externalAccountId?: string | null;
   scopes?: ScopeOption[];
   testError?: ConnectorErrorCode;
   listError?: { code: ConnectorErrorCode; retryAfterSeconds?: number; message?: string };
@@ -57,6 +59,8 @@ const sources = new Map<string, Source>();
 let counter = 0;
 /** U12: the kind's scripted `pushSetup` (absent unless a test sets it). */
 let pushSetup: Manifest['pushSetup'];
+/** U13: the kind's scripted `exportImport` (absent unless a test sets it). */
+let exportImport: Manifest['exportImport'];
 
 const generated = (token: string, n: number): FetchedDocument => ({
   externalId: `doc-${n}`,
@@ -133,9 +137,14 @@ export const testFixture = {
   calls: (token: string) => [...source(token).calls],
   subscriptions: (token: string) => [...source(token).subscriptions],
   listening: (token: string) => source(token).listening,
+  /** U13: the kind's `exportImport` (a small `maxBytes` makes the size limit testable). */
+  setExportImport(value: Manifest['exportImport']) {
+    exportImport = value;
+  },
   reset() {
     sources.clear();
     pushSetup = undefined;
+    exportImport = undefined;
   },
 };
 
@@ -167,7 +176,12 @@ export function createTestFixtureConnector(): Connector {
       get pushSetup() {
         return pushSetup;
       },
+      get exportImport() {
+        return exportImport;
+      },
     },
+    // U13: the ChatGPT export reader, so U8's export path is tested on this kind too.
+    readExport: (input) => readExport(input),
 
     async describeScopes(credentials) {
       const s = source(tokenOf(credentials));
@@ -186,7 +200,8 @@ export function createTestFixtureConnector(): Connector {
       const s = source(token);
       s.calls.push('testConnection');
       if (s.script.testError) throw new ConnectorError(s.script.testError, 'test refused');
-      return { externalAccountId: s.script.externalAccountId ?? `account-${token}` };
+      const account = s.script.externalAccountId;
+      return { externalAccountId: account === undefined ? `account-${token}` : account };
     },
 
     async listChanges({ credentials, scopes, cursor, pageSize }, ctx) {

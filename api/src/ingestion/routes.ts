@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { createConnectionBody, patchConnectionBody } from './connections-service.ts';
 import type { Ingestion } from './index.ts';
 import { idParam, parseBody, principalOf } from './internal-routes.ts';
+import { registerExportRoutes } from './export-routes.ts';
 import { registerUploadRoutes } from './upload-routes.ts';
 
 /** Security design, Push intake: a provider's call is at most 1 MB. */
@@ -37,6 +38,7 @@ export function registerIngestionRoutes(app: FastifyInstance, ingestion: Ingesti
   const admin = { config: { routeClass: 'org-signed-in' as const, action: 'admin' as const } };
   const conns = ingestion.connections;
   registerUploadRoutes(app, ingestion);
+  registerExportRoutes(app, ingestion);
 
   // W2, W3, BR4.4: the Admin's connections.
   app.get('/v1/connector-kinds', admin, (r) => conns.kinds(principalOf(r)));

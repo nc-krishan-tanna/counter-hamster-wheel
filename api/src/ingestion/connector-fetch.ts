@@ -28,6 +28,8 @@ export const CALL_TIMEOUT_MS: Record<OperationName, number> = {
   unsubscribe: 30_000,
   verifyPush: 2_000,
   listen: 9 * 60_000,
+  // U13: the import thread's stretch with no progress before its watchdog stops it.
+  readExport: 10 * 60_000,
 };
 
 export function createConnectorFetch(o: {

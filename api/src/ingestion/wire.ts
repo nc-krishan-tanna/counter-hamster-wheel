@@ -10,6 +10,27 @@ import type { Change } from '@ce/connectors/contract';
 const uuid = z.uuid();
 const key = z.string().min(1).max(600);
 const code = z.string().regex(/^[a-z][a-z0-9-]{0,59}$/);
+const count = z.number().int().min(0);
+/** U13 entities ExportImport.counts and one problem entry (a title only, never message text). */
+const exportCounts = z
+  .object({
+    conversations: count,
+    imported: count,
+    unchanged: count,
+    skipped: count,
+    outsideProjects: count,
+  })
+  .strict();
+const exportProblem = z
+  .object({
+    conversationId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,200}$/)
+      .optional(),
+    title: z.string().max(500).optional(),
+    reason: code,
+  })
+  .strict();
 
 export const SYNC_TRIGGERS = [
   'scheduled',
@@ -17,13 +38,25 @@ export const SYNC_TRIGGERS = [
   'sync-now',
   'first-run',
   'continuation',
+  // U13 BR6.4: the run an export import commits through (never a `connection.sync` job).
+  'export',
 ] as const;
 export const syncJobPayload = z
   .object({ connectionId: uuid, trigger: z.enum(SYNC_TRIGGERS) })
   .strict();
 export type SyncJobPayload = z.infer<typeof syncJobPayload>;
 
-export const startBody = z.object({ trigger: z.enum(SYNC_TRIGGERS) }).strict();
+export const startBody = z
+  .object({
+    trigger: z.enum(SYNC_TRIGGERS),
+    /** U13: the import an `export` run is for (required with that trigger, refused without). */
+    exportImportId: uuid.optional(),
+  })
+  .strict()
+  .refine((b) => (b.trigger === 'export') === (b.exportImportId !== undefined), {
+    message: 'exportImportId goes with the export trigger only',
+    path: ['exportImportId'],
+  });
 
 export type StartAnswer =
   | { action: 'skip'; reason: string }
@@ -164,6 +197,15 @@ export const finishBody = z
     durationMs: z.number().int().min(0).optional(),
     /** U12 BR5.7: the start answer's `pushChangesUpTo`; those rows are cleared on a finish without failure. */
     pushChangesUpTo: z.iso.datetime().optional(),
+    /** U13 BR5.3, BR6.4: an export run's counts and problems, written to its import. */
+    exportImport: z
+      .object({
+        counts: exportCounts,
+        problems: z.array(exportProblem).max(1_000),
+        moreProblems: z.number().int().min(0),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type FinishBody = z.input<typeof finishBody>;
@@ -171,7 +213,46 @@ export type FinishBody = z.input<typeof finishBody>;
 export type FinishAnswer = {
   outcome: 'ok' | 'partial' | 'failed';
   health: string;
+  /** U13: the status an export run's import moved to, when this finish moved it. */
+  exportStatus?: 'done' | 'failed';
 };
+
+// ---------- U13 exports ----------
+
+export const exportJobPayload = z.object({ exportImportId: uuid }).strict();
+
+/** What the worker does for `export.scan` and `export.import`. */
+export type ExportTaskAnswer =
+  | { action: 'skip'; reason: string }
+  | {
+      action: 'run';
+      status: 'scanning' | 'choosing' | 'importing';
+      connectionId: string;
+      kindId: string;
+      objectKey: string;
+      sizeBytes: number;
+      projectsChosen: string[];
+    };
+
+/** A fixed sentence from U13's list: never content from the export (NFR6.11). */
+const reason = z.string().min(1).max(500);
+const exportProject = z
+  .object({
+    scopeId: z.string().regex(/^project:g-p-[A-Za-z0-9_-]{1,200}$/),
+    label: z.string().min(1).max(200),
+    conversations: z.number().int().min(1),
+  })
+  .strict();
+
+export const scanResultBody = z.discriminatedUnion('outcome', [
+  z
+    .object({ outcome: z.literal('choosing'), projects: z.array(exportProject).min(1).max(500) })
+    .strict(),
+  z.object({ outcome: z.literal('refused'), reason }).strict(),
+]);
+export type ScanResultBody = z.infer<typeof scanResultBody>;
+
+export const exportFailBody = z.object({ reason }).strict();
 
 // ---------- push (W6) ----------
 

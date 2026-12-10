@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u13-connector-chatgpt",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.5" },
+    { "id": "NFR2", "status": "N/A", "target": "U13 gives no answers" },
+    { "id": "NFR3", "status": "N/A", "target": "U13 has no map or list screen" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.15" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.33, NFR5.34, NFR5.35, NFR5.36, NFR5.37, NFR5.38" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.11, NFR6.12" },
+    { "id": "NFR7", "status": "N/A", "target": "U13 builds no web screens (U19 builds Settings and the import report)" },
+    { "id": "NFR8", "status": "N/A", "target": "U13 builds no web screens (U19 builds Settings and the import report)" },
+    { "id": "NFR9", "status": "N/A", "target": "item history is U3" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.12" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.6" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.23, NFR12.24, NFR12.25, NFR12.26, NFR12.27" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.13" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.7" },
+    { "id": "NFR15", "status": "OK", "target": "NFR15.2" }
+  ]
+}

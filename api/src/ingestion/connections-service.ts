@@ -12,7 +12,7 @@ import type { ScopeSelection, SealedJson } from '@ce/db/schema';
 import { ConnectorError, type Connector, type Credentials } from '@ce/connectors/contract';
 import type { Principal } from '../access/principal.ts';
 import type { OrgTransaction } from '../db/with-organisation.ts';
-import { ProblemError } from '../domain/errors.ts';
+import { DETAILS, ProblemError } from '../domain/errors.ts';
 import { insertActivity } from '../settings/index.ts';
 import { runCall } from './connector-fetch.ts';
 import type { IngestionCore } from './core.ts';
@@ -219,7 +219,12 @@ export function createConnectionsService(
       const connectionId = randomUUID();
       const created = await c
         .inOrg(org, async (trx) => {
-          if (await accountTaken(trx, body.kindId, externalAccountId)) throw conflict();
+          // U13 BR6.2: an export-only connection has no account to be taken.
+          if (
+            externalAccountId !== null &&
+            (await accountTaken(trx, body.kindId, externalAccountId))
+          )
+            throw conflict();
           await repo.insertConnection(trx, {
             connectionId,
             kindId: body.kindId,
@@ -266,7 +271,8 @@ export function createConnectionsService(
       if (conn.builtIn && (body.state || body.scopes || body.credentials)) throw conflict();
       const connector = conn.builtIn ? undefined : connectorFor(conn.kindId);
       let creds: Credentials | undefined;
-      let account: string | undefined;
+      // U13 BR6.2: null for an export-only account (no uniqueness check; it reads nothing).
+      let account: string | null | undefined;
       if (body.credentials && connector) {
         checkFields(connector, body.credentials);
         creds = body.credentials;
@@ -348,6 +354,9 @@ export function createConnectionsService(
       return c.inOrg(principal.organisationId, async (trx) => {
         const conn = await live(trx, connectionId);
         if (conn.builtIn || conn.state !== 'active') throw conflict();
+        // U13 BR6.5: an export-only connection has nothing to sync.
+        if (conn.externalAccountId === null && c.connector(conn.kindId)?.manifest.exportImport)
+          throw new ProblemError('connection-conflict', [], DETAILS.exportsOnly);
         return { queued: await deps.sync.requestSyncIn(trx, connectionId, 'sync-now') };
       });
     },

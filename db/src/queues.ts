@@ -20,10 +20,23 @@ export const JOB_TYPES: readonly string[] = [
   'source.orphan-cleanup',
   // C3: published by U8 for every new source document version, consumed by U9 (Extraction).
   'content.changed',
+  // U13 (C3): an uploaded ChatGPT export's scan and import, run by the worker's export pool.
+  'export.scan',
+  'export.import',
 ];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
 export const QUEUE_DEFAULTS = { retryLimit: 2, retryBackoff: true } as const;
+
+/**
+ * U13 security design (Run lifecycle, Job expiry): an import expires after 2 h 30 min, above the
+ * 2-hour stale limit, and is never retried (a retry would fail in the same place; BR5.7 as
+ * revised); a scan expires after 30 minutes with the default retries.
+ */
+export const QUEUE_OPTIONS: Readonly<Record<string, Omit<PgBoss.Queue, 'name' | 'deadLetter'>>> = {
+  'export.import': { expireInSeconds: 9_000, retryLimit: 0 },
+  'export.scan': { expireInSeconds: 1_800, retryLimit: 2 },
+};
 
 export const deadLetterQueue = (type: string) => `${type}.dead`;
 
@@ -60,7 +73,7 @@ export async function setupJobQueue(
   boss.on('error', (error: Error) => errors.push(error));
   await boss.start();
   try {
-    for (const type of types) await ensureQueue(boss, type);
+    for (const type of types) await ensureQueue(boss, type, QUEUE_OPTIONS[type]);
   } finally {
     await boss.stop({ graceful: false, wait: true });
   }

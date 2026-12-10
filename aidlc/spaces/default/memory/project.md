@@ -76,3 +76,4 @@
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - Use established, proven libraries and services instead of building our own (for example authentication); stand on the shoulders of giants. (learned 2026-11-25) <!-- cid:261125-context-engine:requirements-analysis:76850f50632f2a0d6c1182b12850e0511958a2d21b9ebc0711422e6cef2e6e20 -->
 - Once a plan is approved or a gate is passed, do not spend effort re-checking or reworking that approved work; revisit it only when a fundamental assumption has changed and its blast radius reaches what was previously approved. (learned 2026-11-30) <!-- cid:261125-context-engine:functional-design:cdb6cbe3c264ea8b2f479f2a22cf5abdfbb9a7e000589d94312857d31bda97c7 -->
+- Ask the person questions in simple, plain terms without jargon, but never at the expense of required technical detail. (learned 2026-12-10) <!-- cid:261125-context-engine:nfr-design:d626c32d26366687b60a4f8534273047a30c4ebfc41f8a5e82632ecdae6950a2 -->
