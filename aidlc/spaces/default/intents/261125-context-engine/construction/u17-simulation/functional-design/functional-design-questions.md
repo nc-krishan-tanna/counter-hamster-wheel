@@ -20,7 +20,7 @@ A) Contributors, Approvers and Admins, the same people who can use the live impa
 B) Everyone, Readers included. Readers can try changes and run scenarios but cannot turn a sandbox into a proposal
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Product owner] How long a sandbox is kept
 A sandbox holds a hypothetical change, its assessment and its scenario runs. It is never real knowledge. How long should it be kept?
@@ -30,7 +30,7 @@ B) Not saved at all: the screen holds the change and sends it with every request
 C) Saved until its creator deletes it
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Product owner] "Turn this into a proposal"
 The story says the proposal must carry the same assessment the sandbox showed (AC3.8.3). Drafts are built later in U6. What should the button do in this Unit?
@@ -40,7 +40,7 @@ B) Do nothing in this Unit: build the button's back end in U6 together with draf
 C) Raise the proposal, but run a fresh assessment instead of copying the sandbox's one
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q4. [Developer] What the AI reads for a scenario
 A scenario is "how does this process play out under our rules". The AI must cite the rules it used (AC3.9.1) and must use the sandbox's changed rule instead of the approved one (AC3.9.2). What should the AI be given?
@@ -50,4 +50,4 @@ B) Only the process and the items linked directly to it
 C) The process plus a text search for items that match the scenario prompt
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A

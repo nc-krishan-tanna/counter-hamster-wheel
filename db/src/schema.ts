@@ -736,6 +736,36 @@ export interface ExportImportsTable {
   updated_at: Generated<Date>;
 }
 
+/**
+ * U17 (entities.md SandboxSession): one person's hypothetical change with U5's assessment.
+ * `changes` and `assessment` are stored as the service produced them and read back as JSON.
+ */
+export interface SandboxSessionsTable {
+  sandbox_id: string;
+  organisation_id: string;
+  user_id: string;
+  actor_role: 'contributor' | 'approver' | 'admin';
+  changes: Json<unknown[]>;
+  assessment: Json<Record<string, unknown>>;
+  created_at: Generated<Date>;
+  last_used_at: Timestamp;
+  expires_at: Timestamp;
+}
+
+/** U17 (entities.md ScenarioRun): one AI walkthrough, removed with its sandbox. */
+export interface ScenarioRunsTable {
+  scenario_run_id: Generated<string>;
+  sandbox_id: string;
+  organisation_id: string;
+  process_item_id: string;
+  prompt: string;
+  status: 'complete' | 'unavailable';
+  walkthrough: string | null;
+  citations: Json<unknown[]>;
+  citations_dropped: Generated<number>;
+  ran_at: Generated<Date>;
+}
+
 export interface Database {
   organisations: OrganisationsTable;
   user: UserTable;
@@ -782,4 +812,6 @@ export interface Database {
   source_document_versions: SourceDocumentVersionsTable;
   sync_runs: SyncRunsTable;
   export_imports: ExportImportsTable;
+  sandbox_sessions: SandboxSessionsTable;
+  scenario_runs: ScenarioRunsTable;
 }

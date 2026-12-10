@@ -56,6 +56,55 @@ export function requestHash(input: ProposalInput): string {
     .digest('hex');
 }
 
+/** Options only the inside-a-transaction part takes (U17 BR4.3): both leave today's callers unchanged. */
+export interface ProposeInTransactionOptions extends ProposeOptions {
+  /** A create's item id, when the caller reserved one earlier; otherwise one is generated. */
+  createItemId?: string;
+  /** Replaces the hash of the input for the idempotency check (conversion hashes the sandbox). */
+  requestHash?: string;
+}
+
+/**
+ * The transaction body of `propose`: runs inside the caller's organisation transaction, so the
+ * proposal commits or rolls back with it (U17 BR4.3).
+ */
+export async function proposeInTransaction(
+  trx: OrgTransaction,
+  principal: Principal,
+  input: ProposalInput,
+  options: ProposeInTransactionOptions,
+): Promise<ProposalRow> {
+  if (!canPropose(principal)) throw new ProblemError('forbidden');
+  const hash = options.requestHash ?? requestHash(input);
+  try {
+    const replay = await findProposalByKey(trx, principal.id, options.idempotencyKey, hash);
+    if (replay) return replay.proposal;
+
+    const shape = validateShape(input);
+    if (shape.errors.length > 0) throw new ProblemError('validation-failed', shape.errors);
+    const errors = await validateAgainstData(trx, input, shape.changes);
+    if (errors.length > 0) throw new ProblemError('validation-failed', errors);
+
+    const isCreate = input.kind === 'create';
+    const { proposal } = await insertProposal(trx, {
+      kind: input.kind,
+      itemId: isCreate ? (options.createItemId ?? randomUUID()) : (input.itemId ?? ''),
+      baseVersionId: isCreate ? null : (input.baseVersionId ?? null),
+      changes: shape.changes,
+      reason: input.reason.trim(),
+      origin: principal.kind === 'user' ? 'person' : 'ai-agent',
+      proposerKind: principal.kind,
+      proposerId: principal.id,
+      idempotencyKey: options.idempotencyKey,
+      requestHash: hash,
+    });
+    return proposal;
+  } catch (error) {
+    if (error instanceof IdempotencyKeyConflict) throw new ProblemError('conflict');
+    throw error;
+  }
+}
+
 export async function propose(
   db: Db,
   principal: Principal,
@@ -63,36 +112,9 @@ export async function propose(
   options: ProposeOptions,
 ): Promise<ProposalRow> {
   if (!canPropose(principal)) throw new ProblemError('forbidden');
-  const hash = requestHash(input);
-  try {
-    return await withOrganisation(db, principal.organisationId, async (trx) => {
-      const replay = await findProposalByKey(trx, principal.id, options.idempotencyKey, hash);
-      if (replay) return replay.proposal;
-
-      const shape = validateShape(input);
-      if (shape.errors.length > 0) throw new ProblemError('validation-failed', shape.errors);
-      const errors = await validateAgainstData(trx, input, shape.changes);
-      if (errors.length > 0) throw new ProblemError('validation-failed', errors);
-
-      const isCreate = input.kind === 'create';
-      const { proposal } = await insertProposal(trx, {
-        kind: input.kind,
-        itemId: isCreate ? randomUUID() : (input.itemId ?? ''),
-        baseVersionId: isCreate ? null : (input.baseVersionId ?? null),
-        changes: shape.changes,
-        reason: input.reason.trim(),
-        origin: principal.kind === 'user' ? 'person' : 'ai-agent',
-        proposerKind: principal.kind,
-        proposerId: principal.id,
-        idempotencyKey: options.idempotencyKey,
-        requestHash: hash,
-      });
-      return proposal;
-    });
-  } catch (error) {
-    if (error instanceof IdempotencyKeyConflict) throw new ProblemError('conflict');
-    throw error;
-  }
+  return withOrganisation(db, principal.organisationId, (trx) =>
+    proposeInTransaction(trx, principal, input, options),
+  );
 }
 
 /**

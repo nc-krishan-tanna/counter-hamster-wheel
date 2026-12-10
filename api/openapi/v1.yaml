@@ -21,6 +21,7 @@
     { "name": "organisation", "description": "Owner: U2 (Tenancy). The current organisation, hosted sign-up, first run, support access log, Admin activity." },
     { "name": "settings", "description": "Owner: U2 (OrgSettings), U4 (AI model) and U5 (risk settings)." },
     { "name": "assessments", "description": "Owner: U5. Impact and risk of a proposed change." },
+    { "name": "simulation", "description": "Owner: U17. Sandboxes and scenario walkthroughs." },
     { "name": "notifications", "description": "Owner: U7. The web inbox, email preferences, \"still correct\" confirmations and each person's stale-and-due list." },
     { "name": "connections", "description": "Owner: U8. Connections to content sources (Admin), the providers' push address, uploads and source documents. Credentials are write-only: no answer ever holds a credential value." }
   ],
@@ -102,6 +103,15 @@
     },
     "/assessments": {
       "post": { "tags": ["assessments"], "operationId": "assessChange", "summary": "Owner U5. Assess a draft or described change (live preview); never stored. Contributor or higher (403 forbidden for a Reader). 30 calls a minute per organisation, then 429 rate-limited with Retry-After. A body over 256 KB is refused with 413 payload-too-large. The actor's role is the signed-in principal's; the organisation comes from the address. When the AI model is unavailable the status is contradiction-check-unavailable with the directly affected items only.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["changes"], "properties": { "changes": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/components/schemas/ProposedChange" } } } } } } }, "responses": { "200": { "description": "The assessment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Assessment" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/sandboxes": {
+      "post": { "tags": ["simulation"], "operationId": "createSandbox", "summary": "Owner U17. Try changes without changing anything (W1): 1 to 20 changes, each in the shape of an assessment change plus owners for a create; stored 24 hours (renewed on each use), nothing in the knowledge is touched. Returns the sandbox with its impact assessment. People who are Contributor or higher (403 forbidden for a Reader or a service account). Shares the 30 a minute per organisation limit of POST /assessments (429 rate-limited with Retry-After). A body over 256 KB is 413 payload-too-large. An unknown item or type, a second change to one item, or a field over its limit is 422 validation-failed naming the field.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["changes"], "properties": { "changes": { "type": "array", "items": { "type": "object" } } } } } } }, "responses": { "201": { "description": "The sandbox.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxSession" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/sandboxes/{sandboxId}/scenarios": {
+      "post": { "tags": ["simulation"], "operationId": "runScenario", "summary": "Owner U17. Walk a process through a scenario in the sandbox (W2): the process item, the items linked to it and one link further, with the sandbox's changes laid over them, go to the AI model with the prompt (1 to 2,000 characters). The sandbox's creator only; another person's, another organisation's, an unknown or an expired sandbox is 404 not-found. 10 a minute per organisation (429 rate-limited with Retry-After). When the model cannot answer the run is returned with status unavailable and no walkthrough (200). Nothing in the knowledge changes.", "parameters": [{ "$ref": "#/components/parameters/sandboxId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["processItemId", "prompt"], "properties": { "processItemId": { "type": "string", "maxLength": 64 }, "prompt": { "type": "string" } } } } } }, "responses": { "200": { "description": "The run.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ScenarioRun" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/sandboxes/{sandboxId}/draft": {
+      "post": { "tags": ["simulation"], "operationId": "draftSandboxProposals", "summary": "Owner U17. Turn the sandbox into proposals (W3): one open proposal per changed item with the reason, raised as the caller through the normal proposal path, in one step that also deletes the sandbox. Any refusal (for example an item that changed since the sandbox was made, 409 proposal-out-of-date naming it) raises none and keeps the sandbox. The same Idempotency-Key and reason return the same proposals without the assessment; the same key with another reason is 409 conflict. The sandbox's creator only (404 otherwise).", "parameters": [{ "$ref": "#/components/parameters/sandboxId" }, { "$ref": "#/components/parameters/idempotencyKey" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["reason"], "properties": { "reason": { "type": "string" } } } } } }, "responses": { "201": { "description": "{ proposals: [Proposal], assessment? }.", "content": { "application/json": { "schema": { "type": "object", "required": ["proposals"], "properties": { "proposals": { "type": "array", "items": { "type": "object" } }, "assessment": { "$ref": "#/components/schemas/Assessment" } } } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/notifications": {
       "get": { "tags": ["notifications"], "operationId": "listNotifications", "summary": "Owner U7. The caller's inbox (person or service account), newest first, cursor-paged (BR2.5).", "parameters": [{ "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 300 } }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ notifications: [{ notificationId, kind, subjectType, subjectId, createdAt, read }], nextCursor }." }, "default": { "$ref": "#/components/responses/Problem" } } }
@@ -353,6 +363,7 @@
       "proposalId": { "name": "proposalId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "cursor": { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
       "limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
+      "sandboxId": { "name": "sandboxId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "idempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
@@ -476,6 +487,46 @@
           "title": { "type": "string", "maxLength": 200 },
           "content": { "type": "string", "maxLength": 20000 },
           "links": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "description": "Items the change links to or unlinks from." }
+        }
+      },
+      "SandboxSession": {
+        "type": "object",
+        "required": ["sandboxId", "actorRole", "changes", "assessment", "createdAt", "lastUsedAt", "expiresAt"],
+        "description": "Owner U17. A try-out of changes, private to its creator.",
+        "properties": {
+          "sandboxId": { "type": "string", "format": "uuid" },
+          "actorRole": { "type": "string", "enum": ["contributor", "approver", "admin"] },
+          "changes": { "type": "array", "items": { "type": "object", "description": "A ProposedChange as stored, plus owners and newItemId (creates) and baseVersionId (the others)." } },
+          "assessment": { "$ref": "#/components/schemas/Assessment" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "lastUsedAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time", "description": "24 hours after the last use." }
+        }
+      },
+      "Citation": {
+        "type": "object",
+        "required": ["itemId", "usedVersion"],
+        "description": "Owner U17. An item a walkthrough relied on; only items sent to the model are kept.",
+        "properties": {
+          "itemId": { "type": "string" },
+          "usedVersion": { "type": "string", "enum": ["approved", "sandbox"] },
+          "note": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "ScenarioRun": {
+        "type": "object",
+        "required": ["scenarioRunId", "sandboxId", "processItemId", "prompt", "status", "citations", "citationsDropped", "ranAt"],
+        "description": "Owner U17. One walkthrough of a process in a sandbox.",
+        "properties": {
+          "scenarioRunId": { "type": "string", "format": "uuid" },
+          "sandboxId": { "type": "string", "format": "uuid" },
+          "processItemId": { "type": "string" },
+          "prompt": { "type": "string", "maxLength": 2000 },
+          "status": { "type": "string", "enum": ["complete", "unavailable"] },
+          "walkthrough": { "type": "string", "maxLength": 20000, "description": "Absent when the status is unavailable." },
+          "citations": { "type": "array", "items": { "$ref": "#/components/schemas/Citation" } },
+          "citationsDropped": { "type": "integer", "description": "Citations of items that were not sent to the model, left out." },
+          "ranAt": { "type": "string", "format": "date-time" }
         }
       },
       "Assessment": {

@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-design",
+  "unit": "u17-simulation",
+  "upstream_ids": ["NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4", "NFR5.5", "NFR5.6", "NFR6.1", "NFR9.1", "NFR14.1"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "OK", "target": "role check at the top of each route handler (security-design.md)" },
+    { "id": "NFR5.2", "status": "OK", "target": "creator-and-expiry read that answers 404 (security-design.md)" },
+    { "id": "NFR5.3", "status": "OK", "target": "assessment_preview shared limit and new scenario_run limit of 10 a minute" },
+    { "id": "NFR5.4", "status": "OK", "target": "creator's stored role used for every read, assessment and scenario set" },
+    { "id": "NFR5.5", "status": "OK", "target": "marked data blocks, output schema and citation filter" },
+    { "id": "NFR5.6", "status": "OK", "target": "zod request schemas at the route" },
+    { "id": "NFR6.1", "status": "OK", "target": "ids, counts and durations only in logs and metrics" },
+    { "id": "NFR9.1", "status": "OK", "target": "writes only to its own tables plus proposals through the proposal path" },
+    { "id": "NFR14.1", "status": "OK", "target": "organisation column with row-level security; per-organisation sweep transactions" }
+  ]
+}

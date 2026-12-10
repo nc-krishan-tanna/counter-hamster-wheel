@@ -25,6 +25,7 @@ import { createRunner } from './jobs/runner.ts';
 import { handleUserDeactivated } from './knowledge-graph/index.ts';
 import { createNotify } from './notifications/index.ts';
 import { createIngestion, createObjectStore, startIngestionScheduler } from './ingestion/index.ts';
+import { startSimulationTimer } from './simulation/index.ts';
 import { activeOrganisations, createOperatorAuth, createSystemDb } from './tenancy/index.ts';
 
 /**
@@ -198,12 +199,17 @@ export async function startApi(
   // W1 step 1: started after the runners, stopped before them.
   const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
   const scheduler = ingestion ? startIngestionScheduler(ingestion) : undefined;
+  // U17: deletes expired sandboxes every 10 minutes (BR2.5).
+  const sandboxTimer = services
+    ? startSimulationTimer({ services, log: logAs('error') })
+    : undefined;
 
   return {
     app,
     async stop() {
       stopAlerts();
       timer?.stop();
+      sandboxTimer?.stop();
       scheduler?.stop();
       await sourceRunner?.stop();
       await freshnessRunner?.stop();
