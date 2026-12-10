@@ -1,0 +1,23 @@
+{
+  "stage": "code-generation",
+  "unit": "u17-simulation",
+  "version": 1,
+  "writes": [
+    { "path": "db/src/migrations/0022_simulation.ts" },
+    { "path": "db/src/migrate.ts" },
+    { "path": "db/src/schema.ts" },
+    { "path": "db/test/simulation-schema.u17.test.ts" },
+    { "path": "db/test/export-imports.u13.test.ts" },
+    { "path": "api/src/simulation/" },
+    { "path": "api/src/domain/propose.ts" },
+    { "path": "api/src/app.ts" },
+    { "path": "api/src/main.ts" },
+    { "path": "api/src/access/rate-limits.ts" },
+    { "path": "api/openapi/v1.yaml" },
+    { "path": "api/test/simulation/" },
+    { "path": "api/test/domain/propose-in-transaction.u17.test.ts" },
+    { "path": "api/test/isolation/isolation.u17.test.ts" },
+    { "path": "scripts/check-isolation.ts" },
+    { "path": "e2e/w-simulation.u17.test.ts" }
+  ]
+}

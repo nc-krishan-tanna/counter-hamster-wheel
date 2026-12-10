@@ -232,11 +232,20 @@
 
 
 
-- **Active Unit**: u17-simulation
 
-- **Unit Stage**: functional-design
 
-- **Unit State**: in-progress
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
@@ -298,7 +307,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-10T10:20:51Z
+- **Last Updated**: 2026-12-10T14:18:12Z
 
 - **Construction Autonomy Mode**: gated
 

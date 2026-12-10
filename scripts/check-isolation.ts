@@ -56,6 +56,9 @@ export const ISOLATED_TABLES = [
   'push_pending_changes',
   // U13 (security design, Isolation).
   'export_imports',
+  // U17 (security design, Isolation).
+  'sandbox_sessions',
+  'scenario_runs',
 ];
 
 /**
@@ -91,6 +94,10 @@ export const REQUIRED_ROUTES = [
   'GET /v1/connections/{connectionId}/exports',
   'GET /v1/exports/{exportImportId}',
   'PUT /v1/exports/{exportImportId}/projects',
+  // U17 (security design, Isolation).
+  'POST /v1/sandboxes',
+  'POST /v1/sandboxes/{sandboxId}/scenarios',
+  'POST /v1/sandboxes/{sandboxId}/draft',
 ];
 
 export function findMissing(input: {

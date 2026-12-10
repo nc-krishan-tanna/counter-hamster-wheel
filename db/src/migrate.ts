@@ -32,6 +32,7 @@ import * as m0018 from './migrations/0018_ingestion.ts';
 import * as m0019 from './migrations/0019_push_pending.ts';
 import * as m0020 from './migrations/0020_push_changes.ts';
 import * as m0021 from './migrations/0021_export_imports.ts';
+import * as m0022 from './migrations/0022_simulation.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
 import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
@@ -59,6 +60,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0019_push_pending': m0019,
   '0020_push_changes': m0020,
   '0021_export_imports': m0021,
+  '0022_simulation': m0022,
 };
 
 const SYSTEM_ROLE = 'ce_system';

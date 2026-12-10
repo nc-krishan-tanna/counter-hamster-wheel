@@ -1,0 +1,20 @@
+{
+  "stage": "functional-design",
+  "unit": "u17-simulation",
+  "upstream_ids": ["AC3.8.1", "AC3.8.2", "AC3.8.3", "AC3.9.1", "AC3.9.2", "AC3.9.3"],
+  "coverage": [
+    { "id": "AC3.8.1", "status": "OK", "target": "BR2.1, BR2.2, BR2.3" },
+    { "id": "AC3.8.2", "status": "OK", "target": "BR2.4, BR2.5" },
+    { "id": "AC3.8.3", "status": "OK", "target": "BR4.1, BR4.2, BR4.3, BR4.4" },
+    { "id": "AC3.9.1", "status": "OK", "target": "BR3.1, BR3.3, BR3.4, BR3.5" },
+    { "id": "AC3.9.2", "status": "OK", "target": "BR3.2, BR3.5" },
+    { "id": "AC3.9.3", "status": "OK", "target": "BR3.6" }
+  ],
+  "reverse": [
+    { "id": "BR1.1", "status": "N/A", "target": "role check from FR11 and Q1" },
+    { "id": "BR1.2", "status": "N/A", "target": "creator-only access from Q2" },
+    { "id": "BR1.3", "status": "N/A", "target": "organisation isolation from NFR14" },
+    { "id": "BR1.4", "status": "N/A", "target": "read access from NFR6 and FR11" },
+    { "id": "BR3.7", "status": "N/A", "target": "rate limit from NFR1 and contract C1" }
+  ]
+}

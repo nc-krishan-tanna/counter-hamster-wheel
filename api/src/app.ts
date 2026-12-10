@@ -23,6 +23,7 @@ import {
   createRiskSettings,
   registerImpactAssessmentRoutes,
 } from './impact-assessment/index.ts';
+import { createSimulation, registerSimulationRoutes } from './simulation/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
 import { createAlerts, type Alerts } from './alerts.ts';
@@ -290,15 +291,29 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAiGatewayRoutes(app, { gateway, settings: createModelSettings(aiDeps, gateway) });
 
   // U5: the live assessment preview and the Admin's risk settings.
+  const assessment = createImpactAssessment({
+    db: deps.db,
+    gateway,
+    registry: metrics.registry,
+    log: ({ msg, ...line }) => app.log.info(line, String(msg)),
+  });
   registerImpactAssessmentRoutes(app, {
     db: deps.db,
-    assessment: createImpactAssessment({
+    assessment,
+    riskSettings: createRiskSettings({ db: deps.db, now: services.now }),
+  });
+
+  // U17: sandboxes, scenario walkthroughs and their conversion to proposals.
+  registerSimulationRoutes(app, {
+    db: deps.db,
+    simulation: createSimulation({
       db: deps.db,
       gateway,
+      assessment,
       registry: metrics.registry,
+      now: services.now,
       log: ({ msg, ...line }) => app.log.info(line, String(msg)),
     }),
-    riskSettings: createRiskSettings({ db: deps.db, now: services.now }),
   });
 
   // U7: the inbox and preferences, the stale-and-due list and "still correct" confirmations.

@@ -55,8 +55,9 @@ describe('migration 0021: export imports', () => {
       [randomUUID(), org, c, o.by ?? 'person-generated', o.size ?? 1024, o.status ?? 'scanning'],
     ).then((r) => r.rows[0].id as string);
 
-  it('is registered as 0021_export_imports, the last migration', () => {
-    expect(Object.keys(MIGRATIONS).at(-1)).toBe('0021_export_imports');
+  it('is registered as 0021_export_imports, right after 0020_push_changes', () => {
+    const names = Object.keys(MIGRATIONS);
+    expect(names[names.indexOf('0021_export_imports') - 1]).toBe('0020_push_changes');
   });
 
   it('has the columns, defaults and checks of the plan', async () => {
