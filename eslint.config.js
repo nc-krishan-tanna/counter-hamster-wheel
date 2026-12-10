@@ -273,6 +273,50 @@ export default defineConfig(
     },
   },
   {
+    // U13 NFR5.33, BR7.2: the ChatGPT connector makes no network call of its own (only ctx.fetch,
+    // never the openai SDK) and never touches the file system: an export is read through its
+    // reader as data only. Repeats U8's ban: a later `no-restricted-imports` replaces the earlier.
+    files: ['connectors/src/chatgpt/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the fetch in the call context (NFR5.33).' },
+        { name: 'XMLHttpRequest', message: 'ChatGPT calls go through ctx.fetch only (NFR5.33).' },
+        { name: 'WebSocket', message: 'ChatGPT calls go through ctx.fetch only (NFR5.33).' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...connectorForbidden.patterns,
+            {
+              group: [
+                'node:http',
+                'node:https',
+                'node:net',
+                'node:tls',
+                'node:dgram',
+                'http',
+                'https',
+                'net',
+                'tls',
+                'dgram',
+                'undici',
+                'openai',
+                'openai/*',
+              ],
+              message: 'ChatGPT calls go through ctx.fetch only (C4, NFR5.33).',
+            },
+            {
+              group: ['node:fs', 'node:fs/*', 'fs', 'fs/*'],
+              message: 'An export is read through its reader only, never from disk (BR7.2).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // U8 BR7.4: no database imports in the worker's ingestion code.
     files: ['worker/src/ingestion/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },

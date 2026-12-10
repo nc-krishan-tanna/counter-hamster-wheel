@@ -56,7 +56,8 @@ describe('migration 0020: pending push changes', () => {
 
   it('is registered as 0020_push_changes', () => {
     expect(Object.keys(MIGRATIONS)).toContain('0020_push_changes');
-    expect(Object.keys(MIGRATIONS).at(-1)).toBe('0020_push_changes');
+    const names = Object.keys(MIGRATIONS);
+    expect(names[names.indexOf('0020_push_changes') - 1]).toBe('0019_push_pending');
   });
 
   it('has the columns, checks, key and index of entities.md', async () => {

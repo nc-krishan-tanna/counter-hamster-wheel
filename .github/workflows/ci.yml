@@ -117,6 +117,43 @@ jobs:
         name: Load test (every target in u3 performance-requirements.md)
         run: npx vitest run --coverage.enabled=false test/load/u3.load.ts
 
+  # U13 (infrastructure design, NFR4.15): the worker's memory with a 200 MB ChatGPT export, alone and
+  # beside four syncs, only when a pull request changes a path in test/load/u13-paths.txt. A breach
+  # fails the job and blocks the merge. The test starts its own PostgreSQL and Garage
+  # (testcontainers) and a real worker process; nothing reaches OpenAI.
+  load-u13:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed paths that trigger the load test
+        id: paths
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          run=false
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            while IFS= read -r file; do
+              # In [[ == ]], * also matches /, so "dir/**" covers everything below dir.
+              if [[ -n "$file" && "$file" == $pattern ]]; then run=true; fi
+            done <<< "$changed"
+          done < test/load/u13-paths.txt
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Load test needed: $run"
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Load test (u13 NFR4.15, two memory checks)
+        run: npx vitest run --coverage.enabled=false test/load/u13.load.ts
+
   end-to-end:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

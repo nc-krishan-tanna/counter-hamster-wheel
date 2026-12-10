@@ -61,7 +61,7 @@ export async function sniffType(head: Buffer, filename: string): Promise<string 
 }
 
 /** Reads at least `bytes` from the start of a stream (less at its end); the rest stays readable. */
-async function splitHead(source: Readable, bytes: number) {
+export async function splitHead(source: Readable, bytes: number) {
   const it = source[Symbol.asyncIterator]() as AsyncIterator<Buffer>;
   const parts: Buffer[] = [];
   let size = 0;

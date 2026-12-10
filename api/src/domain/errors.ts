@@ -113,6 +113,9 @@ export const DETAILS = {
   reasonNeeded: 'A reason is required.',
   signInRefused:
     'Sign-in failed. Check your email and password, or ask an Admin for an invitation.',
+  // U13 BR6.5, BR5.1.
+  exportsOnly: 'this connection imports export files only',
+  exportOpen: 'finish or wait for the open import first',
 } as const;
 
 export class ProblemError extends Error {

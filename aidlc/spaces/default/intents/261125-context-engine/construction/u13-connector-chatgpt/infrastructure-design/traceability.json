@@ -1,0 +1,18 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u13-connector-chatgpt",
+  "upstream_ids": ["NFR5.35", "NFR12.26", "NFR4.15", "NFR5.34", "NFR5.37", "NFR5.33", "NFR6.12", "NFR10.12", "NFR5.36", "NFR6.11", "NFR14.7"],
+  "coverage": [
+    { "id": "NFR4.15", "status": "OK", "target": "cicd-pipeline.md: the load-u13 CI job (test/load/u13.load.ts, own path list; check 1 export share 256 MB and 30 minutes, check 2 worst case under mem_limit read from compose.yaml) and Worker memory baseline (1280m fallback, threshold follows)" },
+    { "id": "NFR5.33", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm run lint (ChatGPT ESLint block) and npm test (throwing global fetch, GET-only origin recorder)" },
+    { "id": "NFR5.34", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, gitleaks (keys built at test start) and npm test (planted-marker tests); no OpenAI credential in GitHub" },
+    { "id": "NFR5.35", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test zip tests built at test time for every hostile case" },
+    { "id": "NFR5.36", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (concurrent-upload caps, 413 with multipart abort)" },
+    { "id": "NFR5.37", "status": "N/A", "target": "input validation is application code; tested in npm test" },
+    { "id": "NFR6.11", "status": "N/A", "target": "error and report content is application code; tested in npm test (planted-marker tests); no new log stream" },
+    { "id": "NFR6.12", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, npm test (project fail-closed cases, orphan clean-up of exports/) and Deploy (daily clean-up removes abandoned uploads)" },
+    { "id": "NFR10.12", "status": "OK", "target": "cicd-pipeline.md: Build (queue expiry and retry options via db/src/queues.ts), Tests in CI (status edges, renew 409, watchdog, breaker exemption), Rollback (queued jobs and stale rows)" },
+    { "id": "NFR12.26", "status": "OK", "target": "cicd-pipeline.md: Build (stream-json dependency) and Tests in CI (25 MB conversation and 200 MB single string skipped)" },
+    { "id": "NFR14.7", "status": "OK", "target": "cicd-pipeline.md: Tests in CI, database tests (row-level policy on export_imports) and check:isolation (table and route/job isolation tests)" }
+  ]
+}

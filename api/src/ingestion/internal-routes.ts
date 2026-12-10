@@ -18,6 +18,8 @@ import {
   startBody,
   syncRequestBody,
   uploadResultBody,
+  exportFailBody,
+  scanResultBody,
 } from './wire.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,12 +65,19 @@ export function registerIngestionInternalRoutes(app: FastifyInstance, ingestion:
   app.post(
     '/internal/ingestion/connections/:connectionId/sync-runs',
     { config: internal },
-    async (r) =>
-      sync.start(
+    async (r) => {
+      const body = parseBody(startBody, r.body);
+      return sync.start(
         organisationOf(r),
         idParam(r, 'connectionId'),
-        parseBody(startBody, r.body).trigger,
-      ),
+        body.trigger,
+        body.exportImportId,
+      );
+    },
+  );
+  // U13 NFR10.12: the export import's claim renewal.
+  app.post('/internal/ingestion/sync-runs/:syncRunId/renew', { config: internal }, async (r) =>
+    sync.renew(organisationOf(r), idParam(r, 'syncRunId')),
   );
   app.post(
     '/internal/ingestion/sync-runs/:syncRunId/page-check',
@@ -151,6 +160,26 @@ export function registerIngestionInternalRoutes(app: FastifyInstance, ingestion:
       organisationOf(r),
       idParam(r, 'sourceDocumentId'),
       parseBody(uploadResultBody, r.body),
+    ),
+  );
+
+  // U13 W4, W5: an export job's lookup, the scan's result, and a failed import.
+  const exportsService = ingestion.exports;
+  app.get('/internal/ingestion/exports/:exportImportId', { config: internal }, (r) =>
+    exportsService.task(organisationOf(r), idParam(r, 'exportImportId')),
+  );
+  app.post('/internal/ingestion/exports/:exportImportId/scan-result', { config: internal }, (r) =>
+    exportsService.scanResult(
+      organisationOf(r),
+      idParam(r, 'exportImportId'),
+      parseBody(scanResultBody, r.body),
+    ),
+  );
+  app.post('/internal/ingestion/exports/:exportImportId/fail', { config: internal }, (r) =>
+    exportsService.fail(
+      organisationOf(r),
+      idParam(r, 'exportImportId'),
+      parseBody(exportFailBody, r.body).reason,
     ),
   );
 }

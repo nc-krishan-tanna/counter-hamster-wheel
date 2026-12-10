@@ -22,6 +22,7 @@ logs: it receives credentials, scopes and a cursor, and makes network calls only
 | `credentialFields` | What Settings asks for: { name, label, secret } each; may be empty. |
 | `pushMode` | none; webhook (the provider calls our public address); listen (the worker keeps a connection open). |
 | `pushSetup` | U12: api (subscribe sets the push up; the default) or manual (the Admin pastes the push address into the provider; 600 pushes a minute per address). |
+| `exportImport` | U13: { label, mediaTypes, maxBytes } when people may upload export files to a connection of this kind; needs readExport. |
 
 Scope kinds: `folder`, `channel`, `meeting`, `project`, `none`. Push modes: `none`, `webhook`, `listen`.
 
@@ -41,6 +42,7 @@ a signal that fires at the time limit. A call still running at its limit is aban
 | `unsubscribe` | push mode `webhook` | 30 s | `({ credentials, subscriptionId }, ctx) -> void` | Ends a subscription, before the credentials are deleted. |
 | `verifyPush` | push mode `webhook` | none | `({ headers, query, body, secret }) -> { valid, challengeResponse? }` | Checks a provider's call to the push address, and answers its handshake when it asks; no network call. |
 | `listen` | push mode `listen` | none | `({ credentials, scopes, onChange }, ctx) -> void` | Keeps an outgoing connection open until ctx.signal ends the stretch, calling onChange when content changes. |
+| `readExport` | with `exportImport` | none | `({ file: { size, read(offset, length) }, mode, projectsChosen? }, ctx) -> entries` | U13: reads an uploaded export by range. scan yields the projects found; import yields documents of the chosen projects and problems; both end with a summary. Throws ExportRefusedError to refuse the whole file. |
 
 `listChanges` returns `changes`: `{ type: "upsert", externalId, scopeId }` for something new or
 changed, or `{ type: "delete", externalId }` for something deleted at the source; `nextCursor`, an

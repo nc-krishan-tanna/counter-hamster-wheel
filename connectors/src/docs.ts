@@ -53,7 +53,7 @@ export function generateContractDocs(): string {
     '|---|---|---|---|---|',
     ...OPERATIONS.map(
       (o) =>
-        `| \`${o.name}\` | ${o.requiredWhen === 'always' ? 'always' : `push mode \`${o.requiredWhen}\``} | ${o.timeoutSeconds === null ? 'none' : `${o.timeoutSeconds} s`} | \`${cell(o.signature)}\` | ${cell(o.description)} |`,
+        `| \`${o.name}\` | ${o.requiredWhen === 'always' ? 'always' : o.requiredWhen === 'exportImport' ? 'with `exportImport`' : `push mode \`${o.requiredWhen}\``} | ${o.timeoutSeconds === null ? 'none' : `${o.timeoutSeconds} s`} | \`${cell(o.signature)}\` | ${cell(o.description)} |`,
     ),
     '',
     '`listChanges` returns `changes`: `{ type: "upsert", externalId, scopeId }` for something new or',

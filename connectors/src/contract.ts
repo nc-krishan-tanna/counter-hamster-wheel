@@ -59,6 +59,28 @@ export class ConnectorError extends Error {
   }
 }
 
+/**
+ * U13 (C4 additive change): an uploaded export the connector reads by range only, never as a
+ * whole file and never from disk. `read` returns exactly `length` bytes from `offset`.
+ */
+export interface ExportFile {
+  size: number;
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+
+/**
+ * U13 NFR5.35: the whole export is refused. `reason` is one of the fixed sentences the import
+ * report shows; it never holds content from the export (NFR6.11).
+ */
+export class ExportRefusedError extends Error {
+  readonly reason: string;
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'ExportRefusedError';
+    this.reason = reason;
+  }
+}
+
 /** Passed to every call: the guarded fetch (https only, no private addresses) and the deadline. */
 export interface CallContext {
   fetch: typeof fetch;
@@ -82,6 +104,15 @@ export const credentialFieldSchema = z
     name: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/),
     label: z.string().min(1).max(80),
     secret: z.boolean(),
+  })
+  .strict();
+
+/** U13: what an uploaded export file must be (C4 additive change). */
+export const exportImportSchema = z
+  .object({
+    label: z.string().min(1).max(80),
+    mediaTypes: z.array(z.string().min(1).max(200)).min(1).max(10),
+    maxBytes: z.number().int().positive(),
   })
   .strict();
 
@@ -120,6 +151,11 @@ export const manifestSchema = z
       .optional()
       .describe(
         'U12: api (subscribe sets the push up; the default) or manual (the Admin pastes the push address into the provider; 600 pushes a minute per address).',
+      ),
+    exportImport: exportImportSchema
+      .optional()
+      .describe(
+        'U13: { label, mediaTypes, maxBytes } when people may upload export files to a connection of this kind; needs readExport.',
       ),
   })
   .strict();
@@ -207,13 +243,24 @@ export interface PushVerification {
   changes?: Change[];
 }
 
+/**
+ * U13: what `readExport` yields. A scan yields projects; an import yields documents (each with
+ * the project scope it belongs to) and problems. Both end with one summary. Never a deletion.
+ */
+export type ExportEntry =
+  | { type: 'project'; scopeId: string; label: string; conversations: number }
+  | { type: 'document'; document: FetchedDocument & { scopeId: string } }
+  | { type: 'problem'; conversationId?: string; title?: string; reason: string }
+  | { type: 'summary'; conversations: number; outsideProjects: number };
+
 export interface Connector {
   manifest: Manifest;
   describeScopes(credentials: Credentials, ctx: CallContext): Promise<ScopeOption[]>;
+  /** U13: a null account for a connection that only imports export files (BR6.2). */
   testConnection(
     credentials: Credentials,
     ctx: CallContext,
-  ): Promise<{ externalAccountId: string }>;
+  ): Promise<{ externalAccountId: string | null }>;
   listChanges(
     input: {
       credentials: Credentials;
@@ -250,6 +297,11 @@ export interface Connector {
     input: { credentials: Credentials; scopes: ScopeSelection[]; onChange: () => void },
     ctx: CallContext,
   ): Promise<void>;
+  /** U13: reads an uploaded export; throws `ExportRefusedError` when the whole file is refused. */
+  readExport?(
+    input: { file: ExportFile; mode: 'scan' | 'import'; projectsChosen?: string[] },
+    ctx: CallContext,
+  ): AsyncIterable<ExportEntry>;
 }
 
 export type OperationName = Exclude<keyof Connector, 'manifest'>;
@@ -257,7 +309,7 @@ export type OperationName = Exclude<keyof Connector, 'manifest'>;
 /** Every operation: when it is required, its time limit (BR3.9) and what it does. */
 export const OPERATIONS: readonly {
   name: OperationName;
-  requiredWhen: 'always' | 'webhook' | 'listen';
+  requiredWhen: 'always' | 'webhook' | 'listen' | 'exportImport';
   timeoutSeconds: number | null;
   signature: string;
   description: string;
@@ -331,6 +383,14 @@ export const OPERATIONS: readonly {
     signature: '({ credentials, scopes, onChange }, ctx) -> void',
     description:
       'Keeps an outgoing connection open until ctx.signal ends the stretch, calling onChange when content changes.',
+  },
+  {
+    name: 'readExport',
+    requiredWhen: 'exportImport',
+    timeoutSeconds: null,
+    signature: '({ file: { size, read(offset, length) }, mode, projectsChosen? }, ctx) -> entries',
+    description:
+      'U13: reads an uploaded export by range. scan yields the projects found; import yields documents of the chosen projects and problems; both end with a summary. Throws ExportRefusedError to refuse the whole file.',
   },
 ];
 

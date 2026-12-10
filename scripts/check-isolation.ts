@@ -30,6 +30,11 @@ export const INTERNAL_ROUTES = [
   'POST /internal/ingestion/uploads/{sourceDocumentId}/result',
   'GET /internal/ingestion/source-documents/{sourceDocumentId}/versions/{contentHash}',
   'POST /internal/ingestion/source-documents/{sourceDocumentId}/versions/{contentHash}/release',
+  // U13: the worker's export routes and the run renewal (security design, Isolation).
+  'POST /internal/ingestion/sync-runs/{syncRunId}/renew',
+  'GET /internal/ingestion/exports/{exportImportId}',
+  'POST /internal/ingestion/exports/{exportImportId}/scan-result',
+  'POST /internal/ingestion/exports/{exportImportId}/fail',
 ];
 
 /** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 and U7 add theirs. */
@@ -49,6 +54,8 @@ export const ISOLATED_TABLES = [
   'sync_runs',
   // U12 (security design, The U8 push changes).
   'push_pending_changes',
+  // U13 (security design, Isolation).
+  'export_imports',
 ];
 
 /**
@@ -79,6 +86,11 @@ export const REQUIRED_ROUTES = [
   'GET /v1/uploads/{sourceDocumentId}',
   'GET /v1/source-documents/{sourceDocumentId}',
   'GET /v1/source-documents/{sourceDocumentId}/raw',
+  // U13 (security design, Isolation).
+  'POST /v1/connections/{connectionId}/exports',
+  'GET /v1/connections/{connectionId}/exports',
+  'GET /v1/exports/{exportImportId}',
+  'PUT /v1/exports/{exportImportId}/projects',
 ];
 
 export function findMissing(input: {

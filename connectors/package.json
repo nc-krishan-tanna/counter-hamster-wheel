@@ -14,9 +14,12 @@
     "@azure/msal-node": "7.2.4",
     "html-to-text": "10.0.1",
     "jose": "6.3.0",
+    "stream-json": "3.9.0",
+    "yauzl": "3.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/html-to-text": "9.0.4"
+    "@types/html-to-text": "9.0.4",
+    "@types/yauzl": "3.4.0"
   }
 }

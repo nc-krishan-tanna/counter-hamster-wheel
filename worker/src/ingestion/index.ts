@@ -12,6 +12,7 @@ import type { JobHandler } from '@ce/api/jobs/runner';
 import { Registry } from 'prom-client';
 import { createWorkerIngestionMetrics } from '../metrics.ts';
 import { createIngestionApiClient } from './api-client.ts';
+import { createExportHandler } from './export-handler.ts';
 import { createListenHandler } from './listen-handler.ts';
 import { createPushSetupHandler } from './push-setup-handler.ts';
 import { createSyncHandler } from './sync-handler.ts';
@@ -47,6 +48,12 @@ export function workerIngestion(s: WorkerIngestionSettings) {
   // The worker's `/metrics` registry; `startWorker` adds its queue metrics to it.
   const registry = new Registry();
   const metrics = createWorkerIngestionMetrics(registry);
+  const exportHandler = createExportHandler({
+    api,
+    store,
+    testConnector: s.testConnector,
+    metrics,
+  });
   return {
     registry,
     /** Joins the worker's existing runner. */
@@ -80,6 +87,11 @@ export function workerIngestion(s: WorkerIngestionSettings) {
       {
         handlers: { 'connection.listen': createListenHandler(common) },
         slots: s.listenerSlots,
+      },
+      // U13 NFR4.15: one export job at a time, fixed (a second slot would need its own 256 MB).
+      {
+        handlers: { 'export.scan': exportHandler, 'export.import': exportHandler },
+        slots: 1,
       },
     ] as RunnerPool[],
   };

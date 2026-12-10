@@ -68,6 +68,8 @@ const U8_JOBS = [
   'source.retention',
   'source.orphan-cleanup',
   'content.changed',
+  'export.scan',
+  'export.import',
 ];
 
 export async function u8Fixture(o: { garage?: boolean } = {}): Promise<U8Fixture> {

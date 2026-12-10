@@ -8,6 +8,8 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import type {
+  ExportTaskAnswer,
+  ScanResultBody,
   FinishAnswer,
   FinishBody,
   PageCheckAnswer,
@@ -92,14 +94,16 @@ export function createIngestionApiClient(o: {
     async startRun(
       organisationId: string,
       connectionId: string,
-      trigger: SyncJobPayload['trigger'],
+      trigger: SyncJobPayload['trigger'] | 'export',
+      /** U13: the import an `export` run is for. */
+      exportImportId?: string,
     ): Promise<StartAnswer> {
       try {
         return await call<StartAnswer>(
           organisationId,
           'POST',
           `/internal/ingestion/connections/${connectionId}/sync-runs`,
-          { trigger },
+          exportImportId ? { trigger, exportImportId } : { trigger },
         );
       } catch (error) {
         // BR7.1: a suspended or gone organisation syncs nothing; the job completes.
@@ -130,6 +134,33 @@ export function createIngestionApiClient(o: {
         'POST',
         `/internal/ingestion/sync-runs/${syncRunId}/finish`,
         body,
+      ),
+    // U13: the export jobs' routes.
+    renewRun: (organisationId: string, syncRunId: string) =>
+      call<{ renewed: boolean }>(
+        organisationId,
+        'POST',
+        `/internal/ingestion/sync-runs/${syncRunId}/renew`,
+      ),
+    exportTask: (organisationId: string, exportImportId: string) =>
+      call<ExportTaskAnswer>(
+        organisationId,
+        'GET',
+        `/internal/ingestion/exports/${exportImportId}`,
+      ),
+    exportScanResult: (organisationId: string, exportImportId: string, body: ScanResultBody) =>
+      call<{ moved: boolean }>(
+        organisationId,
+        'POST',
+        `/internal/ingestion/exports/${exportImportId}/scan-result`,
+        body,
+      ),
+    exportFail: (organisationId: string, exportImportId: string, reason: string) =>
+      call<{ moved: boolean }>(
+        organisationId,
+        'POST',
+        `/internal/ingestion/exports/${exportImportId}/fail`,
+        { reason },
       ),
     /** Shared transport for the push, listener and upload routes added beside the sync ones. */
     call,

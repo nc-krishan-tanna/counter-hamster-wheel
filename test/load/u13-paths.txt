@@ -1,0 +1,5 @@
+connectors/src/chatgpt/**
+worker/src/ingestion/export-*
+worker/src/ingestion/index.ts
+api/src/ingestion/object-store.ts
+test/load/u13*
