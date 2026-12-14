@@ -193,8 +193,11 @@ describe('deciding a proposal with several required owners', () => {
     expect(await titles(item.itemId)).toEqual(['Before']);
     expect((await fresh(p.proposalId)).status).toBe('changes-requested');
     expect(
-      (await f.su(`SELECT count(*)::int AS n FROM approvals WHERE proposal_id = $1`, [p.proposalId]))
-        .rows[0]!.n,
+      (
+        await f.su(`SELECT count(*)::int AS n FROM approvals WHERE proposal_id = $1`, [
+          p.proposalId,
+        ])
+      ).rows[0]!.n,
     ).toBe(0);
     // The proposer resubmits; the proposal is open again and can be decided.
     await resubmit(f.db, f.contributor(), {
