@@ -10,6 +10,7 @@ import type { RouteContext } from '../app.ts';
 import type { Principal } from '../access/principal.ts';
 import { ProblemError, problemBody } from '../domain/errors.ts';
 import type { ProposalInput } from '../domain/propose.ts';
+import type { KnowledgeQuery } from '../query/index.ts';
 import { itemView } from '../views.ts';
 
 /** The tool registry the CI isolation check reads (NFR14.3). */
@@ -28,14 +29,18 @@ const linkRef = z.object({ toItemId: z.string().max(64), linkType: z.string().ma
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
 
+/** U14 (C2, no new tool): `search_knowledge` returns the same labelled results as `GET /query/search`. */
+type LabelledSearch = Pick<KnowledgeQuery, 'search'>;
+
 export function createMcpServer(
   ctx: RouteContext,
   principal: Principal,
   itemUrl: (itemId: string) => string,
+  query: LabelledSearch,
 ) {
   const server = new McpServer({ name: 'context-engine', version: '1.0.0' });
   const { metrics } = ctx;
-  const { propose, readItem, searchKnowledge, itemLinks } = ctx.knowledge;
+  const { propose, readItem, itemLinks } = ctx.knowledge;
 
   /** Times each call; returns problems as `isError` with the C1 code (C2 errors). */
   const tool =
@@ -76,10 +81,15 @@ export function createMcpServer(
       },
     },
     tool('search_knowledge', async (args: { query: string; type?: string; limit?: number }) => {
-      const results = await searchKnowledge(principal, args.query, {
-        type: args.type,
-        limit: args.limit,
-      });
+      const { results } = await query.search(
+        principal,
+        {
+          q: args.query,
+          ...(args.type ? { type: args.type } : {}),
+          ...(args.limit !== undefined ? { limit: args.limit } : {}),
+        },
+        itemUrl,
+      );
       return {
         results: results.map((r) => ({
           itemId: r.itemId,
@@ -89,7 +99,9 @@ export function createMcpServer(
           owners: r.owners.map((o) => ({ kind: o.kind, refId: o.ref_id, name: o.name })),
           sources: r.sources,
           lastReviewedAt: r.lastReviewedAt,
-          url: itemUrl(r.itemId),
+          freshness: r.freshness,
+          pendingChange: r.pendingChange,
+          url: r.url,
         })),
       };
     }),
@@ -232,8 +244,9 @@ export async function handleMcpRequest(
   itemUrl: (itemId: string) => string,
   request: Request,
   parsedBody: unknown,
+  query: LabelledSearch,
 ): Promise<Response> {
-  const server = createMcpServer(ctx, principal, itemUrl);
+  const server = createMcpServer(ctx, principal, itemUrl, query);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

@@ -23,7 +23,6 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
     listItemsPage,
     propose,
     decide,
-    searchKnowledge,
     itemLinks,
     graph,
     typeDefinitions,
@@ -155,17 +154,5 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
         });
     },
   });
-
-  app.route({
-    ...route('get', '/query/search'),
-    handler: async (request) => {
-      const q = request.query as { q: string; type?: string; limit: number };
-      return {
-        results: await searchKnowledge(principalOf(request), q.q, {
-          type: q.type,
-          limit: q.limit,
-        }),
-      };
-    },
-  });
+  // `GET /query/search` moved to U14's query routes.
 }

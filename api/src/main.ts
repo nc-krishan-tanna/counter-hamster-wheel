@@ -26,6 +26,11 @@ import { createAssessJob, REASSESS_JOB, reroute } from './proposals/index.ts';
 import { handleUserDeactivated } from './knowledge-graph/index.ts';
 import { createNotify } from './notifications/index.ts';
 import { createIngestion, createObjectStore, startIngestionScheduler } from './ingestion/index.ts';
+import {
+  CONVERSATION_EXPIRE,
+  createConversationExpiry,
+  startConversationExpiryTimer,
+} from './query/index.ts';
 import { startSimulationTimer } from './simulation/index.ts';
 import { activeOrganisations, createOperatorAuth, createSystemDb } from './tenancy/index.ts';
 
@@ -211,6 +216,19 @@ export async function startApi(
         metrics: { attempts: { inc: () => undefined } },
       })
     : undefined;
+  // U14 (WF6): the daily conversation expiry on its own runner.
+  const expire = createConversationExpiry({ db, registry: metrics.registry, log: logAs('info') });
+  const queryRunner = queue
+    ? createRunner({
+        queue,
+        handlers: {
+          [CONVERSATION_EXPIRE]: async (job) => {
+            await expire(job);
+          },
+        },
+        metrics: { attempts: { inc: () => undefined } },
+      })
+    : undefined;
   // W1: the registry is checked and recorded before the first request.
   await ingestion?.registerKinds();
 
@@ -222,12 +240,17 @@ export async function startApi(
   freshnessRunner?.start();
   sourceRunner?.start();
   proposalRunner?.start();
+  queryRunner?.start();
   // W1 step 1: started after the runners, stopped before them.
   const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
   const scheduler = ingestion ? startIngestionScheduler(ingestion) : undefined;
   // U17: deletes expired sandboxes every 10 minutes (BR2.5).
   const sandboxTimer = services
     ? startSimulationTimer({ services, log: logAs('error') })
+    : undefined;
+  // U14 (WF6): enqueues each organisation's daily conversation.expire job.
+  const expiryTimer = services
+    ? startConversationExpiryTimer({ services, log: logAs('error') })
     : undefined;
 
   return {
@@ -236,7 +259,9 @@ export async function startApi(
       stopAlerts();
       timer?.stop();
       sandboxTimer?.stop();
+      expiryTimer?.stop();
       scheduler?.stop();
+      await queryRunner?.stop();
       await proposalRunner?.stop();
       await sourceRunner?.stop();
       await freshnessRunner?.stop();

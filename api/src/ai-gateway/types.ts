@@ -7,6 +7,8 @@ export const TASKS = [
   'contradiction',
   'scenario',
   'draft',
+  // U14 (C5 additive): turns a question into search words, on the light tier.
+  'search-terms',
 ] as const;
 export type Task = (typeof TASKS)[number];
 export type Tier = 'main' | 'light';
@@ -17,6 +19,8 @@ export const UNAVAILABLE_REASONS = [
   'connection',
   'rate-limited',
   'provider-error',
+  // U14 (C5 additive): the `ask` pool has no free slot.
+  'busy',
 ] as const;
 export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 

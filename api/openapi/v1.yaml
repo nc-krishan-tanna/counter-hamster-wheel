@@ -16,10 +16,10 @@
   "tags": [
     { "name": "items", "description": "Owner: U3 (U1 first slice). Items, versions and links." },
     { "name": "proposals", "description": "Owner: U6 (U1 first slice). Proposals and decisions." },
-    { "name": "query", "description": "Owner: U14 (U1 first slice). Search over approved knowledge." },
+    { "name": "query", "description": "Owner: U14 (U1 first slice). Search over approved knowledge, answers, Ask conversations and life summaries." },
     { "name": "identity", "description": "Owner: U2. Users, roles, groups, invitations, service accounts, chat identities, personal data." },
     { "name": "organisation", "description": "Owner: U2 (Tenancy). The current organisation, hosted sign-up, first run, support access log, Admin activity." },
-    { "name": "settings", "description": "Owner: U2 (OrgSettings), U4 (AI model) and U5 (risk settings)." },
+    { "name": "settings", "description": "Owner: U2 (OrgSettings), U4 (AI model), U5 (risk settings) and U14 (Ask settings)." },
     { "name": "assessments", "description": "Owner: U5. Impact and risk of a proposed change." },
     { "name": "simulation", "description": "Owner: U17. Sandboxes and scenario walkthroughs." },
     { "name": "notifications", "description": "Owner: U7. The web inbox, email preferences, \"still correct\" confirmations and each person's stale-and-due list." },
@@ -472,17 +472,38 @@
       "get": {
         "tags": ["query"],
         "operationId": "search",
-        "summary": "Search approved items by title and content (BR4.2); at most 50 results.",
+        "summary": "Owner U14. Search approved items by title and content (BR4.2; U14 WF1, BR2.1 to BR2.3); at most 50 results, readable items only, each labelled with owners' names, sources, freshness, last review, whether a change is pending (never its text) and its web address. q is 1 to 500 characters (422 validation-failed otherwise). No model call; not rate-limited.",
         "parameters": [
-          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 200, "default": "" } },
+          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 500, "default": "" } },
           { "name": "type", "in": "query", "schema": { "$ref": "#/components/schemas/ItemType" } },
           { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 50 } }
         ],
         "responses": {
-          "200": { "description": "{ results: [{ itemId, title, type, owners, sources, lastReviewedAt }] }." },
+          "200": { "description": "{ results: [SearchResult] }.", "content": { "application/json": { "schema": { "type": "object", "required": ["results"], "properties": { "results": { "type": "array", "items": { "$ref": "#/components/schemas/SearchResult" } } } } } } },
           "default": { "$ref": "#/components/responses/Problem" }
         }
       }
+    },
+    "/query/answers": {
+      "post": { "tags": ["query"], "operationId": "answerQuestion", "summary": "Owner U14. Answer a question (1 to 2,000 characters) from the first 8 readable search results (WF2; BR3.1 to BR3.7). status answered carries the AI answer and its citations, each an item that was sent to the model; no-match carries the results and a gap offer; unavailable (model down, slow, busy or invalid output) carries the results only. Nothing is stored. People, service accounts and matched chat identities (403 for an unmatched one). An unknown field is 422. Shares 60 a minute per organisation with conversation messages (429 rate-limited with Retry-After). Callers time out after 30 seconds; the answer is given within 28.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string" } } } } } }, "responses": { "200": { "description": "The answer.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Answer" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/conversations": {
+      "get": { "tags": ["query"], "operationId": "listConversations", "summary": "Owner U14. The caller's own live Ask conversations, newest first, cursor-paged (WF3). People on the web only (403 for a service account or a chat identity).", "parameters": [{ "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 300 } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50 } }], "responses": { "200": { "description": "{ conversations: [Conversation], nextCursor }.", "content": { "application/json": { "schema": { "type": "object", "required": ["conversations", "nextCursor"], "properties": { "conversations": { "type": "array", "items": { "$ref": "#/components/schemas/Conversation" } }, "nextCursor": { "type": ["string", "null"] } } } } } }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "post": { "tags": ["query"], "operationId": "startConversation", "summary": "Owner U14. Start an Ask conversation with its first message (1 to 2,000 characters): a question is answered, a described change is assessed by U5 and shown before any draft (WF3, WF4; BR5.1 to BR5.5). Private to the caller; kept for the organisation's retention days after the last message. People on the web only (403 otherwise). Counts toward the 60 a minute answer limit (429). Callers time out after 30 seconds.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" } } } } } }, "responses": { "201": { "description": "{ conversation, messages: [the person's message, the engine's reply] }.", "content": { "application/json": { "schema": { "type": "object", "required": ["conversation", "messages"], "properties": { "conversation": { "$ref": "#/components/schemas/Conversation" }, "messages": { "type": "array", "items": { "$ref": "#/components/schemas/ConversationMessage" } } } } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/conversations/{conversationId}": {
+      "get": { "tags": ["query"], "operationId": "getConversation", "summary": "Owner U14. One of the caller's conversations with its messages in order. Another person's (Admins included), another organisation's, an unknown or an expired one is 404 (BR5.2, BR6.1).", "parameters": [{ "$ref": "#/components/parameters/conversationId" }], "responses": { "200": { "description": "{ conversation, messages }.", "content": { "application/json": { "schema": { "type": "object", "required": ["conversation", "messages"], "properties": { "conversation": { "$ref": "#/components/schemas/Conversation" }, "messages": { "type": "array", "items": { "$ref": "#/components/schemas/ConversationMessage" } } } } } } }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "delete": { "tags": ["query"], "operationId": "deleteConversation", "summary": "Owner U14. Delete one of the caller's conversations, its messages and the drafts it made that were not submitted (404 as for GET).", "parameters": [{ "$ref": "#/components/parameters/conversationId" }], "responses": { "204": { "description": "Deleted." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/conversations/{conversationId}/messages": {
+      "post": { "tags": ["query"], "operationId": "postConversationMessage", "summary": "Owner U14. Add a message ({ text }, 1 to 2,000 characters) or answer an impact message ({ action: create-draft | decline-draft, respondsTo }) (WF3, WF4). create-draft makes one U6 draft, in the same transaction as its draft-ready message; a second answer to the same impact message is 409 conflict; a Reader's create-draft is 403. A conversation holds at most 200 messages (409 conversation-full). 404 as for GET. Counts toward the 60 a minute answer limit (429). Callers time out after 30 seconds.", "parameters": [{ "$ref": "#/components/parameters/conversationId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "text": { "type": "string" }, "action": { "type": "string" }, "respondsTo": { "type": "string" } } } } } }, "responses": { "201": { "description": "{ messages: the messages added }.", "content": { "application/json": { "schema": { "type": "object", "required": ["messages"], "properties": { "messages": { "type": "array", "items": { "$ref": "#/components/schemas/ConversationMessage" } } } } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/items/{itemId}/life-summary": {
+      "get": { "tags": ["query"], "operationId": "getLifeSummary", "summary": "Owner U14. The AI summary of an item's life: an overview and one entry per change, approvers, dates and flags taken from the history record (WF5; BR7.1 to BR7.4). Reused until the history changes. When the model cannot answer, status unavailable and nothing else (the history stays readable at /items/{itemId}/versions). An unknown, unreadable or other organisation's item is 404.", "parameters": [{ "$ref": "#/components/parameters/itemId" }], "responses": { "200": { "description": "The life summary.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LifeSummary" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/ask": {
+      "get": { "tags": ["settings"], "operationId": "getAskSettings", "summary": "Owner U14. The Ask settings (Admin): conversation retention in days, default 7 (WF7; BR6.2).", "responses": { "200": { "description": "AskSettings.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["settings"], "operationId": "putAskSettings", "summary": "Owner U14. Set the conversation retention, 1 to 90 days (Admin; 422 naming conversationRetentionDays otherwise); applies at once to every conversation (BR6.2).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["conversationRetentionDays"], "properties": { "conversationRetentionDays": { "type": "integer" } } } } } }, "responses": { "200": { "description": "AskSettings.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
     }
   },
   "components": {
@@ -499,6 +520,7 @@
       "cursor": { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
       "limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
       "sandboxId": { "name": "sandboxId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "conversationId": { "name": "conversationId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "draftId": { "name": "draftId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "gapRequestId": { "name": "gapRequestId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "ifMatch": { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "maxLength": 200 }, "description": "ETag of the proposal as the caller saw it." },
@@ -528,7 +550,7 @@
           "instance": { "type": "string", "description": "The request id." },
           "code": {
             "type": "string",
-            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved", "payload-too-large", "connection-conflict"]
+            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved", "payload-too-large", "connection-conflict", "conversation-full"]
           },
           "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" }, "code": { "type": "string", "description": "U4: a fixed reason for the field, such as invalid-endpoint or address-not-allowed." } } } }
         }
@@ -644,11 +666,129 @@
       "Citation": {
         "type": "object",
         "required": ["itemId", "usedVersion"],
-        "description": "Owner U17. An item a walkthrough relied on; only items sent to the model are kept.",
+        "description": "Owner U17, shared with U14. An item an answer or walkthrough relied on; only items sent to the model are kept. U14's citations also carry the item's labels (additive).",
         "properties": {
           "itemId": { "type": "string" },
           "usedVersion": { "type": "string", "enum": ["approved", "sandbox"] },
-          "note": { "type": "string", "maxLength": 500 }
+          "note": { "type": "string", "maxLength": 500 },
+          "title": { "type": "string" },
+          "status": { "type": "string", "enum": ["approved"] },
+          "owners": { "type": "array", "items": { "$ref": "#/components/schemas/NamedOwner" } },
+          "sources": { "type": "array", "items": { "type": "object" } },
+          "freshness": { "type": "string", "enum": ["fresh", "stale"] },
+          "lastReviewedAt": { "type": ["string", "null"], "format": "date-time" },
+          "pendingChange": { "type": "boolean" },
+          "url": { "type": "string" }
+        }
+      },
+      "NamedOwner": {
+        "type": "object",
+        "required": ["kind", "ref_id", "name"],
+        "description": "Owner U14. An owner with its display name (U1's ref_id spelling kept).",
+        "properties": {
+          "kind": { "type": "string", "enum": ["user", "group", "agent"] },
+          "ref_id": { "type": "string" },
+          "name": { "type": ["string", "null"] }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": ["itemId", "type", "title", "owners", "sources", "freshness", "lastReviewedAt", "pendingChange", "url"],
+        "description": "Owner U14 (BR2.2). One readable approved item with its labels; a pending change is a label only, never its text.",
+        "properties": {
+          "itemId": { "type": "string" },
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "owners": { "type": "array", "items": { "$ref": "#/components/schemas/NamedOwner" } },
+          "sources": { "type": "array", "items": { "type": "object" } },
+          "freshness": { "type": "string", "enum": ["fresh", "stale"] },
+          "lastReviewedAt": { "type": ["string", "null"], "format": "date-time" },
+          "pendingChange": { "type": "boolean" },
+          "url": { "type": "string" }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "required": ["status", "aiGenerated", "citations", "citationsDropped", "results"],
+        "description": "Owner U14 (WF2). Never stored on its own.",
+        "properties": {
+          "status": { "type": "string", "enum": ["answered", "no-match", "unavailable"] },
+          "answer": { "type": "string", "maxLength": 2000, "description": "Present when answered." },
+          "aiGenerated": { "type": "boolean" },
+          "citations": { "type": "array", "items": { "$ref": "#/components/schemas/Citation" } },
+          "citationsDropped": { "type": "integer", "minimum": 0 },
+          "results": { "type": "array", "items": { "$ref": "#/components/schemas/SearchResult" } },
+          "gapOffer": { "type": "object", "required": ["question"], "properties": { "question": { "type": "string" } }, "description": "Present when no-match." }
+        }
+      },
+      "Conversation": {
+        "type": "object",
+        "required": ["conversationId", "title", "createdAt", "lastMessageAt", "expiresAt"],
+        "description": "Owner U14. A person's private Ask conversation.",
+        "properties": {
+          "conversationId": { "type": "string", "format": "uuid" },
+          "title": { "type": ["string", "null"], "maxLength": 120 },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "lastMessageAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ConversationMessage": {
+        "type": "object",
+        "required": ["messageId", "position", "author", "kind", "text", "createdAt"],
+        "description": "Owner U14. One message of a conversation, in order.",
+        "properties": {
+          "messageId": { "type": "string", "format": "uuid" },
+          "position": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "author": { "type": "string", "enum": ["person", "engine"] },
+          "kind": { "type": "string", "enum": ["question", "change-description", "answer", "no-match", "unavailable", "impact", "not-allowed", "draft-ready", "draft-declined"] },
+          "text": { "type": "string", "maxLength": 2000 },
+          "citations": { "type": "array", "items": { "$ref": "#/components/schemas/Citation" } },
+          "citationsDropped": { "type": "integer", "minimum": 0 },
+          "results": { "type": "array", "items": { "$ref": "#/components/schemas/SearchResult" } },
+          "gapOffer": { "type": "object", "properties": { "question": { "type": "string" } } },
+          "proposedChange": { "type": "object", "description": "An impact message's draft input: { kind, itemId?, changes, reason }." },
+          "assessment": { "$ref": "#/components/schemas/Assessment" },
+          "draftId": { "type": "string", "format": "uuid" },
+          "respondsTo": { "type": "string", "format": "uuid" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LifeSummary": {
+        "type": "object",
+        "required": ["status", "aiGenerated"],
+        "description": "Owner U14 (WF5). Always labelled AI-generated when ok; unavailable carries nothing else.",
+        "properties": {
+          "status": { "type": "string", "enum": ["ok", "unavailable"] },
+          "overview": { "type": "string", "maxLength": 1500 },
+          "entries": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": ["versionNumber", "kind", "text", "approvedBy", "at", "flags"],
+              "properties": {
+                "versionNumber": { "type": ["integer", "null"] },
+                "kind": { "type": "string", "enum": ["created", "changed", "confirmed", "archived", "owners-changed"] },
+                "text": { "type": "string", "maxLength": 300 },
+                "approvedBy": { "type": "array", "items": { "type": "object", "required": ["refId", "name"], "properties": { "refId": { "type": "string" }, "name": { "type": ["string", "null"] } } } },
+                "at": { "type": "string", "format": "date-time" },
+                "flags": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "aiGenerated": { "type": "boolean" },
+          "generatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AskSettings": {
+        "type": "object",
+        "required": ["conversationRetentionDays", "updatedBy", "updatedAt"],
+        "description": "Owner U14 (BR6.2).",
+        "properties": {
+          "conversationRetentionDays": { "type": "integer", "minimum": 1, "maximum": 90 },
+          "updatedBy": { "type": ["string", "null"] },
+          "updatedAt": { "type": ["string", "null"], "format": "date-time" }
         }
       },
       "ScenarioRun": {

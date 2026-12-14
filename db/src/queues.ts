@@ -25,6 +25,8 @@ export const JOB_TYPES: readonly string[] = [
   'export.import',
   // U6 (C3): assesses a proposal revision and stores the result; run by an api runner.
   'proposal.reassess',
+  // U14 (C3): one organisation's daily conversation expiry; published and run by api.
+  'conversation.expire',
 ];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
@@ -40,6 +42,8 @@ export const QUEUE_OPTIONS: Readonly<Record<string, Omit<PgBoss.Queue, 'name' | 
   'export.scan': { expireInSeconds: 1_800, retryLimit: 2 },
   // U6 reliability design: one assessment is bounded by the AI gateway's own timeout.
   'proposal.reassess': { expireInSeconds: 300 },
+  // U14 reliability design: batches of 200; a crash leaves the rest for the rerun.
+  'conversation.expire': { expireInSeconds: 900 },
 };
 
 export const deadLetterQueue = (type: string) => `${type}.dead`;

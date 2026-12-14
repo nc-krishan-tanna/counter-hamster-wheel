@@ -68,6 +68,11 @@ export const ISOLATED_TABLES = [
   'drafts',
   'gap_requests',
   'support_settings',
+  // U14 (security design, Isolation).
+  'conversations',
+  'conversation_messages',
+  'ask_settings',
+  'life_summaries',
 ];
 
 /**
@@ -107,6 +112,16 @@ export const REQUIRED_ROUTES = [
   'POST /v1/sandboxes',
   'POST /v1/sandboxes/{sandboxId}/scenarios',
   'POST /v1/sandboxes/{sandboxId}/draft',
+  // U14 (security design, Isolation).
+  'POST /v1/query/answers',
+  'GET /v1/conversations',
+  'POST /v1/conversations',
+  'GET /v1/conversations/{conversationId}',
+  'DELETE /v1/conversations/{conversationId}',
+  'POST /v1/conversations/{conversationId}/messages',
+  'GET /v1/items/{itemId}/life-summary',
+  'GET /v1/settings/ask',
+  'PUT /v1/settings/ask',
   // U6 (security design, Isolation).
   'PUT /v1/proposals/{proposalId}',
   'POST /v1/proposals/{proposalId}/withdrawal',
