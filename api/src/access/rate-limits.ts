@@ -41,6 +41,10 @@ export const LIMITS = {
   connectorPushToken: { name: 'connector_push_token', windowSeconds: 60, max: 60 },
   // U12 (NFR5.6, R-01): a hand-set-up kind (Slack) sends every event to one token.
   connectorPushTokenManual: { name: 'connector_push_token_manual', windowSeconds: 60, max: 600 },
+  // U19 (NFR5.6, security design): sign-up address checks per client address, and logo uploads
+  // per organisation.
+  signupCheckIp: { name: 'signup_check_ip', windowSeconds: 60, max: 60 },
+  logoUpload: { name: 'logo_upload', windowSeconds: 3600, max: 20 },
   // U8 (reliability design, per-kind breaker): passing failures per kind, current + previous window.
   connectorKindFailures: { name: 'connector_kind_failures', windowSeconds: 300, max: 20 },
 } as const satisfies Record<string, LimitRule>;

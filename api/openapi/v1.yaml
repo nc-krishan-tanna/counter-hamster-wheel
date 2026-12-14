@@ -35,6 +35,21 @@
     "/users/{userId}": {
       "patch": { "tags": ["identity"], "operationId": "updateUser", "summary": "Change role or deactivate/reactivate (Admin; BR3.2, BR3.4).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "role": { "$ref": "#/components/schemas/Role" }, "status": { "type": "string", "enum": ["active", "deactivated"] } } } } } }, "responses": { "200": { "description": "The person." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
+    "/users/{userId}/ownership": {
+      "get": { "tags": ["identity"], "operationId": "getUserOwnership", "summary": "Owner U19 (CC6). What a person owns, for the deactivation confirmation (Admin): current items owned directly (count and the first 20 titles) and proposals waiting for their approval. 404 for anyone not in the organisation.", "parameters": [{ "$ref": "#/components/parameters/userId" }], "responses": { "200": { "description": "{ itemCount, items: [{ itemId, title }], waitingProposalCount }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/directory": {
+      "get": { "tags": ["identity"], "operationId": "searchDirectory", "summary": "Owner U19 (CC5). The owner picker: active people and groups whose name starts with q, groups first, at most 20, no emails. People who are Contributor or higher (403 for a Reader or a service account).", "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 100 } }], "responses": { "200": { "description": "{ entries: [{ kind: person | group, id, name, canOwn }] }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/dead-letters": {
+      "get": { "tags": ["settings"], "operationId": "listDeadLetters", "summary": "Owner U19 (CC1; R-04). The organisation's failed background jobs (Admin): type, error, attempts and time, never the job's payload.", "parameters": [{ "name": "type", "in": "query", "schema": { "type": "string", "minLength": 1, "maxLength": 120 } }, { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 200 } }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ deadLetters: [{ deadLetterId, type, error, attempts, failedAt }], nextCursor }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/dead-letters/{deadLetterId}/retry": {
+      "post": { "tags": ["settings"], "operationId": "retryDeadLetter", "summary": "Owner U19 (CC2). Run a failed job again (Admin); recorded in the Admin activity record. 404 for an unknown id or another organisation's.", "parameters": [{ "$ref": "#/components/parameters/deadLetterId" }], "responses": { "202": { "description": "{}." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/dead-letters/{deadLetterId}/discard": {
+      "post": { "tags": ["settings"], "operationId": "discardDeadLetter", "summary": "Owner U19 (CC3). Drop a failed job for good, with a reason of 1 to 500 characters (Admin); recorded in the Admin activity record. 422 reason-required; an unknown field is 422.", "parameters": [{ "$ref": "#/components/parameters/deadLetterId" }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["reason"], "properties": { "reason": { "type": "string", "maxLength": 500 } } } } } }, "responses": { "204": { "description": "Discarded." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
     "/users/{userId}/export": {
       "post": { "tags": ["identity"], "operationId": "exportUser", "summary": "Personal-data export (Admin, while requests are on; BR3.6).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "responses": { "200": { "description": "Everything U2 holds about the person, and ids naming them." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
@@ -42,6 +57,7 @@
       "post": { "tags": ["identity"], "operationId": "eraseUser", "summary": "Erase a deactivated person's name and email (Admin, while requests are on; BR3.7).", "parameters": [{ "$ref": "#/components/parameters/userId" }], "responses": { "204": { "description": "Erased." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/invitations": {
+      "get": { "tags": ["identity"], "operationId": "listInvitations", "summary": "Owner U19 (CC12). Pending invitations of the organisation (Admin), newest first, cursor-paged.", "parameters": [{ "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 200 } }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ invitations: [{ invitationId, email, role, sentAt, expiresAt }], nextCursor }." }, "default": { "$ref": "#/components/responses/Problem" } } },
       "post": { "tags": ["identity"], "operationId": "invite", "summary": "Invite an email with a role (Admin; BR3.1, BR1.6).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["email", "role"], "properties": { "email": { "type": "string", "minLength": 3, "maxLength": 320 }, "role": { "$ref": "#/components/schemas/Role" } } } } } }, "responses": { "201": { "description": "The pending invitation." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/invitations/{invitationId}/resend": {
@@ -71,7 +87,10 @@
       "get": { "tags": ["organisation"], "operationId": "getOrganisation", "summary": "The current organisation: name, address, status, hosting region (BR6.10).", "responses": { "200": { "description": "The organisation." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/organisation/public": {
-      "get": { "tags": ["organisation"], "operationId": "getOrganisationPublic", "summary": "Unauthenticated: name and status, for the sign-in page.", "security": [], "responses": { "200": { "description": "{ name, status }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+      "get": { "tags": ["organisation"], "operationId": "getOrganisationPublic", "summary": "Unauthenticated: name and status, for the sign-in page. U19 (CC9) adds hosted (the hosted service) and setupOpen (self-hosted, no Admin yet: first-run setup is open).", "security": [], "responses": { "200": { "description": "{ name, status, hosted, setupOpen }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/organisation/logo": {
+      "get": { "tags": ["organisation"], "operationId": "getOrganisationLogo", "summary": "Owner U19 (CC7; NFR5.5). The saved logo's bytes for any signed-in member, with its stored type, nosniff, a sandboxing Content-Security-Policy and private caching for 5 minutes. 404 when none is saved.", "responses": { "200": { "description": "The image (image/png, image/webp or image/svg+xml)." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/organisation/support-access": {
       "get": { "tags": ["organisation"], "operationId": "listSupportAccess", "summary": "Support access log, read-only (Admin); hosted service only (BR7.6).", "parameters": [{ "$ref": "#/components/parameters/cursor" }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ entries, nextCursor }, newest first." }, "default": { "$ref": "#/components/responses/Problem" } } }
@@ -80,14 +99,21 @@
       "get": { "tags": ["organisation"], "operationId": "listAdminActivity", "summary": "Admin activity record, read-only (Admin; BR5.6).", "parameters": [{ "$ref": "#/components/parameters/cursor" }, { "$ref": "#/components/parameters/limit" }], "responses": { "200": { "description": "{ entries, nextCursor }, newest first." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/signup": {
+      "get": { "tags": ["organisation"], "operationId": "getSignUp", "summary": "Owner U19 (CC10). Hosted only, at the bare service address, no session: tells the web app it is at the sign-up address. 404 on a self-hosted install or at any organisation's address.", "security": [], "responses": { "200": { "description": "{ serviceAddress }." }, "default": { "$ref": "#/components/responses/Problem" } } },
       "post": { "tags": ["organisation"], "operationId": "signUp", "summary": "Hosted only, at the bare service address: organisation, first Admin, default settings and extraction account in one transaction (BR6.2). 404 on a self-hosted install.", "security": [], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["organisationName", "address", "adminName", "adminEmail"], "properties": { "organisationName": { "type": "string", "minLength": 1, "maxLength": 120 }, "address": { "type": "string", "minLength": 1, "maxLength": 40 }, "adminName": { "type": "string", "minLength": 1, "maxLength": 120 }, "adminEmail": { "type": "string", "minLength": 3, "maxLength": 320 } } } } } }, "responses": { "201": { "description": "{ organisationId, url }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/signup/address-availability": {
+      "get": { "tags": ["organisation"], "operationId": "checkSignUpAddress", "summary": "Owner U19 (CC11; NFR5.6). Hosted only, at the bare service address, no session: whether an address is free, with a free suggestion when not. A reserved name answers available false; nothing about the organisation holding an address is returned. 422 for an address that does not match the sign-up pattern; 429 past 60 checks a minute per client address; 404 self-hosted.", "security": [], "parameters": [{ "name": "address", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 100 } }], "responses": { "200": { "description": "{ available, suggestion? }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/organisation/logo": {
+      "post": { "tags": ["settings"], "operationId": "uploadOrganisationLogo", "summary": "Owner U19 (CC7; NFR5.5). Upload a logo (Admin) as multipart form data with one part named file: PNG, WebP or SVG judged from the bytes, at most 512 KB; an SVG is cleaned and refused when it cannot be. Saved with PUT /settings/organisation (logoRef). 413 too large; 422 wrong type or unsafe SVG; 429 past 20 uploads an hour per organisation; 503 when the file store cannot be reached.", "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "format": "binary" } } } } } }, "responses": { "201": { "description": "{ logoRef }." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/setup": {
       "post": { "tags": ["organisation"], "operationId": "completeFirstRun", "summary": "Self-hosted first run: the first visitor becomes Admin; 404 once an Admin exists (BR6.9).", "security": [], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["name", "email", "password"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "email": { "type": "string", "minLength": 3, "maxLength": 320 }, "password": { "type": "string", "minLength": 12, "maxLength": 200 } } } } } }, "responses": { "201": { "description": "{ userId }." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/settings/organisation": {
       "get": { "tags": ["settings"], "operationId": "getOrgSettings", "summary": "Settings; members see branding and the review period only (BR5.7).", "responses": { "200": { "description": "The settings." }, "default": { "$ref": "#/components/responses/Problem" } } },
-      "put": { "tags": ["settings"], "operationId": "putOrgSettings", "summary": "Update settings (Admin); a preset fills its settings; refuses a brand colour that fails contrast (BR5.1, BR5.5).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "privacyPreset": { "type": "string", "enum": ["none", "gdpr", "uk-gdpr"] }, "securityClassifications": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } }, "sensitiveContentPolicy": { "type": "string", "enum": ["keep-raw-admin-only", "discard-raw-keep-excerpt"] }, "rawContentRetentionDays": { "type": ["integer", "null"], "minimum": 1 }, "personalDataRequests": { "type": "boolean" }, "existingRawContent": { "type": "string", "enum": ["delete", "keep"], "description": "U8 BR6.3: required when switching sensitiveContentPolicy to discard-raw-keep-excerpt; delete queues the purge of raw content already stored." }, "defaultReviewPeriodDays": { "type": "integer", "minimum": 1, "maximum": 3650 }, "logoRef": { "type": ["string", "null"], "maxLength": 500 }, "primaryColour": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" } } } } } }, "responses": { "200": { "description": "The saved settings." }, "default": { "$ref": "#/components/responses/Problem" } } }
+      "put": { "tags": ["settings"], "operationId": "putOrgSettings", "summary": "Update settings (Admin); a preset fills its settings; refuses a brand colour that fails contrast (BR5.1, BR5.5).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "privacyPreset": { "type": "string", "enum": ["none", "gdpr", "uk-gdpr"] }, "securityClassifications": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } }, "sensitiveContentPolicy": { "type": "string", "enum": ["keep-raw-admin-only", "discard-raw-keep-excerpt"] }, "rawContentRetentionDays": { "type": ["integer", "null"], "minimum": 1 }, "personalDataRequests": { "type": "boolean" }, "existingRawContent": { "type": "string", "enum": ["delete", "keep"], "description": "U8 BR6.3: required when switching sensitiveContentPolicy to discard-raw-keep-excerpt; delete queues the purge of raw content already stored." }, "defaultReviewPeriodDays": { "type": "integer", "minimum": 1, "maximum": 3650 }, "logoRef": { "type": ["string", "null"], "maxLength": 500, "description": "U19 (CC7): the logoRef of an upload of this organisation (POST /settings/organisation/logo); 422 otherwise." }, "primaryColour": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" }, "setupStep": { "type": "integer", "minimum": 1, "maximum": 4, "description": "U19 (CC8): the setup guide's current step." }, "setupCompleted": { "type": "boolean", "enum": [true], "description": "U19 (CC8): marks the setup guide finished (setupCompletedAt)." } } } } } }, "responses": { "200": { "description": "The saved settings; for an Admin with setupStep and setupCompletedAt (U19, CC8)." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/settings/ai-model": {
       "get": { "tags": ["settings"], "operationId": "getModelConfig", "summary": "Owner U4. The AI model settings (Admin): ModelSettingsView, { configured: false, notice } when none; per tier the choice and key status (set, setAt, needsReentry), never the key (BR2.1).", "responses": { "200": { "description": "ModelSettingsView." }, "default": { "$ref": "#/components/responses/Problem" } } },
@@ -274,6 +300,7 @@
         "parameters": [
           { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["open", "approved", "rejected", "out-of-date", "changes-requested", "withdrawn"] } },
           { "name": "mine", "in": "query", "schema": { "type": "boolean" }, "description": "Owner U6 (BR5.1). Only proposals waiting for the caller: open or out-of-date, the caller (or one of their groups, or the Approver and Admin pool, or a context they own) is a party that has not yet approved." },
+          { "name": "proposer", "in": "query", "schema": { "type": "string", "enum": ["me"] }, "description": "Owner U19 (CC4). Only proposals the caller raised; any other value is 422." },
           { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 200 } },
           { "$ref": "#/components/parameters/limit" }
         ],
@@ -403,7 +430,7 @@
         "summary": "Owner U6 (BR1.7). Submit the draft as a proposal through the normal checks and delete it in the same step; the draft stays when a check refuses it.",
         "parameters": [{ "$ref": "#/components/parameters/draftId" }, { "$ref": "#/components/parameters/idempotencyKey" }],
         "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "reason": { "type": "string", "maxLength": 10000 } } } } } },
-        "responses": { "201": { "description": "The proposal." }, "default": { "$ref": "#/components/responses/Problem" } }
+        "responses": { "200": { "description": "U19 (CC13): the revised proposal, for a draft with a proposalId." }, "201": { "description": "The proposal." }, "default": { "$ref": "#/components/responses/Problem" } }
       }
     },
     "/gap-requests": {
@@ -523,6 +550,7 @@
       "conversationId": { "name": "conversationId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "draftId": { "name": "draftId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
       "gapRequestId": { "name": "gapRequestId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "deadLetterId": { "name": "deadLetterId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 200 }, "description": "Owner U19. `<job type>.dead/<job id>`, URL-encoded." },
       "ifMatch": { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "maxLength": 200 }, "description": "ETag of the proposal as the caller saw it." },
       "idempotencyKey": {
         "name": "Idempotency-Key",
@@ -865,7 +893,8 @@
           "kind": { "type": "string", "enum": ["create", "change", "add-link", "remove-link"] },
           "itemId": { "type": ["string", "null"], "maxLength": 64 },
           "changes": { "type": "object" },
-          "reason": { "type": ["string", "null"], "maxLength": 10000 }
+          "reason": { "type": ["string", "null"], "maxLength": 10000 },
+          "proposalId": { "type": ["string", "null"], "maxLength": 64, "description": "Owner U19 (CC13). A proposal of the caller's in changes-requested or out-of-date: submitting the draft revises it (200 with the revised proposal); 404 when it is not the caller's, 409 when it can no longer be revised, and the draft stays." }
         }
       }
     }

@@ -9,11 +9,20 @@ import { buildParties } from './parties.ts';
 import { listApprovals, listChangeRequests, listParties } from './repo.ts';
 import { supportSummary } from './support.ts';
 
-/** One keyset page, newest first; `mine` is what waits for the caller. */
+/**
+ * One keyset page, newest first; `mine` is what waits for the caller; U19 (CC4) `proposer: 'me'`
+ * is what the caller raised.
+ */
 export async function listInbox(
   db: Db,
   principal: Principal,
-  options: { status?: ProposalStatus; mine?: boolean; limit: number; cursor?: string },
+  options: {
+    status?: ProposalStatus;
+    mine?: boolean;
+    proposer?: 'me';
+    limit: number;
+    cursor?: string;
+  },
 ) {
   const rows = await withOrganisation(
     db,
@@ -22,6 +31,7 @@ export async function listInbox(
       listProposalsPage(trx, {
         viewer: principal,
         ...(options.mine ? { mine: true } : {}),
+        ...(options.proposer === 'me' ? { proposerId: principal.id } : {}),
         ...(options.status ? { status: options.status } : {}),
         limit: options.limit,
         ...(options.cursor ? { after: decodeKeyset(options.cursor) } : {}),

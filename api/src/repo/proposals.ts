@@ -326,16 +326,18 @@ const waitingForMe = (viewer: Viewer) => sql<boolean>`(
 )`;
 
 /** U6 (NFR1.3): one keyset page, newest first on (created_at, proposal_id), optionally only "mine". */
-export async function listProposalsPage(
-  trx: OrgTransaction,
-  options: {
-    viewer: Viewer;
-    mine?: boolean;
-    status?: ProposalStatus;
-    limit: number;
-    after?: { at: string; id: string };
-  },
-) {
+export interface ProposalsPageOptions {
+  viewer: Viewer;
+  mine?: boolean;
+  /** U19 (CC4): only proposals this person raised ("Raised by me"). */
+  proposerId?: string;
+  status?: ProposalStatus;
+  limit: number;
+  after?: { at: string; id: string };
+}
+
+/** The page query of `listProposalsPage`, unexecuted (U19 index-plan tests). */
+export function proposalsPageQuery(trx: OrgTransaction, options: ProposalsPageOptions) {
   let query = withDecisionQuery(trx)
     .select(sql<string>`p.created_at::text`.as('at'))
     .where(visibleTo(options.viewer))
@@ -343,13 +345,18 @@ export async function listProposalsPage(
     .orderBy('p.proposal_id', 'desc')
     .limit(options.limit + 1);
   if (options.mine) query = query.where(waitingForMe(options.viewer));
+  if (options.proposerId) query = query.where('p.proposer_id', '=', options.proposerId);
   if (options.status) query = query.where('p.status', '=', options.status);
   const after = options.after;
   if (after)
     query = query.where(
       sql<boolean>`(p.created_at, p.proposal_id) < (${after.at}::timestamptz, ${after.id}::uuid)`,
     );
-  const rows = await query.execute();
+  return query;
+}
+
+export async function listProposalsPage(trx: OrgTransaction, options: ProposalsPageOptions) {
+  const rows = await proposalsPageQuery(trx, options).execute();
   return rows.map((r) => ({ ...toProposalWithDecision(r), at: r.at }));
 }
 

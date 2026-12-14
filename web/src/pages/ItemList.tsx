@@ -36,14 +36,14 @@ export function ItemList() {
   return (
     <section>
       <h1>Knowledge</h1>
-      <a data-testid="new-item-link" href="#/items/new">
+      <a data-testid="new-item-link" href="/items/new">
         New item
       </a>
       {message && <p role="alert">{message}</p>}
       <ul data-testid="item-list">
         {items.map((i) => (
           <li key={i.itemId}>
-            <a href={`#/items/${i.itemId}`}>{i.title}</a> ({i.type})
+            <a href={`/items/${i.itemId}`}>{i.title}</a> ({i.type})
           </li>
         ))}
       </ul>
@@ -51,7 +51,7 @@ export function ItemList() {
       <ul data-testid="proposal-list">
         {proposals.map((p) => (
           <li key={p.proposalId}>
-            <a href={`#/proposals/${p.proposalId}`}>
+            <a href={`/reviews/${p.proposalId}`}>
               {p.kind}: {p.reason}
             </a>{' '}
             ({p.origin === 'ai-agent' ? 'AI agent' : 'person'})

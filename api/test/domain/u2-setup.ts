@@ -6,12 +6,14 @@ import pg from 'pg';
 import type PgBoss from 'pg-boss';
 import type { Principal } from '../../src/access/principal.ts';
 import { createApiAuth } from '../../src/auth.ts';
-import { createJobQueue, startBoss } from '../../src/jobs/job-queue.ts';
+import { createJobQueue, startBoss, type JobQueue } from '../../src/jobs/job-queue.ts';
 import type { ServiceDeps } from '../../src/identity/index.ts';
 import { u2Fixture, type OrgName, type U2Fixture } from '../u2-fixture.ts';
 
 export interface DomainU2 extends U2Fixture {
   deps: ServiceDeps;
+  /** U19: the same queue with every operation (dead letters included). */
+  jobQueue: JobQueue;
   notices: { recipientId: string; kind: string; subjectRef: string }[];
   admin: Principal;
   contributor: Principal;
@@ -56,6 +58,7 @@ export async function domainU2(
   return {
     ...f,
     deps,
+    jobQueue: queue,
     notices,
     admin: person('acme', f.s.acme.ownerId, 'Admin'),
     contributor: person('acme', f.s.acme.contributorId, 'Contributor'),

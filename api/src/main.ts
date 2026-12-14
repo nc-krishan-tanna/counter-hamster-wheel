@@ -120,6 +120,8 @@ export async function startApi(
     metrics,
     ...(install ? { ai: { keyring: install.aiKeys } } : {}),
     ...(ingestion ? { ingestion } : {}),
+    // U19: the Background jobs tab's dead letters; logos go to ingestion's object store.
+    ...(queue ? { webAdmin: { jobs: queue } } : {}),
     ...(install && services
       ? {
           u2: {

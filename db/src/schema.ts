@@ -93,6 +93,9 @@ export interface OrganisationsTable {
   suspended_reason: string | null;
   hosting_region: string | null;
   setup_completed_at: Timestamp | null;
+  /** U19 (CC8): the first-run setup guide, finished or at a step (1 to 4). */
+  setup_guide_completed_at: ColumnType<Date | null, Date | string | null | undefined, Date | null>;
+  setup_guide_step: ColumnType<number | null, number | null | undefined, number | null>;
 }
 
 export interface UserTable {
@@ -574,6 +577,8 @@ export interface DraftsTable {
   reason: string | null;
   created_at: CreatedAt;
   updated_at: Timestamp;
+  /** U19 (CC13): the proposal this draft revises, when it does. */
+  proposal_id: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 export interface GapRequestsTable {
@@ -932,6 +937,16 @@ export interface LifeSummariesTable {
   generated_at: Timestamp;
 }
 
+/** U19 (CC7): an uploaded organisation logo; PNG, WebP or cleaned SVG, at most 512 KB. */
+export interface OrganisationLogosTable {
+  logo_id: Generated<string>;
+  organisation_id: string;
+  object_key: string;
+  content_type: 'image/png' | 'image/webp' | 'image/svg+xml';
+  size_bytes: number;
+  created_at: CreatedAt;
+}
+
 export interface Database {
   organisations: OrganisationsTable;
   user: UserTable;
@@ -992,4 +1007,5 @@ export interface Database {
   conversation_messages: ConversationMessagesTable;
   ask_settings: AskSettingsTable;
   life_summaries: LifeSummariesTable;
+  organisation_logos: OrganisationLogosTable;
 }

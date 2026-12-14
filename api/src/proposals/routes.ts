@@ -63,6 +63,7 @@ export function registerProposalRoutes(
       const q = request.query as {
         status?: ProposalStatus;
         mine?: boolean;
+        proposer?: 'me';
         cursor?: string;
         limit: number;
       };
@@ -187,6 +188,11 @@ export function registerProposalRoutes(
         idempotencyKey: request.headers['idempotency-key'] as string,
         ...(deps.queue ? { queue: deps.queue } : {}),
       });
+      // U19 (CC13): a draft with a proposalId revised that proposal (revision 2 or later).
+      if (proposal.revision > 1) {
+        deps.metrics.proposalDecided.labels('resubmitted').inc();
+        return reply.header('etag', etagOf(proposal)).send(proposalView(proposal));
+      }
       deps.metrics.proposalRaised.labels(proposal.origin).inc();
       return reply.code(201).send(proposalView(proposal));
     },

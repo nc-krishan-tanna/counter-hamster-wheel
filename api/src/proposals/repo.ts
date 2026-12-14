@@ -305,6 +305,8 @@ export interface DraftRow {
   itemId: string | null;
   changes: ProposalChanges;
   reason: string | null;
+  /** U19 (CC13): the proposal this draft revises, or null. */
+  proposalId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -313,6 +315,7 @@ export interface DraftFields {
   itemId?: string | null;
   changes: ProposalChanges;
   reason?: string | null;
+  proposalId?: string | null;
 }
 
 const draftColumns = [
@@ -321,6 +324,7 @@ const draftColumns = [
   'item_id',
   'changes',
   'reason',
+  'proposal_id',
   'created_at',
   'updated_at',
 ] as const;
@@ -330,6 +334,7 @@ const toDraft = (r: {
   item_id: string | null;
   changes: ProposalChanges;
   reason: string | null;
+  proposal_id: string | null;
   created_at: Date;
   updated_at: Date;
 }): DraftRow => ({
@@ -338,6 +343,7 @@ const toDraft = (r: {
   itemId: r.item_id,
   changes: r.changes,
   reason: r.reason,
+  proposalId: r.proposal_id,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -353,6 +359,7 @@ export async function insertDraft(trx: OrgTransaction, userId: string, d: DraftF
         item_id: d.itemId ?? null,
         changes: JSON.stringify(d.changes),
         reason: d.reason ?? null,
+        proposal_id: d.proposalId ?? null,
         updated_at: new Date(),
       })
       .returning(draftColumns)
@@ -395,6 +402,7 @@ export async function updateDraft(
       item_id: d.itemId ?? null,
       changes: JSON.stringify(d.changes),
       reason: d.reason ?? null,
+      proposal_id: d.proposalId ?? null,
       updated_at: new Date(),
     })
     .where('draft_id', '=', draftId)

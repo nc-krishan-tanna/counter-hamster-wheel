@@ -35,6 +35,7 @@ import * as m0021 from './migrations/0021_export_imports.ts';
 import * as m0022 from './migrations/0022_simulation.ts';
 import * as m0023 from './migrations/0023_proposal_workflow.ts';
 import * as m0024 from './migrations/0024_knowledge_query.ts';
+import * as m0025 from './migrations/0025_web_change_admin.ts';
 import { setupJobQueue } from './queues.ts';
 import type { Database } from './schema.ts';
 import { ensureSelfHostedOrganisation, runSeed } from './seed.ts';
@@ -65,6 +66,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0022_simulation': m0022,
   '0023_proposal_workflow': m0023,
   '0024_knowledge_query': m0024,
+  '0025_web_change_admin': m0025,
 };
 
 const SYSTEM_ROLE = 'ce_system';

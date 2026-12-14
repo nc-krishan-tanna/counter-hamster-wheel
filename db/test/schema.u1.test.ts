@@ -20,6 +20,9 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'suspended_reason',
     'hosting_region',
     'setup_completed_at',
+    // U19 (0025): the first-run setup guide (CC8).
+    'setup_guide_completed_at',
+    'setup_guide_step',
   ],
   service_accounts: [
     'service_account_id',

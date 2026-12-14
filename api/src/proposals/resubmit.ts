@@ -7,7 +7,7 @@
 import type { ProposalChanges } from '@ce/db/schema';
 import type { Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
-import { withOrganisation } from '../db/with-organisation.ts';
+import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
 import { etagOf } from '../domain/etag.ts';
 import { ProblemError, notFound } from '../domain/errors.ts';
 import { isUuid, validateShape } from '../domain/proposal-schema.ts';
@@ -31,51 +31,67 @@ export async function resubmit(
 ) {
   if (principal.kind !== 'user') throw new ProblemError('forbidden');
   if (!isUuid(input.proposalId)) throw notFound();
-  return withOrganisation(db, principal.organisationId, async (trx) => {
-    const seen = await getProposal(trx, input.proposalId);
-    if (!seen) throw notFound();
-    const itemIds = seen.kind === 'create' ? [] : [seen.itemId];
-    const items = [];
-    for (const id of itemIds) items.push(await lockItem(trx, id));
-    const proposal = await lockProposal(trx, input.proposalId);
-    if (!proposal) throw notFound();
+  return withOrganisation(db, principal.organisationId, (trx) =>
+    resubmitInTransaction(trx, principal, input),
+  );
+}
 
-    if (proposal.proposerId !== principal.id) throw new ProblemError('forbidden');
-    if (['approved', 'rejected', 'withdrawn'].includes(proposal.status))
-      throw new ProblemError('already-decided');
-    if (proposal.status === 'open') throw new ProblemError('conflict'); // nothing to resubmit
-    if (input.ifMatch !== etagOf(proposal)) throw new ProblemError('precondition-failed');
+/**
+ * The resubmission in the caller's transaction. U19 (CC13): a draft's submission passes no
+ * If-Match (`ifMatch` undefined): the proposal is locked here and its state checked instead.
+ */
+export async function resubmitInTransaction(
+  trx: OrgTransaction,
+  principal: Principal,
+  input: Omit<ResubmitInput, 'ifMatch'> & {
+    ifMatch: string | undefined;
+    queue?: Pick<JobQueue, 'enqueue'>;
+  },
+) {
+  const seen = await getProposal(trx, input.proposalId);
+  if (!seen) throw notFound();
+  const itemIds = seen.kind === 'create' ? [] : [seen.itemId];
+  const items = [];
+  for (const id of itemIds) items.push(await lockItem(trx, id));
+  const proposal = await lockProposal(trx, input.proposalId);
+  if (!proposal) throw notFound();
 
-    // A rebase is against the current version; a create has no base.
-    const baseVersionId = proposal.kind === 'create' ? null : (items[0]?.currentVersionId ?? null);
-    const shapeInput = {
-      kind: proposal.kind,
-      itemId: proposal.kind === 'create' ? undefined : proposal.itemId,
-      baseVersionId: baseVersionId ?? undefined,
-      reason: proposal.reason,
-      changes: input.changes,
-    } as Parameters<typeof validateShape>[0];
-    const shape = validateShape(shapeInput);
-    if (shape.errors.length > 0) throw new ProblemError('validation-failed', shape.errors);
-    const errors = await validateAgainstData(trx, shapeInput as never, shape.changes);
-    if (errors.length > 0) throw new ProblemError('validation-failed', errors);
+  if (proposal.proposerId !== principal.id) throw new ProblemError('forbidden');
+  if (['approved', 'rejected', 'withdrawn'].includes(proposal.status))
+    throw new ProblemError('already-decided');
+  if (proposal.status === 'open') throw new ProblemError('conflict'); // nothing to resubmit
+  if (input.ifMatch !== undefined && input.ifMatch !== etagOf(proposal))
+    throw new ProblemError('precondition-failed');
 
-    const revision = proposal.revision + 1;
-    await replaceRevision(trx, proposal.proposalId, {
-      changes: shape.changes,
-      baseVersionId,
-      revision,
-    });
-    const next = await getProposal(trx, proposal.proposalId);
-    if (!next) throw notFound();
-    await ensureParties(trx, next);
-    if (input.queue)
-      await input.queue.enqueue(
-        trx,
-        REASSESS_JOB,
-        { proposalId: next.proposalId, revision },
-        { idempotencyKey: `${next.proposalId}:${revision}` },
-      );
-    return next;
+  // A rebase is against the current version; a create has no base.
+  const baseVersionId = proposal.kind === 'create' ? null : (items[0]?.currentVersionId ?? null);
+  const shapeInput = {
+    kind: proposal.kind,
+    itemId: proposal.kind === 'create' ? undefined : proposal.itemId,
+    baseVersionId: baseVersionId ?? undefined,
+    reason: proposal.reason,
+    changes: input.changes,
+  } as Parameters<typeof validateShape>[0];
+  const shape = validateShape(shapeInput);
+  if (shape.errors.length > 0) throw new ProblemError('validation-failed', shape.errors);
+  const errors = await validateAgainstData(trx, shapeInput as never, shape.changes);
+  if (errors.length > 0) throw new ProblemError('validation-failed', errors);
+
+  const revision = proposal.revision + 1;
+  await replaceRevision(trx, proposal.proposalId, {
+    changes: shape.changes,
+    baseVersionId,
+    revision,
   });
+  const next = await getProposal(trx, proposal.proposalId);
+  if (!next) throw notFound();
+  await ensureParties(trx, next);
+  if (input.queue)
+    await input.queue.enqueue(
+      trx,
+      REASSESS_JOB,
+      { proposalId: next.proposalId, revision },
+      { idempotencyKey: `${next.proposalId}:${revision}` },
+    );
+  return next;
 }
