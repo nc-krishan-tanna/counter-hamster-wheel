@@ -1,0 +1,170 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u6-proposal-workflow",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR4.3",
+    "NFR4.2",
+    "NFR5.1",
+    "NFR5.3",
+    "NFR5.2",
+    "NFR5.4",
+    "NFR5.7",
+    "NFR5.5",
+    "NFR6.1",
+    "NFR5.8",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR4.1",
+    "NFR4.4",
+    "NFR10.1",
+    "NFR10.3",
+    "NFR10.5",
+    "NFR10.4",
+    "NFR10.7",
+    "NFR10.6",
+    "NFR10.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "application latency budget; measured by load tests outside the pipeline"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Database and queue (indexes in the migration)"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "application sizing; no infrastructure change"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "N/A",
+      "target": "application rate limits on the existing rate_limit_counters table; no infrastructure change"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration, marker-string test)"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Database and queue (grants and triggers) and Schema checks"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Isolation check and Schema checks"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (concurrency suite, two api copies)"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (unit and integration)"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (concurrency suite)"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (reroute test)"
+    },
+    {
+      "id": "NFR10.7",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (migration test) and Database and queue (rollback)"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (concurrency suite)"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "cicd-pipeline.md: Tests in CI (assessment job with the stub provider)"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-proposal-workflow",
+  "version": 1,
+  "writes": [
+    {
+      "path": "db/src/migrations/0023_proposal_workflow.ts"
+    },
+    {
+      "path": "db/src/migrate.ts"
+    },
+    {
+      "path": "db/src/queues.ts"
+    },
+    {
+      "path": "db/src/schema.ts"
+    },
+    {
+      "path": "db/test/proposal-workflow-schema.u6.test.ts"
+    },
+    {
+      "path": "db/test/proposal-workflow-migration.u6.test.ts"
+    },
+    {
+      "path": "db/test/schema.u1.test.ts"
+    },
+    {
+      "path": "api/src/proposals/"
+    },
+    {
+      "path": "api/src/domain/propose.ts"
+    },
+    {
+      "path": "api/src/domain/decide.ts"
+    },
+    {
+      "path": "api/src/domain/etag.ts"
+    },
+    {
+      "path": "api/src/domain/knowledge.ts"
+    },
+    {
+      "path": "api/src/domain/proposal-schema.ts"
+    },
+    {
+      "path": "api/src/repo/proposals.ts"
+    },
+    {
+      "path": "api/src/repo/decisions.ts"
+    },
+    {
+      "path": "api/src/knowledge-graph/writer.ts"
+    },
+    {
+      "path": "api/src/knowledge-graph/deactivation.ts"
+    },
+    {
+      "path": "api/src/knowledge-graph/index.ts"
+    },
+    {
+      "path": "api/src/simulation/convert.ts"
+    },
+    {
+      "path": "api/src/app.ts"
+    },
+    {
+      "path": "api/src/main.ts"
+    },
+    {
+      "path": "api/src/metrics.ts"
+    },
+    {
+      "path": "api/src/views.ts"
+    },
+    {
+      "path": "api/src/routes/v1.ts"
+    },
+    {
+      "path": "api/src/access/rate-limits.ts"
+    },
+    {
+      "path": "api/openapi/v1.yaml"
+    },
+    {
+      "path": "api/test/proposals/"
+    },
+    {
+      "path": "api/test/knowledge-graph/parties.u6.test.ts"
+    },
+    {
+      "path": "api/test/isolation/isolation.u6.test.ts"
+    },
+    {
+      "path": "api/test/http/routes.u1.test.ts"
+    },
+    {
+      "path": "scripts/check-isolation.ts"
+    },
+    {
+      "path": "e2e/w-proposal-workflow.u6.test.ts"
+    }
+  ]
+}

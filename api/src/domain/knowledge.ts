@@ -7,7 +7,7 @@
 import type { Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { decide } from './decide.ts';
-import { propose } from './propose.ts';
+import { propose, type ProposeOptions } from './propose.ts';
 import {
   getVisibleProposal,
   graph,
@@ -39,7 +39,8 @@ export interface Knowledge {
   typeDefinitions: Bound<typeof typeDefinitions>;
 }
 
-export function createKnowledge(db: Db): Knowledge {
+/** U6: with a queue, every proposal raised publishes its `proposal.reassess` job (BR4.1). */
+export function createKnowledge(db: Db, queue?: ProposeOptions['queue']): Knowledge {
   return {
     readItem: (p, ...a) => readItem(db, p, ...a),
     itemVersions: (p, ...a) => itemVersions(db, p, ...a),
@@ -47,7 +48,8 @@ export function createKnowledge(db: Db): Knowledge {
     searchKnowledge: (p, ...a) => searchKnowledge(db, p, ...a),
     listVisibleProposals: (p, ...a) => listVisibleProposals(db, p, ...a),
     getVisibleProposal: (p, ...a) => getVisibleProposal(db, p, ...a),
-    propose: (p, ...a) => propose(db, p, ...a),
+    propose: (p, input, options) =>
+      propose(db, p, input, { ...(queue ? { queue } : {}), ...options }),
     decide: (p, ...a) => decide(db, p, ...a),
     itemLinks: (p, ...a) => itemLinks(db, p, ...a),
     graph: (p, ...a) => graph(db, p, ...a),

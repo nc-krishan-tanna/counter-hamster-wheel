@@ -47,10 +47,29 @@ export type TypeChange =
   | { kind: 'item-type'; key: string; name: string; fields: TypeField[]; retire?: boolean }
   | { kind: 'link-type'; key: string; name: string; retire?: boolean };
 
+/** U6 BR2.3: one approval of the revision being applied, for the version's flags. */
+export interface ApplyApproval {
+  approverId: string;
+  isSelfApproval?: boolean;
+  isOverride?: boolean;
+}
+
 export interface ApplyInput {
   proposalId: string;
   /** The deciding person. */
   approvedBy: string;
+  /**
+   * U6 BR2.3 (additive): every approval that led to this one, oldest first. The last is the final
+   * approver and must be `approvedBy`; the version's flags follow from the list. The rows
+   * themselves are U6's `approvals`.
+   */
+  approvals?: ApplyApproval[];
+  /**
+   * U6 BR3.2 (additive): the approver confirmed the proposal replaces this version. When it is the
+   * item's current version, the proposal applies on top of it although it was written against an
+   * older one.
+   */
+  confirmedReplaces?: string;
   /** Their effective role: type changes need Admin (BR1.3). */
   approverRole?: string;
   flags?: ('self-approved' | 'admin-override')[];
@@ -97,10 +116,24 @@ async function applyApprovedChange(trx: OrgTransaction, input: ApplyInput): Prom
   const item = isCreate ? undefined : await lockItem(trx, proposal.itemId);
   if (!isCreate && !item) throw notFound();
   if (touchesContext(c)) await takeContextLock(trx);
-  if (item && item.currentVersionId !== proposal.baseVersionId) {
+  if (
+    item &&
+    item.currentVersionId !== proposal.baseVersionId &&
+    item.currentVersionId !== input.confirmedReplaces
+  ) {
     count('kgOutOfDate');
     throw new ProblemError('proposal-out-of-date');
   }
+  const approvals = input.approvals ?? [];
+  if (approvals.length > 0 && approvals[approvals.length - 1]?.approverId !== input.approvedBy)
+    throw new Error('the last approval must be the final approver');
+  const flags = [
+    ...new Set([
+      ...(input.flags ?? []),
+      ...(approvals.some((a) => a.isSelfApproval) ? (['self-approved'] as const) : []),
+      ...(approvals.some((a) => a.isOverride) ? (['admin-override'] as const) : []),
+    ]),
+  ];
   const base = item ? await getVersion(trx, item.currentVersionId) : undefined;
   const now = new Date();
 
@@ -119,7 +152,8 @@ async function applyApprovedChange(trx: OrgTransaction, input: ApplyInput): Prom
     item,
     base,
   });
-  if (owners.length === 0 && !errors.some((e) => e.field.startsWith('owners')))
+  // BR1.5 (U6): a create may name nobody; the item is then unowned.
+  if (!isCreate && owners.length === 0 && !errors.some((e) => e.field.startsWith('owners')))
     errors.push({ field: 'owners', message: 'This item has no owners left; name new owners.' });
   if (errors.length > 0) throw invalid(errors);
 
@@ -186,7 +220,7 @@ async function applyApprovedChange(trx: OrgTransaction, input: ApplyInput): Prom
     reason: proposal.reason,
     approvedBy: input.approvedBy,
     approvedAt: now,
-    flags: input.flags ?? [],
+    flags,
   });
   for (const link of c.removeLinks ?? []) {
     const live = await findLiveLink(trx, proposal.itemId, link.toItemId, link.linkType);
@@ -283,6 +317,44 @@ export interface Approvers {
  * agents left out; nobody left means unowned, and U2's approvers decide.
  */
 async function approversFor(trx: OrgTransaction, target: ApproverTarget): Promise<Approvers> {
+  const parties = await approvalPartiesFor(trx, target);
+  const people = [
+    ...new Set([...parties.itemParties, ...parties.contextParties].flatMap((p) => p.people)),
+  ];
+  return {
+    approvers: (parties.unowned ? await approverIds(trx) : people).sort(),
+    rule: parties.rule,
+    governingContextId: parties.governingContextId,
+    unowned: parties.unowned,
+  };
+}
+
+/** U6 (additive, security design): one owner entry and the active people behind it. */
+export interface ApprovalParty {
+  ownerKind: 'user' | 'group';
+  ownerRef: string;
+  people: string[];
+}
+
+export interface ApprovalParties {
+  rule: ApprovalRule;
+  governingContextId: string | null;
+  /** The context whose owners were used: the governing one, or the nearest live context. */
+  contextItemId: string | null;
+  itemParties: ApprovalParty[];
+  contextParties: ApprovalParty[];
+  unowned: boolean;
+}
+
+/**
+ * U6's parties: the same code path as `approversFor` (which is built on it), but keeping which
+ * owner entry each person came from. Entries with nobody active (an emptied group, a deactivated
+ * person, an agent) are dropped, never turned into a party nobody can satisfy.
+ */
+async function approvalPartiesFor(
+  trx: OrgTransaction,
+  target: ApproverTarget,
+): Promise<ApprovalParties> {
   const chain =
     'itemId' in target
       ? await contextChain(trx, target.itemId)
@@ -295,34 +367,31 @@ async function approversFor(trx: OrgTransaction, target: ApproverTarget): Promis
       : target.owners;
   const live = chain.filter((n) => n.status === 'active');
   const governing = [...live].reverse().find((n) => n.approvalRule);
-  const contextOwners = async (itemId: string) =>
-    (await currentOwners(trx, [itemId])).get(itemId) ?? [];
-
-  let rule: ApprovalRule;
-  let owners: OwnerRef[];
-  if (governing?.approvalRule) {
-    rule = governing.approvalRule;
-    const ctx = await contextOwners(governing.itemId);
-    owners =
-      rule === 'item-owners-only'
-        ? itemOwners
-        : rule === 'context-owners-only'
-          ? ctx
-          : [...itemOwners, ...ctx];
-  } else if (live[0]) {
-    rule = 'item-or-context-owners';
-    owners = [...itemOwners, ...(await contextOwners(live[0].itemId))];
-  } else {
-    rule = 'item-owners-only';
-    owners = itemOwners;
-  }
-  const people = await expandToPeople(trx, owners);
-  const unowned = people.length === 0;
+  const contextItemId = governing?.itemId ?? live[0]?.itemId ?? null;
+  const rule: ApprovalRule =
+    governing?.approvalRule ?? (live[0] ? 'item-or-context-owners' : 'item-owners-only');
+  const ctxOwners = contextItemId
+    ? ((await currentOwners(trx, [contextItemId])).get(contextItemId) ?? [])
+    : [];
+  const partiesOf = async (owners: OwnerRef[]) => {
+    const parties: ApprovalParty[] = [];
+    for (const o of owners) {
+      if (o.kind === 'agent') continue;
+      const people = await expandToPeople(trx, [o]);
+      if (people.length > 0)
+        parties.push({ ownerKind: o.kind, ownerRef: o.ref_id, people: people.sort() });
+    }
+    return parties;
+  };
+  const itemParties = rule === 'context-owners-only' ? [] : await partiesOf(itemOwners);
+  const contextParties = rule === 'item-owners-only' ? [] : await partiesOf(ctxOwners);
   return {
-    approvers: (unowned ? await approverIds(trx) : people).sort(),
     rule,
     governingContextId: governing?.itemId ?? null,
-    unowned,
+    contextItemId,
+    itemParties,
+    contextParties,
+    unowned: itemParties.length + contextParties.length === 0,
   };
 }
 
@@ -359,5 +428,9 @@ export const KnowledgeGraphWriter = {
   currentVersions: currentVersionIds,
   owners,
   approversFor,
+  approvalPartiesFor,
   recordConfirmation,
 };
+
+/** A read: exported by name so U6's parties need not import the writer object (C7, NFR5.2). */
+export { approvalPartiesFor };

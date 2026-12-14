@@ -23,6 +23,8 @@ export const JOB_TYPES: readonly string[] = [
   // U13 (C3): an uploaded ChatGPT export's scan and import, run by the worker's export pool.
   'export.scan',
   'export.import',
+  // U6 (C3): assesses a proposal revision and stores the result; run by an api runner.
+  'proposal.reassess',
 ];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
@@ -36,6 +38,8 @@ export const QUEUE_DEFAULTS = { retryLimit: 2, retryBackoff: true } as const;
 export const QUEUE_OPTIONS: Readonly<Record<string, Omit<PgBoss.Queue, 'name' | 'deadLetter'>>> = {
   'export.import': { expireInSeconds: 9_000, retryLimit: 0 },
   'export.scan': { expireInSeconds: 1_800, retryLimit: 2 },
+  // U6 reliability design: one assessment is bounded by the AI gateway's own timeout.
+  'proposal.reassess': { expireInSeconds: 300 },
 };
 
 export const deadLetterQueue = (type: string) => `${type}.dead`;

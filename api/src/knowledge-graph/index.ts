@@ -3,8 +3,17 @@
  * `KnowledgeGraphWriter` only from the decide path (U1's api/src/domain/decide.ts until U6's
  * module), enforced by the lint rule in eslint.config.js (NFR5.2).
  */
-export { KnowledgeGraphWriter } from './writer.ts';
-export type { ApplyInput, ApplyResult, ApproverTarget, Approvers, TypeChange } from './writer.ts';
+export { KnowledgeGraphWriter, approvalPartiesFor } from './writer.ts';
+export type {
+  ApplyApproval,
+  ApplyInput,
+  ApplyResult,
+  ApprovalParties,
+  ApprovalParty,
+  ApproverTarget,
+  Approvers,
+  TypeChange,
+} from './writer.ts';
 export { KnowledgeGraphReader, freshnessOf } from './reader.ts';
 export { checkChange as checkProposalChange, checkOwners } from './validate.ts';
 export { handleUserDeactivated, UNOWNED_NOTICE } from './deactivation.ts';

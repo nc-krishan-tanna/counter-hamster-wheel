@@ -214,8 +214,14 @@ describe('/v1 routes', () => {
       .filter((r) => /^(GET|POST|PUT|PATCH|DELETE) \/v1/.test(r))
       .sort();
     expect(served).toEqual(documented);
+    // U6 adds `PUT /proposals/{id}`: the proposer resubmits a proposal that is not yet decided
+    // (a decided one is refused, BR2.6), so it edits no history.
     expect(
-      f.app.registeredRoutes.filter((r) => /^(PUT|PATCH|DELETE) \/v1\/(items|proposals)/.test(r)),
+      f.app.registeredRoutes.filter(
+        (r) =>
+          /^(PUT|PATCH|DELETE) \/v1\/(items|proposals)/.test(r) &&
+          r !== 'PUT /v1/proposals/{proposalId}',
+      ),
     ).toEqual([]);
   });
 });

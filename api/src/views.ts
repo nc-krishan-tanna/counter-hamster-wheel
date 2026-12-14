@@ -32,6 +32,11 @@ export function proposalView(p: ProposalRow | ProposalWithDecision, names: Names
     reason: p.reason,
     changes: p.changes,
     createdAt: p.createdAt,
+    // U6: the revision, the approvals so far (BR2.9) and the assessment of that revision (BR4.1).
+    revision: p.revision,
+    approvalCount: p.approvalCount,
+    assessment: p.assessmentRevision === p.revision ? p.assessment : null,
+    updatedAt: p.updatedAt,
     decision,
   };
 }
