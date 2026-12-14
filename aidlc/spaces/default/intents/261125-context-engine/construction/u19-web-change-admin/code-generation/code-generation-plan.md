@@ -95,17 +95,17 @@ Each area: failing tests first (behaviour, validation, error answers, narrow lay
 - [x] 17d Settings (S9, S17): Connections (states, add with tested credentials, scopes, reconnect, sync, disable, remove, export imports), People and roles (invite, role, deactivate with ownership counts, invitations, groups), Privacy (presets preview, sensitive content, region, admin activity link), AI model (test result, write-only key), Brand (logo upload, colour with contrast refusal), Background jobs (dead letters, retry, discard with reason), Support access (read-only log). Stories US1.1 to US1.4, US1.9, US6.3 to US6.6, US7.5, US7.7; NFR5.3 (no secret rendered).
 - [x] 17e Notification settings (S11): channel grid, web always on, email per kind, chat note. US2.7 notices.
 - [x] 17f First-run setup (S12) and sign-in (S15): wizard steps, skip, resume from `setupStep`, finish; sign-in heading from the organisation, refusal reasons in text, "Wrong organisation?" only when hosted. US6.1, US6.2, US6.7, US7.3.
-- [ ] 17g Hosted screens: sign-up (S14, availability check only when the address matches the pattern, errors under fields), suspended (S16), no-organisation page, operator console (S18: sign-in, organisations table with storage, suspend, reactivate and open-for-support dialogs with required reason, read-only support view with banner). US7.2, US7.4, US7.5.
+- [x] 17g Hosted screens: sign-up (S14, availability check only when the address matches the pattern, errors under fields), suspended (S16), no-organisation page, operator console (S18: sign-in, organisations table with storage, suspend, reactivate and open-for-support dialogs with required reason, read-only support view with banner). US7.2, US7.4, US7.5.
 
 ### Step 18: Environment and build configuration
-- [ ] `deploy/caddy-routes.caddy`: `(security-headers)` snippet with the CSP table from the security design; `(routes)` imports it; static `handle` becomes `try_files {path} /index.html`; hashed assets `immutable`, `index.html` `no-cache`.
-- [ ] `deploy/Caddyfile.hosted`: the operator block imports `(security-headers)`, gains `handle /healthz { respond 200 }` and the same page fallback after its API handle.
-- [ ] `eslint.config.js`: `no-console` for `web/src`, with one allowed logger file writing only the problem code and request id (NFR6.2).
-- [ ] `e2e/w-web-change-admin.u19.test.ts` (runs against the stack): `/reviews/<id>` answers with the page, `/v1/unknown` the API's 404, `/healthz` 200 on both addresses, unknown `/operator/x` the API's 404, security headers on both addresses, email sign-in works under the CSP (cicd-pipeline.md).
+- [x] `deploy/caddy-routes.caddy`: `(security-headers)` snippet with the CSP table from the security design; `(routes)` imports it; static `handle` becomes `try_files {path} /index.html`; hashed assets `immutable`, `index.html` `no-cache`.
+- [x] `deploy/Caddyfile.hosted`: the operator block imports `(security-headers)`, gains `handle /healthz { respond 200 }` and the same page fallback after its API handle.
+- [x] `eslint.config.js`: `no-console` for `web/src`, with one allowed logger file writing only the problem code and request id (NFR6.2).
+- [x] `e2e/w-web-change-admin.u19.test.ts` (runs against the stack): `/reviews/<id>` answers with the page, `/v1/unknown` the API's 404, `/healthz` 200 on both addresses, unknown `/operator/x` the API's 404, security headers on both addresses, email sign-in works under the CSP (cicd-pipeline.md).
 
 ### Step 19: Documentation and traceability
-- [ ] `inception/contract-design/contract-summary.md`: a "C1 updated by U19's Code Generation" paragraph listing CC1 to CC14 and the logo route.
-- [ ] `construction/u19-web-change-admin/accessibility-check.md`: the manual keyboard and screen-reader checklist per screen at 320, 768 and 1280 px (NFR7.3), left for the person to fill in before the checkpoint.
+- [x] `inception/contract-design/contract-summary.md`: a "C1 updated by U19's Code Generation" paragraph listing CC1 to CC14 and the logo route.
+- [x] `construction/u19-web-change-admin/accessibility-check.md`: the manual keyboard and screen-reader checklist per screen at 320, 768 and 1280 px (NFR7.3), left for the person to fill in before the checkpoint.
 - [ ] `code-summary.md`, `source-manifest.json`, `traceability.json` for this stage.
 
 ## Story to step map

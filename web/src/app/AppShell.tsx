@@ -63,6 +63,12 @@ export function AppShell() {
   };
   return (
     <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:p-2 dark:focus:bg-slate-900"
+      >
+        Skip to content
+      </a>
       <header className="flex flex-wrap items-center gap-3 border-b border-slate-300 px-4 py-2 dark:border-slate-700">
         {narrow ? (
           <Button variant="ghost" aria-label="Menu" onClick={() => setMenuOpen(true)}>
@@ -88,7 +94,7 @@ export function AppShell() {
         </Sheet>
       ) : null}
       <SessionEndedBanner />
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">
         <AppRoutes />
       </main>
     </div>

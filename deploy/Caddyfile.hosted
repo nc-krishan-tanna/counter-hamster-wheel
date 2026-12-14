@@ -19,14 +19,17 @@ import internal-health
 # the operator API and its sign-in reach the api here. Organisation routes are never served at it.
 operator.{$SERVICE_ADDRESS} {
 	import tls-{$TLS_MODE:dns}
+	encode gzip
+	# U19: the same headers and page fallback as the organisation addresses.
+	import security-headers
+	handle /healthz {
+		respond 200
+	}
 	@operator path /operator /operator/* /api/operator-auth/*
 	handle @operator {
 		reverse_proxy {$API_UPSTREAMS:api:3000}
 	}
-	handle {
-		root * /srv
-		file_server
-	}
+	import page
 }
 
 # The bare service address serves sign-up (/v1/signup) and Google and Microsoft's one registered

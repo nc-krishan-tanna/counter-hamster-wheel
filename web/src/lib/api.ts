@@ -6,6 +6,7 @@
  * - `organisation-suspended`: the suspended notice replaces the screen (WF9).
  * - `rate-limited`: the caller gets `retryAfter` and shows "Try again shortly".
  */
+import { logProblem } from './log.ts';
 import { appStatus, waitForSession } from './session.ts';
 
 export { authClient } from './session.ts';
@@ -57,6 +58,9 @@ async function once<T>(method: string, path: string, body: unknown, o: Options) 
   if (!response.ok) {
     const p = (data ?? {}) as { code?: string; errors?: FieldError[] };
     const retry = Number(response.headers.get('retry-after'));
+    // Server faults are logged so a report can quote the request id; refusals are not.
+    if (response.status >= 500)
+      logProblem(p.code ?? 'internal', response.headers.get('x-request-id'));
     throw new ApiProblem(
       response.status,
       p.code ?? 'internal',

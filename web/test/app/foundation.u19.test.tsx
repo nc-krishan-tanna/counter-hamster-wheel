@@ -125,6 +125,13 @@ describe('shell', () => {
     expect(within(memberNav).getByRole('link', { name: 'Reviews' })).toBeTruthy();
   });
 
+  it('offers "Skip to content" as the first link, pointing at the main area', async () => {
+    boot('/items', signedIn('Contributor'));
+    const skip = await screen.findByRole('link', { name: 'Skip to content' });
+    expect(document.querySelector('a, button')).toBe(skip);
+    expect(document.getElementById(skip.getAttribute('href')!.slice(1))?.tagName).toBe('MAIN');
+  });
+
   it('collapses the navigation into a menu button below 768 px', async () => {
     stubMatchMedia(true);
     const { container } = boot('/items', signedIn('Admin'));
