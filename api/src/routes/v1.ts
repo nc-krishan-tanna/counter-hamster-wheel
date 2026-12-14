@@ -3,8 +3,8 @@
  * domain modules check, decide and run every query inside `withOrganisation`.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { ProposalStatus } from '@ce/db/schema';
 import type { RouteContext } from '../app.ts';
+import { etagOf } from '../domain/etag.ts';
 import type { Principal } from '../access/principal.ts';
 import { ProblemError } from '../domain/errors.ts';
 import type { ProposalInput } from '../domain/propose.ts';
@@ -21,9 +21,7 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
     readItem,
     itemVersions,
     listItemsPage,
-    listVisibleProposals,
     propose,
-    getVisibleProposal,
     decide,
     searchKnowledge,
     itemLinks,
@@ -104,15 +102,7 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
     }),
   });
 
-  app.route({
-    ...route('get', '/proposals'),
-    handler: async (request) => {
-      const q = request.query as { status?: ProposalStatus; limit: number };
-      const proposals = await listVisibleProposals(principalOf(request), q);
-      return { proposals: proposals.map((p) => proposalView(p)) };
-    },
-  });
-
+  // U6: GET /proposals and GET /proposals/{proposalId} are in `proposals/routes.ts`.
   app.route({
     ...route('post', '/proposals'),
     handler: async (request, reply) => {
@@ -120,20 +110,8 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
         idempotencyKey: request.headers['idempotency-key'] as string,
         channel: 'web',
       });
+      ctx.metrics.proposalRaised.labels(proposal.origin).inc();
       return reply.code(201).send(proposalView(proposal));
-    },
-  });
-
-  app.route({
-    ...route('get', '/proposals/{proposalId}'),
-    handler: async (request, reply) => {
-      const { proposalId } = request.params as { proposalId: string };
-      const view = await getVisibleProposal(principalOf(request), proposalId);
-      return reply.header('etag', view.etag).send({
-        proposal: proposalView(view.proposal),
-        currentVersion: view.currentVersion,
-        baseVersion: view.baseVersion,
-      });
     },
   });
 
@@ -141,12 +119,19 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
     ...route('post', '/proposals/{proposalId}/decisions'),
     handler: async (request, reply) => {
       const { proposalId } = request.params as { proposalId: string };
-      const body = request.body as { outcome: 'approve' | 'reject'; comment?: string };
+      const body = request.body as {
+        outcome: 'approve' | 'reject' | 'request-changes';
+        comment?: string;
+        winningVersionId?: string;
+        override?: boolean;
+      };
       const result = await decide(principalOf(request), {
         proposalId,
         outcome: body.outcome,
         comment: body.comment,
         ifMatch: request.headers['if-match'] as string,
+        ...(body.winningVersionId ? { winningVersionId: body.winningVersionId } : {}),
+        ...(body.override ? { override: body.override } : {}),
       }).catch((error: unknown) => {
         // U3 NFR13.2: approvals refused because the item moved on.
         if (error instanceof ProblemError && error.code === 'proposal-out-of-date')
@@ -158,11 +143,16 @@ export function registerV1Routes(app: FastifyInstance, ctx: RouteContext) {
         .observe(
           (result.decision.decidedAt.getTime() - result.proposal.createdAt.getTime()) / 1000,
         );
-      return reply.code(201).send({
-        decision: result.decision,
-        proposal: proposalView(result.proposal),
-        versionId: result.versionId ?? null,
-      });
+      ctx.metrics.proposalDecided.labels(result.decision.outcome).inc();
+      return reply
+        .header('etag', etagOf(result.proposal))
+        .code(201)
+        .send({
+          decision: result.decision,
+          proposal: proposalView(result.proposal),
+          versionId: result.versionId ?? null,
+          ...(result.remaining ? { remaining: result.remaining } : {}),
+        });
     },
   });
 

@@ -22,6 +22,7 @@ import {
 import { createApiMetrics } from './metrics.ts';
 import { createJobQueue, startBoss } from './jobs/job-queue.ts';
 import { createRunner } from './jobs/runner.ts';
+import { createAssessJob, REASSESS_JOB, reroute } from './proposals/index.ts';
 import { handleUserDeactivated } from './knowledge-graph/index.ts';
 import { createNotify } from './notifications/index.ts';
 import { createIngestion, createObjectStore, startIngestionScheduler } from './ingestion/index.ts';
@@ -155,7 +156,17 @@ export async function startApi(
       ? createRunner({
           queue,
           handlers: {
-            'user.deactivated': (job) => handleUserDeactivated({ db, notify }, job),
+            'user.deactivated': (job) =>
+              handleUserDeactivated(
+                {
+                  db,
+                  notify,
+                  reroute: async (trx, ids) => {
+                    metrics.reroute.inc(await reroute(trx, ids));
+                  },
+                },
+                job,
+              ),
           },
           metrics: { attempts: { inc: () => undefined } },
         })
@@ -186,6 +197,20 @@ export async function startApi(
           metrics: { attempts: { inc: () => undefined } },
         })
       : undefined;
+  // U6 (BR4.1): `proposal.reassess` on its own runner, so a slow model call never delays the others.
+  const proposalRunner = queue
+    ? createRunner({
+        queue,
+        handlers: {
+          [REASSESS_JOB]: createAssessJob({
+            db,
+            assess: app.assessImpact,
+            onResult: (result) => metrics.proposalReassess.labels(result).inc(),
+          }),
+        },
+        metrics: { attempts: { inc: () => undefined } },
+      })
+    : undefined;
   // W1: the registry is checked and recorded before the first request.
   await ingestion?.registerKinds();
 
@@ -196,6 +221,7 @@ export async function startApi(
   runner?.start();
   freshnessRunner?.start();
   sourceRunner?.start();
+  proposalRunner?.start();
   // W1 step 1: started after the runners, stopped before them.
   const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
   const scheduler = ingestion ? startIngestionScheduler(ingestion) : undefined;
@@ -211,6 +237,7 @@ export async function startApi(
       timer?.stop();
       sandboxTimer?.stop();
       scheduler?.stop();
+      await proposalRunner?.stop();
       await sourceRunner?.stop();
       await freshnessRunner?.stop();
       await runner?.stop();

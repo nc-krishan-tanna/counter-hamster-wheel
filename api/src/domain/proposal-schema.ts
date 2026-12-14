@@ -36,7 +36,8 @@ const U3_FIELDS: Field[] = [
 const KIND_SCHEMAS: Record<string, { allowed: Field[]; required: Field[] }> = {
   create: {
     allowed: ['title', 'type', 'content', 'why', 'owners', 'sources', 'addLinks', ...U3_FIELDS],
-    required: ['title', 'type', 'content', 'owners'],
+    // U6 BR1.5: owners may be left out (the item is then unowned); a list that is given is not empty.
+    required: ['title', 'type', 'content'],
   },
   change: {
     // `status: 'archived'` archives the item (U3 BR4.1).

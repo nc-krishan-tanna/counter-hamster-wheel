@@ -272,11 +272,13 @@
         "operationId": "listProposals",
         "summary": "Proposals visible to the caller; an open create proposal only to its proposer and named human owners.",
         "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["open", "approved", "rejected", "out-of-date"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["open", "approved", "rejected", "out-of-date", "changes-requested", "withdrawn"] } },
+          { "name": "mine", "in": "query", "schema": { "type": "boolean" }, "description": "Owner U6 (BR5.1). Only proposals waiting for the caller: open or out-of-date, the caller (or one of their groups, or the Approver and Admin pool, or a context they own) is a party that has not yet approved." },
+          { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 200 } },
           { "$ref": "#/components/parameters/limit" }
         ],
         "responses": {
-          "200": { "description": "{ proposals: [...] }, newest first." },
+          "200": { "description": "{ proposals: [...], nextCursor }, newest first." },
           "default": { "$ref": "#/components/responses/Problem" }
         }
       },
@@ -302,12 +304,145 @@
       "get": {
         "tags": ["proposals"],
         "operationId": "getProposal",
-        "summary": "The proposal with the item's current version beside it. ETag is \"<proposalId>:<status>\".",
+        "summary": "The proposal with the item's current version beside it, its parties, approvals, change requests and support. ETag is \"<proposalId>:<status>\" for a first revision with no approvals, otherwise \"<proposalId>:<status>:<revision>:<approvals>\".",
         "parameters": [{ "$ref": "#/components/parameters/proposalId" }],
         "responses": {
-          "200": { "description": "{ proposal, currentVersion, baseVersion }.", "headers": { "ETag": { "schema": { "type": "string" } } } },
+          "200": { "description": "{ proposal, currentVersion, baseVersion, parties, approvals, changeRequests, support }.", "headers": { "ETag": { "schema": { "type": "string" } } } },
           "404": { "$ref": "#/components/responses/Problem" }
         }
+      },
+      "put": {
+        "tags": ["proposals"],
+        "operationId": "resubmitProposal",
+        "summary": "Owner U6 (BR2.7, BR3.1). The proposer replaces the changes of a proposal in changes-requested or out-of-date, which rebases it onto the item's current version; the revision rises and it is open again. 403 for anyone else, 409 when it is open or final, 412 for a stale ETag.",
+        "parameters": [{ "$ref": "#/components/parameters/proposalId" }, { "$ref": "#/components/parameters/ifMatch" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["changes"], "properties": { "changes": { "type": "object" } } } } } },
+        "responses": {
+          "200": { "description": "The proposal, with its new ETag.", "headers": { "ETag": { "schema": { "type": "string" } } } },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/proposals/{proposalId}/withdrawal": {
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "withdrawProposal",
+        "summary": "Owner U6 (BR2.8, BR2.11). The proposer withdraws until it is decided; an Admin may for a deactivated proposer. 403 for anyone else, 409 once decided.",
+        "parameters": [{ "$ref": "#/components/parameters/proposalId" }],
+        "responses": { "200": { "description": "The withdrawn proposal." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/proposals/{proposalId}/support": {
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "supportProposal",
+        "summary": "Owner U6 (BR8.1). Support a proposal once, with an optional comment; support never approves. 409 for a second support or a decided one. May raise one re-assess request (BR8.3).",
+        "parameters": [{ "$ref": "#/components/parameters/proposalId" }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "comment": { "type": "string", "maxLength": 10000 } } } } } },
+        "responses": { "201": { "description": "{ count, byRole, byTeam, score, reassessProposalId? }." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/settings/support": {
+      "get": {
+        "tags": ["settings"],
+        "operationId": "getSupportSettings",
+        "summary": "Owner U6 (BR8.4). The support threshold settings (Admin): supporterCount (default 5) and activePeoplePercent (default 10).",
+        "responses": { "200": { "description": "{ supporterCount, activePeoplePercent }." }, "default": { "$ref": "#/components/responses/Problem" } }
+      },
+      "put": {
+        "tags": ["settings"],
+        "operationId": "putSupportSettings",
+        "summary": "Owner U6 (BR8.4). Save the support threshold settings (Admin). 422 validation-failed names the field.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["supporterCount", "activePeoplePercent"], "properties": { "supporterCount": { "type": "integer" }, "activePeoplePercent": { "type": "integer" } } } } } },
+        "responses": { "200": { "description": "The saved settings." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/drafts": {
+      "get": {
+        "tags": ["proposals"],
+        "operationId": "listDrafts",
+        "summary": "Owner U6 (BR1.7). The caller's own drafts, newest first.",
+        "responses": { "200": { "description": "{ drafts: [...] }." }, "default": { "$ref": "#/components/responses/Problem" } }
+      },
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "createDraft",
+        "summary": "Owner U6 (BR1.7). Keep an unfinished proposal; nothing is checked until it is submitted. Contributor and above.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DraftInput" } } } },
+        "responses": { "201": { "description": "The draft." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/drafts/{draftId}": {
+      "get": {
+        "tags": ["proposals"],
+        "operationId": "getDraft",
+        "summary": "Owner U6. One of the caller's drafts; 404 for anyone else's.",
+        "parameters": [{ "$ref": "#/components/parameters/draftId" }],
+        "responses": { "200": { "description": "The draft." }, "default": { "$ref": "#/components/responses/Problem" } }
+      },
+      "put": {
+        "tags": ["proposals"],
+        "operationId": "updateDraft",
+        "summary": "Owner U6. Replace one of the caller's drafts.",
+        "parameters": [{ "$ref": "#/components/parameters/draftId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DraftInput" } } } },
+        "responses": { "200": { "description": "The draft." }, "default": { "$ref": "#/components/responses/Problem" } }
+      },
+      "delete": {
+        "tags": ["proposals"],
+        "operationId": "deleteDraft",
+        "summary": "Owner U6. Delete one of the caller's drafts.",
+        "parameters": [{ "$ref": "#/components/parameters/draftId" }],
+        "responses": { "204": { "description": "Deleted." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/drafts/{draftId}/submission": {
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "submitDraft",
+        "summary": "Owner U6 (BR1.7). Submit the draft as a proposal through the normal checks and delete it in the same step; the draft stays when a check refuses it.",
+        "parameters": [{ "$ref": "#/components/parameters/draftId" }, { "$ref": "#/components/parameters/idempotencyKey" }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "reason": { "type": "string", "maxLength": 10000 } } } } } },
+        "responses": { "201": { "description": "The proposal." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/gap-requests": {
+      "get": {
+        "tags": ["proposals"],
+        "operationId": "listGapRequests",
+        "summary": "Owner U6 (BR7.2). Gap requests the caller may see: those they raised, those for contexts they own, and all for Approvers and Admins.",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["open", "accepted", "dismissed"] } },
+          { "$ref": "#/components/parameters/limit" }
+        ],
+        "responses": { "200": { "description": "{ gapRequests: [...] }." }, "default": { "$ref": "#/components/responses/Problem" } }
+      },
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "createGapRequest",
+        "summary": "Owner U6 (BR7.1). Raise a gap the person accepted to send; the same Idempotency-Key returns the first one.",
+        "parameters": [{ "$ref": "#/components/parameters/idempotencyKey" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["question"], "properties": { "question": { "type": "string", "maxLength": 2000 }, "nearestContextId": { "type": "string", "maxLength": 64 } } } } } },
+        "responses": { "201": { "description": "The gap request." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/gap-requests/{gapRequestId}/acceptance": {
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "acceptGapRequest",
+        "summary": "Owner U6 (BR7.2). Accept: opens a draft prefilled with the question for the caller and links it.",
+        "parameters": [{ "$ref": "#/components/parameters/gapRequestId" }],
+        "responses": { "200": { "description": "{ gapRequest, draft }." }, "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/gap-requests/{gapRequestId}/dismissal": {
+      "post": {
+        "tags": ["proposals"],
+        "operationId": "dismissGapRequest",
+        "summary": "Owner U6 (BR7.2). Dismiss with a reason; 422 reason-required without one.",
+        "parameters": [{ "$ref": "#/components/parameters/gapRequestId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["reason"], "properties": { "reason": { "type": "string", "maxLength": 10000 } } } } } },
+        "responses": { "200": { "description": "The gap request." }, "default": { "$ref": "#/components/responses/Problem" } }
       }
     },
     "/proposals/{proposalId}/decisions": {
@@ -364,6 +499,9 @@
       "cursor": { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },
       "limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
       "sandboxId": { "name": "sandboxId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "draftId": { "name": "draftId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "gapRequestId": { "name": "gapRequestId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } },
+      "ifMatch": { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "maxLength": 200 }, "description": "ETag of the proposal as the caller saw it." },
       "idempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
@@ -573,8 +711,21 @@
         "type": "object",
         "required": ["outcome"],
         "properties": {
-          "outcome": { "type": "string", "enum": ["approve", "reject"] },
-          "comment": { "type": "string", "maxLength": 10000, "description": "Required to reject." }
+          "outcome": { "type": "string", "enum": ["approve", "reject", "request-changes"] },
+          "comment": { "type": "string", "maxLength": 10000, "description": "Required to reject, to request changes and to override." },
+          "winningVersionId": { "type": "string", "maxLength": 64, "description": "Owner U6 (BR3.2). For a proposal that is out of date: the item's current version the approver chose to keep." },
+          "override": { "type": "boolean", "description": "Owner U6 (BR2.5). An Admin approves for owners who cannot; needs a comment." }
+        }
+      },
+      "DraftInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "changes"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["create", "change", "add-link", "remove-link"] },
+          "itemId": { "type": ["string", "null"], "maxLength": 64 },
+          "changes": { "type": "object" },
+          "reason": { "type": ["string", "null"], "maxLength": 10000 }
         }
       }
     }

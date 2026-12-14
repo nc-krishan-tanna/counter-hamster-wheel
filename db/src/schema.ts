@@ -56,10 +56,12 @@ export interface TypeField {
   choices?: string[];
 }
 
+/** What a person may raise; `reassess` is the system's context re-assess request (U6 BR8.3). */
 export const PROPOSAL_KINDS = ['create', 'change', 'add-link', 'remove-link'] as const;
-export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number] | 'reassess';
 
-export type ProposalStatus = 'open' | 'approved' | 'rejected' | 'out-of-date';
+export type ProposalStatus =
+  'open' | 'changes-requested' | 'approved' | 'rejected' | 'withdrawn' | 'out-of-date';
 
 export interface OwnerRef {
   kind: 'user' | 'group' | 'agent';
@@ -496,6 +498,105 @@ export interface ProposalsTable {
   created_at: CreatedAt;
   idempotency_key: string;
   request_hash: string;
+  // U6 (migration 0023).
+  revision: Generated<number>;
+  assessment: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
+  assessment_revision: number | null;
+  updated_at: Generated<Date>;
+}
+
+export type OwnerKind = 'user' | 'group' | 'context' | 'pool';
+
+/** U6 entities.md ApprovalParty: one owner entry that must approve a revision. */
+export interface ApprovalPartiesTable {
+  party_id: Generated<string>;
+  organisation_id: string;
+  proposal_id: string;
+  revision: number;
+  item_id: string;
+  owner_kind: OwnerKind;
+  owner_ref: string | null;
+  satisfied_by_approval_id: string | null;
+}
+
+export interface ApprovalsTable {
+  approval_id: Generated<string>;
+  organisation_id: string;
+  proposal_id: string;
+  revision: number;
+  approver_id: string;
+  on_behalf_of: ColumnType<unknown[] | null, string | null | undefined, never>;
+  is_self_approval: Generated<boolean>;
+  is_override: Generated<boolean>;
+  override_reason: string | null;
+  comment: string | null;
+  satisfied: ColumnType<unknown[], string | undefined, never>;
+  approved_at: CreatedAt;
+}
+
+export interface ChangeRequestsTable {
+  change_request_id: Generated<string>;
+  organisation_id: string;
+  proposal_id: string;
+  revision: number;
+  requested_by: string;
+  reason: string;
+  requested_at: CreatedAt;
+}
+
+export interface SupportsTable {
+  support_id: Generated<string>;
+  organisation_id: string;
+  proposal_id: string;
+  user_id: string;
+  role_at_support: 'reader' | 'contributor' | 'approver' | 'admin';
+  team_id: string | null;
+  comment: string | null;
+  supported_at: CreatedAt;
+}
+
+export interface ReassessmentLinksTable {
+  reassessment_id: Generated<string>;
+  organisation_id: string;
+  original_proposal_id: string;
+  context_item_id: string;
+  reassess_proposal_id: string;
+  created_at: CreatedAt;
+}
+
+export interface DraftsTable {
+  draft_id: Generated<string>;
+  organisation_id: string;
+  user_id: string;
+  kind: 'create' | 'change' | 'add-link' | 'remove-link';
+  item_id: string | null;
+  changes: Json<ProposalChanges>;
+  reason: string | null;
+  created_at: CreatedAt;
+  updated_at: Timestamp;
+}
+
+export interface GapRequestsTable {
+  gap_request_id: Generated<string>;
+  organisation_id: string;
+  raised_by: string;
+  question: string;
+  nearest_context_id: string | null;
+  status: Generated<'open' | 'accepted' | 'dismissed'>;
+  draft_id: string | null;
+  resolution_reason: string | null;
+  resolved_by: string | null;
+  resolved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  idempotency_key: string;
+  created_at: CreatedAt;
+}
+
+export interface SupportSettingsTable {
+  organisation_id: string;
+  supporter_count: Generated<number>;
+  active_people_percent: Generated<number>;
+  updated_by: string | null;
+  updated_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 /** What a proposal asks for (entities `Proposal.changes`). */
@@ -524,10 +625,14 @@ export interface DecisionsTable {
   organisation_id: string;
   proposal_id: string;
   decider_id: string;
-  outcome: 'approved' | 'rejected';
+  outcome: 'approved' | 'rejected' | 'withdrawn';
   comment: string | null;
   is_self_approval: boolean;
   decided_at: CreatedAt;
+  // U6 (migration 0023): in what capacity the decider acted, and an Admin override.
+  capacity?: 'owner' | 'context-owner' | 'approver' | 'admin' | null;
+  is_override?: boolean;
+  on_behalf_of?: ColumnType<unknown[] | null, string | null | undefined, never>;
 }
 
 // ---------- U8 ingestion (entities.md; migration 0018) ----------
@@ -814,4 +919,12 @@ export interface Database {
   export_imports: ExportImportsTable;
   sandbox_sessions: SandboxSessionsTable;
   scenario_runs: ScenarioRunsTable;
+  approval_parties: ApprovalPartiesTable;
+  approvals: ApprovalsTable;
+  change_requests: ChangeRequestsTable;
+  supports: SupportsTable;
+  reassessment_links: ReassessmentLinksTable;
+  drafts: DraftsTable;
+  gap_requests: GapRequestsTable;
+  support_settings: SupportSettingsTable;
 }

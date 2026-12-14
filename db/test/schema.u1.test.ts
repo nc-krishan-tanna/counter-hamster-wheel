@@ -98,6 +98,11 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at',
     'idempotency_key',
     'request_hash',
+    // U6 (0023).
+    'revision',
+    'assessment',
+    'assessment_revision',
+    'updated_at',
   ],
   decisions: [
     'decision_id',
@@ -108,6 +113,10 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'comment',
     'is_self_approval',
     'decided_at',
+    // U6 (0023).
+    'capacity',
+    'is_override',
+    'on_behalf_of',
   ],
 };
 

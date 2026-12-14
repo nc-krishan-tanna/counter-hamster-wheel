@@ -162,6 +162,8 @@ export function createConverter(deps: ConvertDeps) {
               idempotencyKey: `${idempotencyKey}:${i}`,
               channel: 'web',
               requestHash: hashOf(sandboxId, reason, i),
+              // U6 BR4.1: the sandbox's own assessment is stored; no assessment job is queued.
+              assessment: session.assessment,
               ...(change.newItemId ? { createItemId: change.newItemId } : {}),
             }),
           );

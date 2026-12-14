@@ -22,8 +22,10 @@ import {
   createImpactAssessment,
   createRiskSettings,
   registerImpactAssessmentRoutes,
+  type ImpactAssessment,
 } from './impact-assessment/index.ts';
 import { createSimulation, registerSimulationRoutes } from './simulation/index.ts';
+import { registerProposalRoutes } from './proposals/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
 import { createAlerts, type Alerts } from './alerts.ts';
@@ -68,6 +70,7 @@ declare module 'fastify' {
     /** `METHOD /path` of every route, with documented `{param}` paths (OpenAPI check). */
     registeredRoutes: string[];
     alerts: Alerts;
+    assessImpact: ImpactAssessment['assess'];
   }
 }
 
@@ -173,7 +176,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     publicPort: deps.config.publicPort,
     authSecret: deps.u2?.authSecret ?? '',
   });
-  const ctx: RouteContext = { knowledge: createKnowledge(deps.db), u2, metrics, logError };
+  const ctx: RouteContext = {
+    knowledge: createKnowledge(deps.db, deps.u2 ? services.queue : undefined),
+    u2,
+    metrics,
+    logError,
+  };
 
   app.decorate('registeredRoutes', [] as string[]);
   app.decorate('alerts', createAlerts(metrics));
@@ -297,10 +305,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     registry: metrics.registry,
     log: ({ msg, ...line }) => app.log.info(line, String(msg)),
   });
+  // U6: the `proposal.reassess` runner in main.ts assesses with this same service.
+  app.decorate('assessImpact', assessment.assess);
   registerImpactAssessmentRoutes(app, {
     db: deps.db,
     assessment,
     riskSettings: createRiskSettings({ db: deps.db, now: services.now }),
+  });
+
+  // U6: the reviews inbox, resubmission, withdrawal, support, drafts and gap requests.
+  registerProposalRoutes(app, {
+    db: deps.db,
+    knowledge: ctx.knowledge,
+    metrics,
+    ...(deps.u2 ? { queue: services.queue } : {}),
   });
 
   // U17: sandboxes, scenario walkthroughs and their conversion to proposals.

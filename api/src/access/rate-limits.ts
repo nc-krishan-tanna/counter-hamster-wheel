@@ -30,6 +30,10 @@ export const LIMITS = {
   assessmentPreview: { name: 'assessment_preview', windowSeconds: 60, max: 30 },
   // U17 (NFR5.3): scenario runs per organisation; sandbox creation shares `assessmentPreview`.
   scenarioRun: { name: 'scenario_run', windowSeconds: 60, max: 10 },
+  // U6 (NFR5.x): per organisation, so one busy client cannot starve the rest.
+  proposalRaise: { name: 'proposal_raise', windowSeconds: 60, max: 600 },
+  draftWrite: { name: 'draft_write', windowSeconds: 60, max: 120 },
+  proposalAct: { name: 'proposal_act', windowSeconds: 60, max: 300 },
   // U8 (security design, Push intake): pushes per client address, then per known token.
   connectorPushIp: { name: 'connector_push_ip', windowSeconds: 60, max: 600 },
   connectorPushToken: { name: 'connector_push_token', windowSeconds: 60, max: 60 },

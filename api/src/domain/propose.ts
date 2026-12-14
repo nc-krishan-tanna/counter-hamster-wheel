@@ -14,6 +14,9 @@ import {
   insertProposal,
   type ProposalRow,
 } from '../repo/proposals.ts';
+import type { JobQueue } from '../jobs/job-queue.ts';
+import { REASSESS_JOB } from '../proposals/constants.ts';
+import { ensureParties } from '../proposals/parties.ts';
 import { ProblemError, notFound, type FieldError } from './errors.ts';
 import { isUuid, validateShape } from './proposal-schema.ts';
 
@@ -25,7 +28,23 @@ export interface ProposalInput {
   changes: ProposalChanges;
 }
 
+/** C1 `Proposal.origin`: where the proposal came from (FR3.2); stored as person, ai-agent or extraction. */
+export type ContractOrigin = 'web' | 'extraction' | 'agent' | 'conversation' | 'tool';
+const STORED_ORIGIN = {
+  web: 'person',
+  conversation: 'person',
+  tool: 'ai-agent',
+  agent: 'ai-agent',
+  extraction: 'extraction',
+} as const;
+
 export interface ProposeOptions {
+  /** U6: publishes `proposal.reassess` in the proposal's transaction; without it nothing is queued. */
+  queue?: Pick<JobQueue, 'enqueue'>;
+  /** U6 FR3.2: defaults to the web page for a person and an agent for a service account. */
+  origin?: ContractOrigin;
+  /** U6 BR4.1: an assessment the caller already has (a sandbox conversion); stored, nothing queued. */
+  assessment?: object;
   idempotencyKey: string;
   /**
    * The channel the request came through. shortcut: no column records it; the version's system
@@ -86,18 +105,29 @@ export async function proposeInTransaction(
     if (errors.length > 0) throw new ProblemError('validation-failed', errors);
 
     const isCreate = input.kind === 'create';
-    const { proposal } = await insertProposal(trx, {
+    const { proposal, replayed } = await insertProposal(trx, {
       kind: input.kind,
       itemId: isCreate ? (options.createItemId ?? randomUUID()) : (input.itemId ?? ''),
       baseVersionId: isCreate ? null : (input.baseVersionId ?? null),
       changes: shape.changes,
       reason: input.reason.trim(),
-      origin: principal.kind === 'user' ? 'person' : 'ai-agent',
+      origin: STORED_ORIGIN[options.origin ?? (principal.kind === 'user' ? 'web' : 'agent')],
       proposerKind: principal.kind,
       proposerId: principal.id,
       idempotencyKey: options.idempotencyKey,
       requestHash: hash,
+      ...(options.assessment ? { assessment: options.assessment } : {}),
     });
+    if (replayed) return proposal;
+    // BR2.2: the parties; BR4.1: the assessment is made by a job, unless it came with the request.
+    await ensureParties(trx, proposal);
+    if (options.queue && !options.assessment)
+      await options.queue.enqueue(
+        trx,
+        REASSESS_JOB,
+        { proposalId: proposal.proposalId, revision: proposal.revision },
+        { idempotencyKey: `${proposal.proposalId}:${proposal.revision}` },
+      );
     return proposal;
   } catch (error) {
     if (error instanceof IdempotencyKeyConflict) throw new ProblemError('conflict');
@@ -121,7 +151,7 @@ export async function propose(
  * Checks that need the organisation's data: the item and base version (U1), then U3's checks of
  * type fields, owners, applies-to, links and context fields (NFR5.3).
  */
-async function validateAgainstData(
+export async function validateAgainstData(
   trx: OrgTransaction,
   input: ProposalInput,
   changes: ProposalChanges,

@@ -71,6 +71,35 @@ export function createApiMetrics(
       buckets: [60, 600, 3600, 4 * 3600, 24 * 3600, 3 * 24 * 3600, 7 * 24 * 3600],
       registers: [registry],
     }),
+    // U6 (observability design NFR13.x). Labels: origin and outcome only.
+    proposalRaised: new Counter({
+      name: 'ce_proposal_raised_total',
+      help: 'Proposals raised, by origin',
+      labelNames: ['origin'] as const,
+      registers: [registry],
+    }),
+    proposalDecided: new Counter({
+      name: 'ce_proposal_decided_total',
+      help: 'Decisions and other proposal actions, by outcome',
+      labelNames: ['outcome'] as const,
+      registers: [registry],
+    }),
+    proposalReassess: new Counter({
+      name: 'ce_proposal_reassess_total',
+      help: 'Assessment jobs, by result (stored, dropped, deferred, unavailable)',
+      labelNames: ['result'] as const,
+      registers: [registry],
+    }),
+    reroute: new Counter({
+      name: 'ce_reroute_total',
+      help: 'Waiting proposals whose parties were worked out again after an owner left',
+      registers: [registry],
+    }),
+    reassessRequest: new Counter({
+      name: 'ce_reassess_request_total',
+      help: 'Re-assess requests raised by the support loop',
+      registers: [registry],
+    }),
     // U2 (observability design, Metrics). Labels: methods, outcomes, limits, organisation ids.
     signins: new Counter({
       name: 'ce_signin_total',

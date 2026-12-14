@@ -59,6 +59,15 @@ export const ISOLATED_TABLES = [
   // U17 (security design, Isolation).
   'sandbox_sessions',
   'scenario_runs',
+  // U6 (security design, Isolation).
+  'approval_parties',
+  'approvals',
+  'change_requests',
+  'supports',
+  'reassessment_links',
+  'drafts',
+  'gap_requests',
+  'support_settings',
 ];
 
 /**
@@ -98,6 +107,22 @@ export const REQUIRED_ROUTES = [
   'POST /v1/sandboxes',
   'POST /v1/sandboxes/{sandboxId}/scenarios',
   'POST /v1/sandboxes/{sandboxId}/draft',
+  // U6 (security design, Isolation).
+  'PUT /v1/proposals/{proposalId}',
+  'POST /v1/proposals/{proposalId}/withdrawal',
+  'POST /v1/proposals/{proposalId}/support',
+  'GET /v1/settings/support',
+  'PUT /v1/settings/support',
+  'GET /v1/drafts',
+  'POST /v1/drafts',
+  'GET /v1/drafts/{draftId}',
+  'PUT /v1/drafts/{draftId}',
+  'DELETE /v1/drafts/{draftId}',
+  'POST /v1/drafts/{draftId}/submission',
+  'GET /v1/gap-requests',
+  'POST /v1/gap-requests',
+  'POST /v1/gap-requests/{gapRequestId}/acceptance',
+  'POST /v1/gap-requests/{gapRequestId}/dismissal',
 ];
 
 export function findMissing(input: {
