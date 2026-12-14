@@ -5,6 +5,8 @@
  * once; move it to a shared counter if the hosted service runs more copies.
  */
 export const CALLS_PER_ORGANISATION = 4;
+/** U14 (performance design, Q1): the separate pool for people's questions, per organisation. */
+export const ASK_CALLS_PER_ORGANISATION = 6;
 
 const FULL: unique symbol = Symbol('full');
 

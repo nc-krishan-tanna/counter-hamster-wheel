@@ -2,7 +2,7 @@
 import type { Principal } from '../access/principal.ts';
 import { canPropose } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
-import { withOrganisation } from '../db/with-organisation.ts';
+import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
 import { ProblemError, notFound } from '../domain/errors.ts';
 import { isUuid } from '../domain/proposal-schema.ts';
 import { proposeInTransaction, type ProposeOptions } from '../domain/propose.ts';
@@ -40,9 +40,27 @@ const idOr404 = (id: string) => {
   return id;
 };
 
+/** U14 (C7 additive): the person's draft, made in the caller's transaction (WF4 step 6). */
+export const createDraftInTransaction = (
+  trx: OrgTransaction,
+  principal: Principal,
+  input: DraftFields,
+) => insertDraft(trx, principal.id, checked(principal, input));
+
+/**
+ * U14 (C7 additive, system use by the conversation expiry): removes these drafts of the
+ * transaction's organisation; an id already gone (submitted, deleted) is skipped. The count removed.
+ */
+export async function discardDraftsInTransaction(trx: OrgTransaction, draftIds: string[]) {
+  const ids = draftIds.filter(isUuid);
+  if (ids.length === 0) return 0;
+  const r = await trx.deleteFrom('drafts').where('draft_id', 'in', ids).executeTakeFirst();
+  return Number(r.numDeletedRows);
+}
+
 export const saveDraft = (db: Db, principal: Principal, input: DraftFields) =>
   withOrganisation(db, principal.organisationId, (trx) =>
-    insertDraft(trx, principal.id, checked(principal, input)),
+    createDraftInTransaction(trx, principal, input),
   );
 
 export const listDraftsFor = (db: Db, principal: Principal) =>

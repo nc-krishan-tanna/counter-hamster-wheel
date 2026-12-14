@@ -13,6 +13,8 @@ export {
   replaceParties,
 } from './parties.ts';
 export {
+  createDraftInTransaction,
+  discardDraftsInTransaction,
   deleteDraftFor,
   getDraftFor,
   listDraftsFor,

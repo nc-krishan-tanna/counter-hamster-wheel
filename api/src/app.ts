@@ -10,6 +10,7 @@ import Fastify, {
   type FastifyError,
   type FastifyInstance,
   type FastifyReply,
+  type FastifyRequest,
 } from 'fastify';
 import type { Auth } from '@ce/db/auth';
 import {
@@ -25,6 +26,7 @@ import {
   type ImpactAssessment,
 } from './impact-assessment/index.ts';
 import { createSimulation, registerSimulationRoutes } from './simulation/index.ts';
+import { createKnowledgeQuery, registerQueryRoutes } from './query/index.ts';
 import { registerProposalRoutes } from './proposals/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
@@ -334,6 +336,28 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
   });
 
+  // U14: labelled search, answers, Ask conversations, life summaries and the Ask settings.
+  const knowledgeQuery = createKnowledgeQuery({
+    db: deps.db,
+    gateway,
+    assess: (request, deadlineMs) =>
+      createImpactAssessment({
+        db: deps.db,
+        gateway,
+        registry: metrics.registry,
+        deadlineMs,
+        log: ({ msg, ...line }) => app.log.info(line, String(msg)),
+      }).assess(request),
+    registry: metrics.registry,
+    now: services.now,
+    log: ({ msg, ...line }) => app.log.info(line, String(msg)),
+  });
+  const itemUrlOf = (request: FastifyRequest) => {
+    const origin = expectedOrigin({ address: request.organisation?.address ?? '', ...deps.config });
+    return (id: string) => `${origin}/#/items/${id}`;
+  };
+  registerQueryRoutes(app, { db: deps.db, query: knowledgeQuery, itemUrl: itemUrlOf });
+
   // U7: the inbox and preferences, the stale-and-due list and "still correct" confirmations.
   registerNotificationRoutes(app, { inbox: createInbox({ db: deps.db }) });
   registerFreshnessRoutes(app, {
@@ -355,16 +379,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       const principal = request.principal;
       if (!principal || principal.kind !== 'service-account')
         throw new ProblemError('unauthenticated');
-      const origin = expectedOrigin({
-        address: request.organisation?.address ?? '',
-        ...deps.config,
-      });
       const response = await handleMcpRequest(
         ctx,
         principal,
-        (id) => `${origin}/#/items/${id}`,
+        itemUrlOf(request),
         toWebRequest(request),
         request.body,
+        knowledgeQuery,
       );
       return sendWebResponse(reply, response);
     },

@@ -30,6 +30,8 @@ export const LIMITS = {
   assessmentPreview: { name: 'assessment_preview', windowSeconds: 60, max: 30 },
   // U17 (NFR5.3): scenario runs per organisation; sandbox creation shares `assessmentPreview`.
   scenarioRun: { name: 'scenario_run', windowSeconds: 60, max: 10 },
+  // U14 (NFR5.7): answers and conversation messages per organisation; search is not counted.
+  askAnswer: { name: 'ask_answer', windowSeconds: 60, max: 60 },
   // U6 (NFR5.x): per organisation, so one busy client cannot starve the rest.
   proposalRaise: { name: 'proposal_raise', windowSeconds: 60, max: 600 },
   draftWrite: { name: 'draft_write', windowSeconds: 60, max: 120 },

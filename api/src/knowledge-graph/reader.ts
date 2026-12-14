@@ -81,7 +81,7 @@ async function staleItems(trx: OrgTransaction, asOf: Date) {
 }
 
 /** BR8.1: a source the reader may not see shows "restricted", never its excerpt (NFR6.1). */
-function visibleSources(sources: Source[], role: string, policy: string) {
+export function visibleSources(sources: Source[], role: string, policy: string) {
   return sources.map((s) =>
     s.adminOnly && policy === 'keep-raw-admin-only' && role !== 'Admin'
       ? { kind: s.kind, title: s.title, restricted: true as const }

@@ -14,7 +14,8 @@ export type {
   Approvers,
   TypeChange,
 } from './writer.ts';
-export { KnowledgeGraphReader, freshnessOf } from './reader.ts';
+// U14 (C7 additive): search results and citations show restricted sources as U3's item page does.
+export { KnowledgeGraphReader, freshnessOf, visibleSources } from './reader.ts';
 export { checkChange as checkProposalChange, checkOwners } from './validate.ts';
 export { handleUserDeactivated, UNOWNED_NOTICE } from './deactivation.ts';
 export { bindKnowledgeGraphMetrics } from './metrics.ts';

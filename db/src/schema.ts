@@ -871,6 +871,67 @@ export interface ScenarioRunsTable {
   ran_at: Generated<Date>;
 }
 
+// ---------- U14 knowledge query (entities.md; migration 0024) ----------
+
+type NullableJson<T> = ColumnType<T | null, string | null | undefined, string | null>;
+
+/** U14 (entities.md Conversation): one person's Ask thread on the web. */
+export interface ConversationsTable {
+  conversation_id: Generated<string>;
+  organisation_id: string;
+  user_id: string;
+  title: string | null;
+  created_at: Timestamp;
+  last_message_at: Timestamp;
+}
+
+/** U14 (entities.md ConversationMessage): one turn, by the person or the engine. */
+export interface ConversationMessagesTable {
+  message_id: Generated<string>;
+  conversation_id: string;
+  organisation_id: string;
+  position: number;
+  author: 'person' | 'engine';
+  kind:
+    | 'question'
+    | 'change-description'
+    | 'answer'
+    | 'no-match'
+    | 'unavailable'
+    | 'impact'
+    | 'draft-ready'
+    | 'not-allowed'
+    | 'draft-declined';
+  text: string;
+  citations: NullableJson<unknown[]>;
+  citations_dropped: number | null;
+  results: NullableJson<unknown[]>;
+  gap_offer: NullableJson<{ question: string }>;
+  proposed_change: NullableJson<Record<string, unknown>>;
+  assessment: NullableJson<Record<string, unknown>>;
+  draft_id: string | null;
+  responds_to: string | null;
+  created_at: Timestamp;
+}
+
+/** U14 (entities.md AskSettings): retention days, 1 to 90, default 7. */
+export interface AskSettingsTable {
+  organisation_id: string;
+  conversation_retention_days: Generated<number>;
+  updated_by: string | null;
+  updated_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+}
+
+/** U14 (entities.md LifeSummary): the stored AI summary, reused while its mark matches. */
+export interface LifeSummariesTable {
+  organisation_id: string;
+  item_id: string;
+  history_mark: string;
+  overview: string;
+  entries: Json<unknown[]>;
+  generated_at: Timestamp;
+}
+
 export interface Database {
   organisations: OrganisationsTable;
   user: UserTable;
@@ -927,4 +988,8 @@ export interface Database {
   drafts: DraftsTable;
   gap_requests: GapRequestsTable;
   support_settings: SupportSettingsTable;
+  conversations: ConversationsTable;
+  conversation_messages: ConversationMessagesTable;
+  ask_settings: AskSettingsTable;
+  life_summaries: LifeSummariesTable;
 }

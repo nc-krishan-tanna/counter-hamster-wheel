@@ -50,6 +50,11 @@ export interface StubProvider {
   respond?: (prompt: string) => unknown;
   /** Milliseconds the `slow` mode waits before answering. */
   delayMs: number;
+  /**
+   * U14 scripted delay per task: in `ok` mode, milliseconds to wait before answering this prompt
+   * (0 or undefined answers at once), so one task can be slow while another is quick.
+   */
+  delayFor?: (prompt: string) => number;
   requests: StubRequest[];
   close(): Promise<void>;
 }
@@ -222,8 +227,16 @@ export async function startStubProvider(options: { tls?: string } = {}): Promise
         open.delete(res);
         if (res.destroyed) return;
         break;
-      case 'ok':
+      case 'ok': {
+        const wait = stub.delayFor?.(promptOf(body)) ?? 0;
+        if (wait > 0) {
+          open.add(res);
+          await new Promise((r) => setTimeout(r, wait));
+          open.delete(res);
+          if (res.destroyed) return;
+        }
         break;
+      }
     }
     const reply = stub.respond ? stub.respond(promptOf(body)) : stub.reply;
     return send(200, anthropic ? anthropicReply(body, reply) : openAiReply(body, reply));

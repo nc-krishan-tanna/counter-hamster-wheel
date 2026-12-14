@@ -80,6 +80,12 @@ export const PROBLEMS = {
     detail:
       'This connection cannot do that now: it is built in, removed or disabled, or its account is already connected.',
   },
+  // U14 (C1 additive, BR5.6): a conversation holds at most 200 messages.
+  'conversation-full': {
+    status: 409,
+    title: 'Conversation full',
+    detail: 'This conversation has reached 200 messages; start a new one.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',
@@ -116,6 +122,8 @@ export const DETAILS = {
   // U13 BR6.5, BR5.1.
   exportsOnly: 'this connection imports export files only',
   exportOpen: 'finish or wait for the open import first',
+  // U14 BR5.4: the conflict of a second reply to an impact message.
+  alreadyReplied: 'This change already has its answer.',
 } as const;
 
 export class ProblemError extends Error {
