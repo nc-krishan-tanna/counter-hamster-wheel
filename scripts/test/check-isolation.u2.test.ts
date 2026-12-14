@@ -28,6 +28,8 @@ describe('isolation check: job types', () => {
       // U13: the two export jobs.
       'export.scan',
       'export.import',
+      // U6: assesses a proposal revision.
+      'proposal.reassess',
     ]);
     expect(found.routes).toContain('POST /v1/invitations');
     expect(findMissing(found)).toEqual([]);
