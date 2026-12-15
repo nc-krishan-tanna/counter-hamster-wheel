@@ -15,6 +15,13 @@ const MESSAGES: Record<string, string> = {
     'This proposal changed since you opened it. Reload the page and try again.',
   conflict: 'This form was already sent with different content. Reload the page and try again.',
   network: 'Could not reach the server. Try again.',
+  // U19.
+  'rate-limited': 'Too many requests. Try again shortly.',
+  'organisation-suspended': 'This organisation is suspended.',
+  'dependency-unavailable': 'A service this needs is not available right now. Try again later.',
+  'payload-too-large': 'The file is too large.',
+  'address-taken': 'This address is taken.',
+  'address-reserved': 'This address is reserved.',
 };
 
 export function problemMessage(error: unknown): string {

@@ -215,7 +215,7 @@ export async function listOrganisationsPage(
   const page = rows.slice(0, o.limit);
   const organisations = [];
   for (const r of page) {
-    const items = await db.transaction().execute(async (trx) => {
+    const { items, storageBytes } = await db.transaction().execute(async (trx) => {
       await sql`SELECT set_config('app.organisation_id', ${r.organisationId}::text, true)`.execute(
         trx,
       );
@@ -223,9 +223,15 @@ export async function listOrganisationsPage(
         .selectFrom('items')
         .select((e) => e.fn.countAll<string>().as('n'))
         .executeTakeFirstOrThrow();
-      return Number(row.n);
+      // U19 (CC14): the bytes of the organisation's stored files, worked out on request.
+      const stored = await sql<{ bytes: string }>`
+        SELECT (SELECT coalesce(sum(byte_size), 0) FROM source_documents WHERE upload_object_ref IS NOT NULL)
+             + (SELECT coalesce(sum(size_bytes), 0) FROM export_imports WHERE object_key IS NOT NULL)
+             + (SELECT coalesce(sum(size_bytes), 0) FROM organisation_logos) AS bytes
+      `.execute(trx);
+      return { items: Number(row.n), storageBytes: Number(stored.rows[0]?.bytes ?? 0) };
     });
-    organisations.push({ ...r, people: Number(r.people), items });
+    organisations.push({ ...r, people: Number(r.people), items, storageBytes });
   }
   return {
     organisations,

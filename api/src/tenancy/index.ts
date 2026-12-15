@@ -19,6 +19,7 @@ export {
   type SignUpInput,
 } from './services.ts';
 export {
+  addressTaken,
   findOrganisationById,
   findOrganisationRecordByAddress,
   type OrganisationRecord,

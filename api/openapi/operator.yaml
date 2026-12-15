@@ -20,7 +20,7 @@
     "/organisations": {
       "get": {
         "operationId": "listOrganisations",
-        "summary": "Organisations with people and item counts and status; nothing of their knowledge (BR7.3). Cursor-paged.",
+        "summary": "Organisations with people and item counts and status; nothing of their knowledge (BR7.3). Cursor-paged. U19 (CC14) adds storageBytes: the bytes of the organisation's stored files (uploads, export files and logos).",
         "parameters": [
           { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 64 } },

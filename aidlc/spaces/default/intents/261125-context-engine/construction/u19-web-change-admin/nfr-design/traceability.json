@@ -1,0 +1,158 @@
+{
+  "stage": "nfr-design",
+  "unit": "u19-web-change-admin",
+  "upstream_ids": [
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6"
+  ],
+  "coverage": [
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "performance-design.md: keyset paging and result caps per route"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "performance-design.md: every new query index-backed, plan asserted in route tests"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "performance-design.md: changed-input debounce and Retry-After back-off for previews and draft saves"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "performance-design.md: bounded polling table (assessment reload, session check)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "security-design.md: route-class role checks with per-role refusal tests"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "security-design.md: unchanged library cookie and origin check, including the multipart logo route"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "security-design.md: write-only secret fields and a render test"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "security-design.md: shared security-headers snippet with the CSP table"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "security-design.md: logo type sniffing, DOMPurify SVG cleaning, organisation-owned logoRef, sandboxed serving"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "security-design.md: bare-address-only routes, signupCheckIp limit on the trusted client address"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "security-design.md: schema validation from the OpenAPI document"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "security-design.md: headers on the operator site block; operator API only"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "security-design.md: raw source shown only from the Admin answer"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "security-design.md: no third parties, CSP, ESLint no-console with a code-and-request-id logger"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "security-design.md: theme key only in browser storage, test asserts it"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "security-design.md: no edit or delete controls; dead-letter actions recorded in Admin activity"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "security-design.md: organisation-scoped transactions, isolation tests and check-isolation script"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "performance-design.md and logical-components.md: static web build in the web container"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "logical-components.md: no state in the api process; logo in object store and database"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "security-design.md (session-ended banner and new-tab sign-in) with functional design WF2 step 4"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "logical-components.md: failure domains; functional design WF3 unavailable assessment path"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "performance-design.md: one request of each kind in flight per screen; server already-decided answer"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "functional design WF3: ETag on decisions, reload on conflict keeping the reason"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "performance-design.md: draft save back-off; functional design WF4 leave confirmation"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "logical-components.md: migration backfill of setup_completed_at for organisations with an Admin"
+    }
+  ]
+}

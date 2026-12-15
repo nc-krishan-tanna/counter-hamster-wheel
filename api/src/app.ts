@@ -60,6 +60,13 @@ import { registerU2Routes } from './routes/u2.ts';
 import { registerV1Routes } from './routes/v1.ts';
 import type { OperatorAuth } from './tenancy/index.ts';
 import { createU2Operations, type U2Operations } from './u2-operations.ts';
+import { registerWebAdminRoutes } from './web-admin/routes.ts';
+import {
+  createWebAdmin,
+  type DeadLetterJobs,
+  type LogoStore,
+  type WebAdmin,
+} from './web-admin/services.ts';
 import { expectedOrigin } from './access/origin.ts';
 import { sendWebResponse, toWebRequest } from './web-request.ts';
 
@@ -95,12 +102,19 @@ export interface AppDeps {
   ai?: Partial<Pick<GatewayDeps, 'keyring' | 'resolve' | 'providerBaseURL' | 'ca'>>;
   /** U8: ingestion (main.ts builds it with the object store and the connector registry). */
   ingestion?: Ingestion;
+  /**
+   * U19: the job queue's dead-letter operations, and where logos are kept (ingestion's object
+   * store when not given). Without them those routes answer 503.
+   */
+  webAdmin?: { jobs?: DeadLetterJobs; logoStore?: LogoStore };
 }
 
 /** What route and tool modules receive: never a raw database handle (R-02, C7). */
 export interface RouteContext {
   knowledge: Knowledge;
   u2: U2Operations;
+  /** U19: the web app's change and admin operations (CC8, CC9 extend U2's routes). */
+  webAdmin: WebAdmin;
   metrics: ApiMetrics;
   logError(error: unknown): void;
 }
@@ -178,9 +192,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     publicPort: deps.config.publicPort,
     authSecret: deps.u2?.authSecret ?? '',
   });
+  const logoStore = deps.webAdmin?.logoStore ?? deps.ingestion?.core.store;
   const ctx: RouteContext = {
     knowledge: createKnowledge(deps.db, deps.u2 ? services.queue : undefined),
     u2,
+    webAdmin: createWebAdmin({
+      services,
+      baseDomain: deps.config.baseDomain,
+      ...(deps.webAdmin?.jobs ? { jobs: deps.webAdmin.jobs } : {}),
+      ...(logoStore ? { store: logoStore } : {}),
+      log: ({ msg, ...line }) => app.log.warn(line, String(msg)),
+    }),
     metrics,
     logError,
   };
@@ -288,6 +310,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerV1Routes(app, ctx);
   registerU2Routes(app, ctx);
+  // U19: dead letters, the owner directory, ownership, invitations, the logo and sign-up checks.
+  registerWebAdminRoutes(app, ctx.webAdmin);
 
   // U4: the AI gateway's settings routes and the worker's internal model route.
   const aiDeps: GatewayDeps = {

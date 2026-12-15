@@ -92,6 +92,8 @@ describe('tenancy repository', () => {
       status: 'active',
       people: 2,
       items: 0,
+      // U19 (CC14).
+      storageBytes: 0,
     });
     expect(
       (await listOrganisationsPage(f.db, { limit: 10, q: 'glob' })).organisations,

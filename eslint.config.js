@@ -317,6 +317,13 @@ export default defineConfig(
     },
   },
   {
+    // U19 NFR6.2: the page writes nothing to the console except through its one logger, which
+    // logs a problem code and request id only.
+    files: ['web/src/**/*.{ts,tsx}'],
+    ignores: ['web/src/lib/log.ts'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     // U8 BR7.4: no database imports in the worker's ingestion code.
     files: ['worker/src/ingestion/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', workerIngestionForbidden] },

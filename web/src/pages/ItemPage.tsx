@@ -80,6 +80,8 @@ export function ItemPage({ itemId }: { itemId: string }) {
         {item.type} · version {item.version.versionNumber} · last reviewed{' '}
         <span data-testid="item-last-reviewed">{when(item.lastReviewedAt)}</span>
       </p>
+      {/* U19 (S5): the editor answers Readers with "You can read but not propose changes". */}
+      <a href={`/items/${item.itemId}/edit`}>Propose a change</a>
       <section>
         <h2>Content</h2>
         <p data-testid="item-content">{item.content}</p>
@@ -101,14 +103,14 @@ export function ItemPage({ itemId }: { itemId: string }) {
         <ul data-testid="item-links-out">
           {item.links.outgoing.map((l) => (
             <li key={l.linkId}>
-              {l.linkType} → <a href={`#/items/${l.itemId}`}>{l.title}</a>
+              {l.linkType} → <a href={`/items/${l.itemId}`}>{l.title}</a>
             </li>
           ))}
         </ul>
         <ul data-testid="item-links-in">
           {item.links.incoming.map((l) => (
             <li key={l.linkId}>
-              <a href={`#/items/${l.itemId}`}>{l.title}</a> → {l.linkType} this
+              <a href={`/items/${l.itemId}`}>{l.title}</a> → {l.linkType} this
             </li>
           ))}
         </ul>
@@ -137,7 +139,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
             <li key={p.proposalId}>
               <strong>Not yet approved:</strong> {p.kind} by {who(p.proposer)} (
               {originLabel(p.origin)}): {p.reason}{' '}
-              <a data-testid="open-proposal-link" href={`#/proposals/${p.proposalId}`}>
+              <a data-testid="open-proposal-link" href={`/reviews/${p.proposalId}`}>
                 Review
               </a>
             </li>

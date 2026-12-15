@@ -8,6 +8,7 @@ import pg from 'pg';
 import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppDeps } from '../../src/app.ts';
 import { createApiMetrics, type ApiMetrics } from '../../src/metrics.ts';
+import type { LogoStore } from '../../src/web-admin/services.ts';
 import { createOperator, createOperatorAuth } from '../../src/tenancy/index.ts';
 import { domainU2, type DomainU2 } from '../domain/u2-setup.ts';
 
@@ -46,7 +47,12 @@ const cookieOf = (res: LightMyRequestResponse) =>
     .join('; ');
 
 export async function u2Api(
-  options: { installMode?: 'hosted' | 'self-hosted'; ai?: AppDeps['ai'] } = {},
+  options: {
+    installMode?: 'hosted' | 'self-hosted';
+    ai?: AppDeps['ai'];
+    /** U19: where logos are kept (none: the logo routes answer 503). */
+    logoStore?: LogoStore;
+  } = {},
 ): Promise<U2Api> {
   const f = await domainU2(options);
   const opPool = new pg.Pool({ connectionString: f.t.url('ce_api'), max: 2 });
@@ -70,6 +76,10 @@ export async function u2Api(
       systemTokens: SYSTEM_TOKENS,
     },
     ...(options.ai ? { ai: options.ai } : {}),
+    webAdmin: {
+      jobs: f.jobQueue,
+      ...(options.logoStore ? { logoStore: options.logoStore } : {}),
+    },
   });
   await app.ready();
   const password = 'operator password for tests 1';

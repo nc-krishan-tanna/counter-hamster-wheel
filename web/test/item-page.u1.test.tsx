@@ -108,9 +108,7 @@ describe('item page', () => {
     const open = await screen.findByTestId('item-open-proposals');
     expect(open.textContent).toMatch(/not yet approved/i);
     expect(open.textContent).toContain('Shorter wording');
-    expect(within(open).getByTestId('open-proposal-link').getAttribute('href')).toBe(
-      '#/proposals/p3',
-    );
+    expect(within(open).getByTestId('open-proposal-link').getAttribute('href')).toBe('/reviews/p3');
   });
 
   it('shows a not-found view', async () => {

@@ -1,0 +1,530 @@
+{
+  "stage": "functional-design",
+  "unit": "u19-web-change-admin",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.9.1",
+    "AC1.9.2",
+    "AC1.9.3",
+    "AC2.1.1",
+    "AC2.1.2",
+    "AC2.1.3",
+    "AC2.2.1",
+    "AC2.2.2",
+    "AC2.2.3",
+    "AC2.3.1",
+    "AC2.3.2",
+    "AC2.3.3",
+    "AC2.4.1",
+    "AC2.4.2",
+    "AC2.4.3",
+    "AC2.4.4",
+    "AC2.7.1",
+    "AC2.7.2",
+    "AC2.7.3",
+    "AC2.8.1",
+    "AC2.8.2",
+    "AC2.8.3",
+    "AC2.9.1",
+    "AC2.9.2",
+    "AC2.9.3",
+    "AC2.10.1",
+    "AC2.10.2",
+    "AC2.10.3",
+    "AC2.13.1",
+    "AC2.13.2",
+    "AC2.13.3",
+    "AC3.10.1",
+    "AC3.10.2",
+    "AC3.10.3",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC6.3.3",
+    "AC6.4.1",
+    "AC6.4.2",
+    "AC6.4.3",
+    "AC6.5.1",
+    "AC6.5.2",
+    "AC6.5.3",
+    "AC6.6.1",
+    "AC6.6.2",
+    "AC6.6.3",
+    "AC6.7.1",
+    "AC6.7.2",
+    "AC6.7.3",
+    "AC7.2.1",
+    "AC7.2.2",
+    "AC7.2.3",
+    "AC7.3.1",
+    "AC7.3.2",
+    "AC7.3.3",
+    "AC7.4.1",
+    "AC7.4.2",
+    "AC7.4.3",
+    "AC7.5.1",
+    "AC7.5.2",
+    "AC7.5.3",
+    "AC7.7.1",
+    "AC7.7.2"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "N/A",
+      "target": "channel filtering by u12-connector-slack"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.9.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.9.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC1.9.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.1.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC2.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.2.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC2.2.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.4.1",
+      "status": "N/A",
+      "target": "history recording by u6-proposal-workflow"
+    },
+    {
+      "id": "AC2.4.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC2.4.3",
+      "status": "N/A",
+      "target": "decision rule by u6-proposal-workflow"
+    },
+    {
+      "id": "AC2.4.4",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.7.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.7.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.7.3",
+      "status": "N/A",
+      "target": "owner notification by u7-notifications-freshness"
+    },
+    {
+      "id": "AC2.8.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.8.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.8.3",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC2.9.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.9.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.9.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.10.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.10.2",
+      "status": "N/A",
+      "target": "contradiction check by u5-impact-assessment"
+    },
+    {
+      "id": "AC2.10.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.13.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.13.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC2.13.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.10.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.10.2",
+      "status": "N/A",
+      "target": "desktop map with side panel delivered by u18-web-explore"
+    },
+    {
+      "id": "AC3.10.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC5.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC5.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC5.1.3",
+      "status": "N/A",
+      "target": "history recording by u3-knowledge-graph"
+    },
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.2.2",
+      "status": "N/A",
+      "target": "authentication library chosen by u2-identity-admin"
+    },
+    {
+      "id": "AC6.2.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.3.3",
+      "status": "N/A",
+      "target": "role enforcement per request by u2-identity-admin"
+    },
+    {
+      "id": "AC6.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.4.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.5.2",
+      "status": "N/A",
+      "target": "raw content handling by u9-extraction"
+    },
+    {
+      "id": "AC6.5.3",
+      "status": "N/A",
+      "target": "log content rule enforced by every server unit"
+    },
+    {
+      "id": "AC6.6.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.6.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.6.3",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC6.7.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.7.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC6.7.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.2.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC7.2.3",
+      "status": "N/A",
+      "target": "no sign-up route on self-hosted, by u2-identity-admin (404); U19 shows no link"
+    },
+    {
+      "id": "AC7.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.3.2",
+      "status": "N/A",
+      "target": "role enforcement by u2-identity-admin"
+    },
+    {
+      "id": "AC7.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.4.2",
+      "status": "N/A",
+      "target": "data kept on suspension by u2-identity-admin"
+    },
+    {
+      "id": "AC7.4.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.5.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.5.3",
+      "status": "N/A",
+      "target": "append-only log by u2-identity-admin"
+    },
+    {
+      "id": "AC7.7.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.7.2",
+      "status": "N/A",
+      "target": "backup region by u20-release-packaging and operations"
+    }
+  ]
+}

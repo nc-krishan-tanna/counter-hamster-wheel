@@ -73,6 +73,8 @@ export const ISOLATED_TABLES = [
   'conversation_messages',
   'ask_settings',
   'life_summaries',
+  // U19 (NFR14.1).
+  'organisation_logos',
 ];
 
 /**
@@ -138,6 +140,17 @@ export const REQUIRED_ROUTES = [
   'POST /v1/gap-requests',
   'POST /v1/gap-requests/{gapRequestId}/acceptance',
   'POST /v1/gap-requests/{gapRequestId}/dismissal',
+  // U19 (NFR14.1).
+  'GET /v1/dead-letters',
+  'POST /v1/dead-letters/{deadLetterId}/retry',
+  'POST /v1/dead-letters/{deadLetterId}/discard',
+  'GET /v1/directory',
+  'GET /v1/users/{userId}/ownership',
+  'GET /v1/invitations',
+  'POST /v1/settings/organisation/logo',
+  'GET /v1/organisation/logo',
+  'GET /v1/signup',
+  'GET /v1/signup/address-availability',
 ];
 
 export function findMissing(input: {

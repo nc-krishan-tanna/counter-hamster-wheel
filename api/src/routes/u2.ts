@@ -177,7 +177,12 @@ export function registerU2Routes(app: FastifyInstance, ctx: RouteContext) {
     handler: async (r) => {
       const o = await u2.organisationById(r.organisation?.organisationId ?? '');
       if (!o) throw new ProblemError('not-found');
-      return { name: o.name, status: o.status };
+      // U19 (CC9): hosted, and whether self-hosted first-run setup is open.
+      return {
+        name: o.name,
+        status: o.status,
+        ...(await ctx.webAdmin.publicFields(o.organisationId)),
+      };
     },
   });
 
@@ -193,12 +198,14 @@ export function registerU2Routes(app: FastifyInstance, ctx: RouteContext) {
 
   app.route({
     ...signedIn('get', '/settings/organisation', 'read'),
-    handler: async (r) => u2.readSettings(principalOf(r)),
+    // U19 (CC8): an Admin also gets the setup guide's step and finishing time.
+    handler: async (r) => ctx.webAdmin.readOrganisationSettings(principalOf(r)),
   });
 
   app.route({
     ...signedIn('put', '/settings/organisation', 'admin'),
-    handler: async (r) => u2.saveSettings(principalOf(r), r.body as object),
+    // U19 (CC7, CC8): logoRef must be this organisation's upload; the setup guide is kept too.
+    handler: async (r) => ctx.webAdmin.saveOrganisationSettings(principalOf(r), r.body as object),
   });
 
   app.route({

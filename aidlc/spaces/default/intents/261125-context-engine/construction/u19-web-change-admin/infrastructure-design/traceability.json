@@ -1,0 +1,116 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u19-web-change-admin",
+  "upstream_ids": [
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR5.1",
+    "NFR5.7",
+    "NFR14.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.8",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR6.1",
+    "NFR6.3",
+    "NFR9.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md: paging indexes in migration 0025"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md: indexes in migration 0025 and plan tests with sequential scans off"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "browser-side back-off; no infrastructure (nfr-design performance-design.md)"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "browser-side polling bounds; no infrastructure (nfr-design performance-design.md)"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md: static build in the existing web image"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md: no new state in the api; logo in object store and database"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md: API route tests for refused roles in npm test"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "cicd-pipeline.md: API route validation tests in npm test"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md: organisation_logos with row-level security; cicd-pipeline.md: isolation check"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "cicd-pipeline.md: sign-in under the CSP check"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md: gitleaks secret scan; infrastructure-specification.md: no new secrets"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md: (security-headers) Caddy snippet; cicd-pipeline.md: header check through Caddy"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "infrastructure-specification.md: operator site block imports the headers; cicd-pipeline.md: hosted-shape header check"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md: stored sanitised SVG, DOMPurify hook, logoUpload limit, hostile SVG tests"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md: signupCheckIp limit and bare hosted route class"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "screen behaviour; no infrastructure (nfr-design security-design.md)"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "N/A",
+      "target": "screen behaviour; no infrastructure (nfr-design security-design.md)"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "no edit or delete routes exist; no infrastructure (nfr-design security-design.md)"
+    }
+  ]
+}

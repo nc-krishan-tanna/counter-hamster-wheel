@@ -1,16 +1,43 @@
 # Shared by deploy/Caddyfile and deploy/Caddyfile.hosted (security design, Transport and edge).
-(routes) {
-	encode gzip
 
+# U19 (security design, Security headers): one set of headers for the organisation addresses and
+# the operator address. 'unsafe-inline' is for styles only (Radix's scroll lock adds <style>);
+# scripts stay strict.
+(security-headers) {
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
-		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 	# HSTS on deployed copies only; a developer's *.localhost stays free to change.
 	@deployed not host *.localhost localhost
 	header @deployed Strict-Transport-Security "max-age=31536000"
+}
+
+# U19 (infrastructure specification, Caddy 2 and 3): the page answers every path the API does not,
+# so /reviews/<id> loads the app. Hashed assets are cached for good; everything else, index.html
+# included, is checked on each load so a deploy is picked up at once.
+(page) {
+	# Hashed assets are served as they are (a missing one is a 404, never the page, so no
+	# year-long cache ever holds HTML); every other path falls back to the page.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+(routes) {
+	encode gzip
+
+	import security-headers
 
 	# Caddy answers its own liveness; the api's and worker's health and metrics stay private.
 	handle /healthz {
@@ -31,10 +58,7 @@
 		reverse_proxy {$API_UPSTREAMS:api:3000}
 	}
 
-	handle {
-		root * /srv
-		file_server
-	}
+	import page
 }
 
 # Private listener for the container health check; never published.

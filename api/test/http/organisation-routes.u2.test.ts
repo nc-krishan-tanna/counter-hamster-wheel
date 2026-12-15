@@ -22,9 +22,12 @@ describe('organisation routes (hosted)', () => {
   });
 
   it('GET /v1/organisation/public needs no sign-in', async () => {
+    // U19 (CC9) adds hosted and setupOpen.
     expect((await f.call({ url: '/v1/organisation/public' })).json()).toEqual({
       name: 'Acme',
       status: 'active',
+      hosted: true,
+      setupOpen: false,
     });
   });
 
