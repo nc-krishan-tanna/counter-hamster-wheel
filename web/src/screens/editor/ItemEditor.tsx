@@ -6,9 +6,10 @@
  * `POST /drafts/{id}/submission` in every mode. Leaving with an unsaved change asks first.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { canPropose, useApp } from '../../app/context.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { ConfirmDialog } from '../../components/ui/dialog.tsx';
 import {
   ErrorText,
   Field,
@@ -24,6 +25,8 @@ import { OwnerPicker, type Owner } from './OwnerPicker.tsx';
 import { RichTextField, type Mentioned } from './RichTextField.tsx';
 
 export const DRAFT_DELAY_MS = 2000;
+/** Wait before trying a failed draft save again. */
+export const SAVE_RETRY_MS = 5000;
 export const PREVIEW_DELAY_MS = 3000;
 const LINK_TYPE = 'relates-to';
 
@@ -228,6 +231,9 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
   const blockedUntil = useRef(0);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [retryTick, setRetryTick] = useState(0);
+  // The edit whose save last failed; each failure re-arms the save without new typing.
+  const [failed, setFailed] = useState({ at: -1, n: 0 });
+  const leaving = useRef(false);
 
   const type = types.find((t) => t.typeKey === v.type);
   const update = (patch: Partial<Values>) => {
@@ -288,6 +294,7 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
           return true;
         } catch {
           setSaveStatus('Not saved yet');
+          setFailed((f) => ({ at, n: f.n + 1 }));
           return false;
         }
       });
@@ -299,9 +306,10 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
 
   useEffect(() => {
     if (version === 0 || version === savedVersion) return;
-    const t = setTimeout(() => void save(version), DRAFT_DELAY_MS);
+    const wait = failed.at === version ? SAVE_RETRY_MS : DRAFT_DELAY_MS;
+    const t = setTimeout(() => void save(version), wait);
     return () => clearTimeout(t);
-  }, [version, savedVersion, save]);
+  }, [version, savedVersion, save, failed]);
 
   // Impact preview.
   const previewKey = JSON.stringify([v.type, v.title, v.content, links]);
@@ -350,6 +358,11 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
     window.addEventListener('beforeunload', onLeave);
     return () => window.removeEventListener('beforeunload', onLeave);
   }, [unsaved]);
+  // Moving to another screen inside the app (links, Back) asks too.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !leaving.current && unsaved && currentLocation.pathname !== nextLocation.pathname,
+  );
 
   const check = () => {
     const e: Record<string, string> = {};
@@ -387,6 +400,7 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
         { headers: { 'idempotency-key': idempotencyKey } },
       );
       setSavedVersion(version);
+      leaving.current = true;
       navigate(`/reviews/${data.proposalId}`, { state: { submitted: true } });
     } catch (error) {
       if (error instanceof ApiProblem && error.errors.length > 0) {
@@ -571,6 +585,16 @@ function ItemEditor({ loaded, types }: { loaded: Loaded; types: ItemType[] }) {
           </fieldset>
         ) : null}
       </aside>
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === 'blocked') blocker.reset();
+        }}
+        title="Leave without saving?"
+        description="Your latest changes are not saved yet. If you leave now they will be lost."
+        confirmLabel="Leave"
+        onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
+      />
     </form>
   );
 }

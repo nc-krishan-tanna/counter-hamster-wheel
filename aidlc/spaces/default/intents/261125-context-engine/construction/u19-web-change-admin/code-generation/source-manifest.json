@@ -1,0 +1,346 @@
+{
+  "stage": "code-generation",
+  "unit": "u19-web-change-admin",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "path": "api/openapi/operator.yaml"
+    },
+    {
+      "path": "api/openapi/v1.yaml"
+    },
+    {
+      "path": "api/package.json"
+    },
+    {
+      "path": "api/src/access/rate-limits.ts"
+    },
+    {
+      "path": "api/src/app.ts"
+    },
+    {
+      "path": "api/src/main.ts"
+    },
+    {
+      "path": "api/src/proposals/drafts.ts"
+    },
+    {
+      "path": "api/src/proposals/inbox.ts"
+    },
+    {
+      "path": "api/src/proposals/repo.ts"
+    },
+    {
+      "path": "api/src/proposals/resubmit.ts"
+    },
+    {
+      "path": "api/src/proposals/routes.ts"
+    },
+    {
+      "path": "api/src/repo/proposals.ts"
+    },
+    {
+      "path": "api/src/routes/u2.ts"
+    },
+    {
+      "path": "api/src/tenancy/index.ts"
+    },
+    {
+      "path": "api/src/tenancy/repo.ts"
+    },
+    {
+      "path": "api/src/web-admin/logo.ts"
+    },
+    {
+      "path": "api/src/web-admin/repo.ts"
+    },
+    {
+      "path": "api/src/web-admin/routes.ts"
+    },
+    {
+      "path": "api/src/web-admin/services.ts"
+    },
+    {
+      "path": "api/src/web-admin/svg.ts"
+    },
+    {
+      "path": "api/test/domain/u2-setup.ts"
+    },
+    {
+      "path": "api/test/http/organisation-routes.u2.test.ts"
+    },
+    {
+      "path": "api/test/http/u2-harness.ts"
+    },
+    {
+      "path": "api/test/isolation/isolation.u19.test.ts"
+    },
+    {
+      "path": "api/test/repo/tenancy-repo.u2.test.ts"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/entities.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/external-href.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/figma.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/foreign-object.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/illustrator.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/inkscape.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/onload.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/remote-use.svg"
+    },
+    {
+      "path": "api/test/web-admin/fixtures/svg/script.svg"
+    },
+    {
+      "path": "api/test/web-admin/logo.u19.test.ts"
+    },
+    {
+      "path": "api/test/web-admin/memory-logo-store.ts"
+    },
+    {
+      "path": "api/test/web-admin/repo.u19.test.ts"
+    },
+    {
+      "path": "api/test/web-admin/routes.u19.test.ts"
+    },
+    {
+      "path": "api/test/web-admin/services.u19.test.ts"
+    },
+    {
+      "path": "api/test/web-admin/svg.u19.test.ts"
+    },
+    {
+      "path": "db/src/migrate.ts"
+    },
+    {
+      "path": "db/src/migrations/0025_web_change_admin.ts"
+    },
+    {
+      "path": "db/src/schema.ts"
+    },
+    {
+      "path": "db/test/schema.u1.test.ts"
+    },
+    {
+      "path": "db/test/web-change-admin-schema.u19.test.ts"
+    },
+    {
+      "path": "deploy/Caddyfile.hosted"
+    },
+    {
+      "path": "deploy/caddy-routes.caddy"
+    },
+    {
+      "path": "e2e/w-web-change-admin.u19.test.ts"
+    },
+    {
+      "path": "eslint.config.js"
+    },
+    {
+      "path": "package-lock.json"
+    },
+    {
+      "path": "package.json"
+    },
+    {
+      "path": "scripts/check-isolation.ts"
+    },
+    {
+      "path": "web/index.html"
+    },
+    {
+      "path": "web/package.json"
+    },
+    {
+      "path": "web/src/App.tsx"
+    },
+    {
+      "path": "web/src/api.ts"
+    },
+    {
+      "path": "web/src/app/App.tsx"
+    },
+    {
+      "path": "web/src/app/AppShell.tsx"
+    },
+    {
+      "path": "web/src/app/OrganisationGate.tsx"
+    },
+    {
+      "path": "web/src/app/SessionEndedBanner.tsx"
+    },
+    {
+      "path": "web/src/app/ThemeSwitch.tsx"
+    },
+    {
+      "path": "web/src/app/context.ts"
+    },
+    {
+      "path": "web/src/app/routes.tsx"
+    },
+    {
+      "path": "web/src/components/ui/button.tsx"
+    },
+    {
+      "path": "web/src/components/ui/dialog.tsx"
+    },
+    {
+      "path": "web/src/components/ui/field.tsx"
+    },
+    {
+      "path": "web/src/index.css"
+    },
+    {
+      "path": "web/src/lib/api.ts"
+    },
+    {
+      "path": "web/src/lib/log.ts"
+    },
+    {
+      "path": "web/src/lib/media.ts"
+    },
+    {
+      "path": "web/src/lib/session.ts"
+    },
+    {
+      "path": "web/src/lib/theme.ts"
+    },
+    {
+      "path": "web/src/lib/use-resource.ts"
+    },
+    {
+      "path": "web/src/lib/utils.ts"
+    },
+    {
+      "path": "web/src/main.tsx"
+    },
+    {
+      "path": "web/src/pages/ItemList.tsx"
+    },
+    {
+      "path": "web/src/pages/ItemPage.tsx"
+    },
+    {
+      "path": "web/src/pages/SignIn.tsx"
+    },
+    {
+      "path": "web/src/problem-message.ts"
+    },
+    {
+      "path": "web/src/screens/editor/ItemEditor.tsx"
+    },
+    {
+      "path": "web/src/screens/editor/OwnerPicker.tsx"
+    },
+    {
+      "path": "web/src/screens/editor/RichTextField.tsx"
+    },
+    {
+      "path": "web/src/screens/notifications/NotificationSettings.tsx"
+    },
+    {
+      "path": "web/src/screens/operator/OperatorApp.tsx"
+    },
+    {
+      "path": "web/src/screens/reviews/ProposalDetail.tsx"
+    },
+    {
+      "path": "web/src/screens/reviews/ReviewsPage.tsx"
+    },
+    {
+      "path": "web/src/screens/reviews/parts.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/ConnectionsTab.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/OrganisationTabs.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/PeopleTab.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/SettingsPage.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/forms.tsx"
+    },
+    {
+      "path": "web/src/screens/setup/SetupWizard.tsx"
+    },
+    {
+      "path": "web/src/screens/start/NoOrganisation.tsx"
+    },
+    {
+      "path": "web/src/screens/start/SignInPage.tsx"
+    },
+    {
+      "path": "web/src/screens/start/SignUpPage.tsx"
+    },
+    {
+      "path": "web/src/screens/start/SuspendedNotice.tsx"
+    },
+    {
+      "path": "web/src/screens/upload/UploadDialog.tsx"
+    },
+    {
+      "path": "web/test/app.u1.test.tsx"
+    },
+    {
+      "path": "web/test/app/fixtures.tsx"
+    },
+    {
+      "path": "web/test/app/foundation.u19.test.tsx"
+    },
+    {
+      "path": "web/test/app/log.u19.test.tsx"
+    },
+    {
+      "path": "web/test/item-page.u1.test.tsx"
+    },
+    {
+      "path": "web/test/screens/editor.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/hosted.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/notifications.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/reviews.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/settings.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/setup-signin.u19.test.tsx"
+    },
+    {
+      "path": "web/test/screens/upload.u19.test.tsx"
+    },
+    {
+      "path": "web/test/setup.ts"
+    },
+    {
+      "path": "web/vite.config.ts"
+    }
+  ]
+}

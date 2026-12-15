@@ -81,6 +81,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const pause = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** The shell's Reviews link (the narrow menu repeats it). */
+const reviewsLink = () => screen.getAllByRole('link', { name: 'Reviews' })[0] as HTMLElement;
 
 describe('who can edit', () => {
   it('tells a Reader they can read but not propose', async () => {
@@ -404,6 +406,62 @@ describe('leaving', () => {
     await pause(2100);
     await screen.findByText('Not saved yet');
     expect(leave()).toBe(true);
+  });
+
+  it('asks before moving to another screen inside the app, and stays on Cancel', async () => {
+    boot('/items/new', editorRoutes({ 'POST /v1/drafts': problem(500, 'internal') }));
+    await user.type(await screen.findByLabelText('Title'), 'Visitor');
+    await user.click(reviewsLink());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave without saving?' });
+    await expectNoAxeViolations(dialog);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(window.location.pathname).toBe('/items/new');
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Visitor');
+  });
+
+  it('moves on when the person confirms leaving', async () => {
+    boot(
+      '/items/new',
+      editorRoutes({
+        'POST /v1/drafts': problem(500, 'internal'),
+        'GET /v1/proposals': { body: { proposals: [], nextCursor: null } },
+      }),
+    );
+    await user.type(await screen.findByLabelText('Title'), 'Visitor');
+    await user.click(reviewsLink());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave without saving?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Leave' }));
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/reviews'));
+  });
+
+  it('does not ask once everything is saved', async () => {
+    boot(
+      '/items/new',
+      editorRoutes({ 'GET /v1/proposals': { body: { proposals: [], nextCursor: null } } }),
+    );
+    await user.type(await screen.findByLabelText('Title'), 'Visitor');
+    await pause(2100);
+    await screen.findByText(/^Draft saved/);
+    await user.click(reviewsLink());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/reviews'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('tries a failed draft save again without new typing', async () => {
+    let calls = 0;
+    const { fetch } = boot(
+      '/items/new',
+      editorRoutes({
+        'POST /v1/drafts': () =>
+          ++calls === 1 ? problem(503, 'internal') : { status: 201, body: { draftId: 'd1' } },
+      }),
+    );
+    await user.type(await screen.findByLabelText('Title'), 'Visitor');
+    await pause(2100);
+    await screen.findByText('Not saved yet');
+    await pause(5100);
+    await screen.findByText(/^Draft saved/);
+    expect(count(fetch, 'POST', '/v1/drafts')).toBe(2);
   });
 });
 

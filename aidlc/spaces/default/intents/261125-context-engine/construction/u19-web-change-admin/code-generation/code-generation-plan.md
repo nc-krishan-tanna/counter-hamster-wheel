@@ -91,7 +91,7 @@ Design inputs: `functional-design/functional-spec.md` and `frontend-components.m
 Each area: failing tests first (behaviour, validation, error answers, narrow layout, axe on every state), then the screen, then tidy.
 - [x] 17a Reviews (S4): `ReviewsPage`, `ProposalDetail`, `BlastRadiusPanel`, `RiskBadge`, `DiffView`, `DecisionForm`, override and withdraw dialogs; stored assessment with 5 s reload up to 1 minute; out-of-date version choice; already decided; ETag conflict keeps the reason. Stories US2.3, US2.4, US2.7, US2.8, US2.9, US2.10, US2.13; NFR10.2 to NFR10.4.
 - [x] 17b Editor (S5): `ItemEditor` with type fields, owner picker (`/directory`), Tiptap mentions, suggested links, impact preview (3 s, changed input, `Retry-After`), draft autosave (2 s, `proposalId` in revise mode), validation with focus on the first error, leave confirmation, submit for all three modes. Stories US2.1, US2.2, US5.1, US6.1 (AC6.1.3), US6.3 (AC6.3.2); NFR4.3, NFR10.5.
-- [ ] 17c Uploads: `UploadDialog` (processing, current, unreadable with reason; Readers refused). US1.4, US1.5.
+- [x] 17c Uploads: `UploadDialog` (processing, current, unreadable with reason; Readers refused). US1.4, US1.5.
 - [x] 17d Settings (S9, S17): Connections (states, add with tested credentials, scopes, reconnect, sync, disable, remove, export imports), People and roles (invite, role, deactivate with ownership counts, invitations, groups), Privacy (presets preview, sensitive content, region, admin activity link), AI model (test result, write-only key), Brand (logo upload, colour with contrast refusal), Background jobs (dead letters, retry, discard with reason), Support access (read-only log). Stories US1.1 to US1.4, US1.9, US6.3 to US6.6, US7.5, US7.7; NFR5.3 (no secret rendered).
 - [x] 17e Notification settings (S11): channel grid, web always on, email per kind, chat note. US2.7 notices.
 - [x] 17f First-run setup (S12) and sign-in (S15): wizard steps, skip, resume from `setupStep`, finish; sign-in heading from the organisation, refusal reasons in text, "Wrong organisation?" only when hosted. US6.1, US6.2, US6.7, US7.3.
@@ -106,7 +106,7 @@ Each area: failing tests first (behaviour, validation, error answers, narrow lay
 ### Step 19: Documentation and traceability
 - [x] `inception/contract-design/contract-summary.md`: a "C1 updated by U19's Code Generation" paragraph listing CC1 to CC14 and the logo route.
 - [x] `construction/u19-web-change-admin/accessibility-check.md`: the manual keyboard and screen-reader checklist per screen at 320, 768 and 1280 px (NFR7.3), left for the person to fill in before the checkpoint.
-- [ ] `code-summary.md`, `source-manifest.json`, `traceability.json` for this stage.
+- [x] `code-summary.md`, `source-manifest.json`, `traceability.json` for this stage.
 
 ## Story to step map
 

@@ -77,7 +77,22 @@
 
 
 
-- **Construction Verification Command**: export PATH="$HOME/.docker/bin:$PATH" && npm run lint && npm run typecheck && npx vitest run --coverage.enabled=false u14.test
+- **Construction Verification Command**: export PATH="$HOME/.docker/bin:$PATH" && npm run lint && npm run typecheck && npx vitest run --coverage.enabled=false u19.test
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -337,7 +352,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-14T14:14:12Z
+- **Last Updated**: 2026-12-14T23:24:35Z
 
 - **Construction Autonomy Mode**: gated
 

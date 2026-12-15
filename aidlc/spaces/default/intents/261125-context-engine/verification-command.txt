@@ -1,1 +1,1 @@
-export PATH="$HOME/.docker/bin:$PATH" && npm run lint && npm run typecheck && npx vitest run --coverage.enabled=false u14.test
+export PATH="$HOME/.docker/bin:$PATH" && npm run lint && npm run typecheck && npx vitest run --coverage.enabled=false u19.test

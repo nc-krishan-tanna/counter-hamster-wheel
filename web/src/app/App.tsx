@@ -2,7 +2,8 @@
  * The web app (functional spec, Screens): path routes on the organisation's address, the operator
  * console on its own address, and U1's hash links redirected to their paths on load.
  */
-import { BrowserRouter } from 'react-router';
+import { useState } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { OperatorApp } from '../screens/operator/OperatorApp.tsx';
 import { OrganisationGate } from './OrganisationGate.tsx';
 
@@ -19,9 +20,13 @@ export function App() {
   const moved = pathFromHash(window.location.hash);
   if (moved) window.history.replaceState(null, '', moved);
   if (window.location.hostname.startsWith('operator.')) return <OperatorApp />;
-  return (
-    <BrowserRouter>
-      <OrganisationGate />
-    </BrowserRouter>
+  return <OrganisationRoutes />;
+}
+
+/** A data router, so screens can block navigation (the editor's leave confirmation). */
+function OrganisationRoutes() {
+  const [router] = useState(() =>
+    createBrowserRouter([{ path: '*', element: <OrganisationGate /> }]),
   );
+  return <RouterProvider router={router} />;
 }

@@ -93,6 +93,12 @@ describe('organisation address', () => {
     expect(r.headers['cache-control']).toBe('public, max-age=31536000, immutable');
   });
 
+  it('answers a missing asset with 404, never the page', async () => {
+    const r = await call(host(), 'GET', '/assets/gone-0000.js');
+    expect(r.status).toBe(404);
+    expect(r.body).not.toContain('<div id="root"></div>');
+  });
+
   it("leaves the API's own answers alone", async () => {
     const r = await call(host(), 'GET', '/v1/unknown');
     expect(r.status).toBe(404);
