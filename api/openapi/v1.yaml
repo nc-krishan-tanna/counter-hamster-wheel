@@ -75,6 +75,7 @@
       "delete": { "tags": ["identity"], "operationId": "deleteGroup", "summary": "Delete a group that owns no current item (Admin; BR2.7).", "parameters": [{ "$ref": "#/components/parameters/groupId" }], "responses": { "204": { "description": "Deleted." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/service-accounts": {
+      "get": { "tags": ["identity"], "operationId": "listServiceAccounts", "summary": "AI agent accounts, active first then newest, at most 200; never a key (Admin; U15 BR4.1).", "responses": { "200": { "description": "{ serviceAccounts[]: { serviceAccountId, name, role, status, createdAt, createdBy } }." }, "default": { "$ref": "#/components/responses/Problem" } } },
       "post": { "tags": ["identity"], "operationId": "createServiceAccount", "summary": "Create a Reader or Contributor service account; the token is shown once (Admin; BR4.1, BR4.2).", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["name", "role"], "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "role": { "$ref": "#/components/schemas/Role" } } } } } }, "responses": { "201": { "description": "{ serviceAccountId, name, role, token }." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
     "/service-accounts/{serviceAccountId}": {

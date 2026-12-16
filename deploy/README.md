@@ -183,6 +183,31 @@ and text files, read by a separate extraction tool; every source document keeps 
 file and read text; new metrics and three new alerts (storage errors, a connector kind's circuit
 breaker open for 15 minutes, many rejected pushes). Upgrade steps above.
 
+## Connect an AI agent (U15)
+
+An Admin gives an AI agent access in **Settings → AI agents**:
+
+1. Enter a name and choose a role. A **Reader** agent can search, read items and their links, and
+   ask questions (`search_knowledge`, `get_item`, `get_item_links`, `ask`). A **Contributor** agent
+   can also propose changes (`propose_change`); nothing changes until a person approves.
+2. **Create agent** shows the key once, with a copy button. Copy it now: only its hash is stored, so
+   a lost key cannot be shown again (revoke the agent and create a new one).
+3. Point the agent at the organisation's MCP address, `https://<organisation address>/mcp`
+   (Streamable HTTP), with the header `Authorization: Bearer <key>`. For Claude Code:
+
+   ```bash
+   claude mcp add --transport http context-engine https://<organisation address>/mcp \
+     --header "Authorization: Bearer <key>"
+   ```
+
+4. To stop an agent, choose **Revoke** next to it. Its key stops working on the next request.
+
+Only agent keys reach `/mcp`: a person's session, the extraction account and the worker's system
+token are refused. Each agent may make 300 read calls a minute; `ask` shares the organisation's 60
+answers a minute with people. Tool calls are counted in `mcp_tool_duration_seconds` and refusals
+in `mcp_refused_total`; `/alerts` reports `mcp_errors` when over 5% of at least 20 calls in 10
+minutes end in an internal error.
+
 ## The hosted service: first-time setup (a tech lead, once)
 
 1. **Supabase.** Create a project on the Pro plan in the EU region nearest the VM (for example

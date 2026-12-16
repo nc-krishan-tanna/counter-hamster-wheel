@@ -28,6 +28,9 @@ interface Sample {
   extractionDeferred: number;
   extractionFailed: number;
   extractionStuck: number;
+  /** U15 (OD2): MCP tool calls over every tool and outcome, and those that ended `internal`. */
+  mcpCalls: number;
+  mcpInternal: number;
   /** By histogram name: the access check (U2) and U3's timings. */
   histograms: Map<string, HistogramSample>;
 }
@@ -44,6 +47,9 @@ const EXTRACTION_SLO_ALERTS: [name: string, histogram: string, threshold: number
   ['extraction_in_unit_slow', 'extraction_slo_in_unit_seconds', 90],
 ];
 const EXTRACTION_MIN_COUNT = 20;
+/** U15 (OD2, NFR13.4): at least 20 MCP calls in 10 minutes, over 5% of them internal. */
+const MCP_MIN_CALLS = 20;
+const MCP_INTERNAL_RATIO = 0.05;
 const HISTOGRAMS = [
   'ce_access_check_seconds',
   ...KG_ALERTS.map(([, h]) => h),
@@ -62,6 +68,14 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
     const values = (name: string) => all.find((m) => m.name === name)?.values ?? [];
     const signins = values('ce_signin_total');
     const sum = (vs: { value: number }[]) => vs.reduce((s, v) => s + v.value, 0);
+    // U15: the `_count` series of every tool and outcome, summed (not one series as below).
+    const mcpCounts = (
+      values('mcp_tool_duration_seconds') as {
+        value: number;
+        labels: { outcome?: string | number };
+        metricName?: string;
+      }[]
+    ).filter((v) => v.metricName?.endsWith('_count'));
     const histograms = new Map<string, HistogramSample>();
     for (const name of HISTOGRAMS) {
       const buckets = new Map<number, number>();
@@ -104,6 +118,8 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
         values('extraction_runs_total').filter((v) => v.labels.end === 'failed'),
       ),
       extractionStuck: sum(values('extraction_stuck_recovered_total')),
+      mcpCalls: sum(mcpCounts),
+      mcpInternal: sum(mcpCounts.filter((v) => v.labels.outcome === 'internal')),
       histograms,
     };
   }
@@ -196,6 +212,16 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       line('extraction_failing', 'P2', failedRuns > 5, failedRuns);
       const stuck = rise('extractionStuck');
       line('extraction_stuck', 'P3', stuck > 0, stuck);
+      // U15 (OD2): a burst of internal errors from MCP tools.
+      const mcpCalls = ten ? ten.to.mcpCalls - ten.from.mcpCalls : 0;
+      const mcpInternal = ten ? ten.to.mcpInternal - ten.from.mcpInternal : 0;
+      const mcpRatio = mcpCalls > 0 ? mcpInternal / mcpCalls : 0;
+      line(
+        'mcp_errors',
+        'P2',
+        mcpCalls >= MCP_MIN_CALLS && mcpRatio > MCP_INTERNAL_RATIO,
+        mcpRatio,
+      );
       // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
       const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
       if (overdue) {

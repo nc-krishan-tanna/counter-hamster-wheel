@@ -1,8 +1,16 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '@ce/db/schema';
 import type { Db } from './pool.ts';
 
 export type OrgTransaction = Transaction<Database>;
+
+/**
+ * U15 (PD3): a per-statement deadline in milliseconds for every `withOrganisation` transaction
+ * started inside `statementTimeoutMs.run(ms, ...)` (MCP tools). Postgres cancels a slower
+ * statement with SQLSTATE 57014 and the transaction rolls back; nothing changes outside the scope.
+ */
+export const statementTimeoutMs = new AsyncLocalStorage<number>();
 
 /**
  * Runs `fn` in one transaction with the organisation set (security design, "Every knowledge query
@@ -23,6 +31,9 @@ export function withOrganisation<T>(
     await sql`SELECT set_config('app.organisation_id', ${organisationId}::uuid::text, true)`.execute(
       trx,
     );
+    const timeout = statementTimeoutMs.getStore();
+    if (timeout !== undefined)
+      await sql`SELECT set_config('statement_timeout', ${String(timeout)}, true)`.execute(trx);
     return fn(trx);
   });
 }

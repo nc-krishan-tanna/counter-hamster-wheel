@@ -131,6 +131,11 @@ export function registerU2Routes(app: FastifyInstance, ctx: RouteContext) {
   });
 
   app.route({
+    ...signedIn('get', '/service-accounts', 'admin'),
+    handler: async (r) => u2.listServiceAccounts(principalOf(r)),
+  });
+
+  app.route({
     ...signedIn('post', '/service-accounts', 'admin'),
     handler: async (r, reply) =>
       reply

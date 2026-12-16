@@ -7,12 +7,12 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Principal } from '../access/principal.ts';
-import { hitLimit, LIMITS } from '../access/rate-limits.ts';
 import type { Db } from '../db/pool.ts';
 import { ProblemError } from '../domain/errors.ts';
 import type { Action } from '../identity/index.ts';
 import { fastifyPath, routeSchema } from '../openapi.ts';
 import type { ItemUrl } from './search.ts';
+import { limitAnswer } from './limit.ts';
 import type { KnowledgeQuery } from './service.ts';
 
 function principalOf(request: FastifyRequest): Principal {
@@ -36,14 +36,8 @@ export function registerQueryRoutes(
     schema: routeSchema(path, method),
     config: { routeClass: 'org-signed-in' as const, action },
   });
-  /** NFR5.7: shared by answers and conversation messages. */
-  const limit = async (principal: Principal) => {
-    const hit = await hitLimit(deps.db, LIMITS.askAnswer, principal.organisationId);
-    if (hit.allowed) return;
-    const refused = new ProblemError('rate-limited');
-    refused.retryAfter = hit.retryAfterSeconds;
-    throw refused;
-  };
+  /** NFR5.7: shared by answers, conversation messages and MCP `ask` (U15 BR2.2). */
+  const limit = (principal: Principal) => limitAnswer(deps.db, principal);
   const idOf = (request: FastifyRequest) =>
     (request.params as { conversationId: string }).conversationId;
 

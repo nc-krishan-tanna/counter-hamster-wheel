@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u15-mcp-server",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15"],
+  "coverage": [
+    { "id": "NFR1", "status": "N/A", "target": "extraction latency belongs to U9; U15 reads no connected sources" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1, NFR2.2, NFR2.3, NFR2.4" },
+    { "id": "NFR3", "status": "N/A", "target": "the 3D map belongs to U18" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.1, NFR4.2, NFR4.3, NFR4.4" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.1, NFR5.2, NFR5.3, NFR5.4, NFR5.5, NFR5.6, NFR5.7, NFR5.8, NFR5.9, NFR5.10" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.1, NFR6.2" },
+    { "id": "NFR7", "status": "N/A", "target": "the AI agents Settings section reuses U19's components and its per-screen axe check; no new accessibility requirement" },
+    { "id": "NFR8", "status": "N/A", "target": "the AI agents Settings section reuses U19's responsive Settings layout" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.1" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.1, NFR10.2, NFR10.3, NFR10.4" },
+    { "id": "NFR11", "status": "N/A", "target": "team practice (TDD, 80% coverage, CI) applies unchanged; no unit-specific requirement" },
+    { "id": "NFR12", "status": "N/A", "target": "no new service or container; runs inside the existing api container" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.1, NFR14.2" },
+    { "id": "NFR15", "status": "N/A", "target": "no new stored data; existing tables keep their region" }
+  ]
+}

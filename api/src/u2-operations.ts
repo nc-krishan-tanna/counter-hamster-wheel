@@ -115,6 +115,7 @@ export function createU2Operations(
     removeGroup: bind(d, identity.removeGroup),
     createServiceAccount: bind(d, identity.createServiceAccount),
     revokeServiceAccount: bind(d, identity.revokeServiceAccount),
+    listServiceAccounts: bind(d, identity.listServiceAccounts),
     linkWorkspace: bind(d, identity.linkWorkspace),
     exportPerson: bind(d, identity.exportPerson),
     erasePerson: bind(d, identity.erasePerson),

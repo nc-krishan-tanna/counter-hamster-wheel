@@ -28,6 +28,7 @@ export {
   linkWorkspace,
   listGroups,
   listPeople,
+  listServiceAccounts,
   loadPrincipal,
   padRefusal,
   recordChatIdentity,

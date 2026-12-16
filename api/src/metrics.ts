@@ -64,6 +64,13 @@ export function createApiMetrics(
       buckets: BUCKETS,
       registers: [registry],
     }),
+    // U15 (OD1, NFR13.3): refusals at the /mcp gate after the access pipeline.
+    mcpRefused: new Counter({
+      name: 'mcp_refused_total',
+      help: 'Requests refused at /mcp: not a service account, or not an agent account',
+      labelNames: ['reason'] as const,
+      registers: [registry],
+    }),
     proposalDecision: new Histogram({
       name: 'proposal_decision_seconds',
       help: 'Time from a proposal being raised to its decision, by outcome',
