@@ -16,6 +16,8 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'connection-failed',
   'connection-recovered',
   'upload-unreadable',
+  // U9 BR2.3.
+  'extraction-waiting',
 ];
 export type SubjectType = 'item' | 'support-session' | 'connection' | 'source-document';
 

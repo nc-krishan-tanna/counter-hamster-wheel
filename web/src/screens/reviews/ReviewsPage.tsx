@@ -22,6 +22,8 @@ interface Row {
   createdAt: string;
   changes: { title?: string };
   assessment: Assessment | null;
+  /** U9 BR6.6. */
+  unsure?: boolean;
 }
 interface Page {
   proposals: Row[];
@@ -107,6 +109,7 @@ export function ReviewsPage() {
                 <p className="text-sm">
                   <RiskBadge level={r.assessment?.riskLevel ?? null} /> · {originLabel(r.origin)} ·{' '}
                   {new Date(r.createdAt).toLocaleDateString()} · {r.status.replace('-', ' ')}
+                  {r.unsure ? ' · Unsure' : ''}
                 </p>
               </li>
             ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiProblem } from '../api.ts';
 import { problemMessage } from '../problem-message.ts';
+import { SeenIn, type SourceView } from '../screens/extraction/parts.tsx';
 
 interface Person {
   id: string;
@@ -43,6 +44,9 @@ interface Item {
   }[];
   openProposals: ProposalSummary[];
   closedProposals: ProposalSummary[];
+  /** U9 BR7.1: everyone sees the count; Admins and owners also get the sources. */
+  placesSeen?: number;
+  sightings?: SourceView[];
 }
 
 const who = (p: Person) => p.name ?? p.id;
@@ -131,6 +135,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
           ))}
         </ul>
       </section>
+      <SeenIn count={item.placesSeen ?? 0} sources={item.sightings} />
       <section data-testid="item-open-proposals">
         <h2>Not yet approved</h2>
         {item.openProposals.length === 0 && <p>No open proposals.</p>}

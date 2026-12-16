@@ -35,6 +35,17 @@ export const INTERNAL_ROUTES = [
   'GET /internal/ingestion/exports/{exportImportId}',
   'POST /internal/ingestion/exports/{exportImportId}/scan-result',
   'POST /internal/ingestion/exports/{exportImportId}/fail',
+  // U9: the worker's extraction routes (contract C1 internal `extraction` tag, BR6.7).
+  'POST /internal/extraction/runs',
+  'POST /internal/extraction/runs/{runId}/claim',
+  'POST /internal/extraction/runs/{runId}/renew',
+  'POST /internal/extraction/runs/{runId}/reservations',
+  'POST /internal/extraction/runs/{runId}/pause',
+  'POST /internal/extraction/runs/{runId}/batches',
+  'POST /internal/extraction/runs/{runId}/finish',
+  'GET /internal/extraction/source-documents/{sourceDocumentId}/read-passages',
+  'POST /internal/extraction/sightings',
+  'GET /internal/extraction/proposals/nearby',
 ];
 
 /** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 and U7 add theirs. */
@@ -75,6 +86,15 @@ export const ISOLATED_TABLES = [
   'life_summaries',
   // U19 (NFR14.1).
   'organisation_logos',
+  // U9 (security design, Isolation).
+  'extraction_documents',
+  'extraction_runs',
+  'read_passages',
+  'extraction_statements',
+  'sightings',
+  'item_strength',
+  'extraction_usage',
+  'extraction_settings',
 ];
 
 /**

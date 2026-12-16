@@ -7,6 +7,7 @@ import type { ProposalChanges } from '@ce/db/schema';
 import { canPropose, type Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { withOrganisation, type OrgTransaction } from '../db/with-organisation.ts';
+import { extractionAccount } from '../identity/index.ts';
 import { checkProposalChange, KnowledgeGraphReader } from '../knowledge-graph/index.ts';
 import {
   findProposalByKey,
@@ -26,6 +27,9 @@ export interface ProposalInput {
   baseVersionId?: string;
   reason: string;
   changes: ProposalChanges;
+  /** U9 ExtractionMark: only the organisation's extraction service account may send these (SC3). */
+  unsure?: boolean;
+  reRaisedFrom?: string;
 }
 
 /** C1 `Proposal.origin`: where the proposal came from (FR3.2); stored as person, ai-agent or extraction. */
@@ -69,9 +73,13 @@ export function requestHash(input: ProposalInput): string {
         : typeof value === 'string'
           ? value.trim()
           : value;
-  const { kind, itemId, baseVersionId, reason, changes } = input;
+  const { kind, itemId, baseVersionId, reason, changes, unsure, reRaisedFrom } = input;
   return createHash('sha256')
-    .update(JSON.stringify(canonical({ kind, itemId, baseVersionId, reason, changes })))
+    .update(
+      JSON.stringify(
+        canonical({ kind, itemId, baseVersionId, reason, changes, unsure, reRaisedFrom }),
+      ),
+    )
     .digest('hex');
 }
 
@@ -99,6 +107,18 @@ export async function proposeInTransaction(
     const replay = await findProposalByKey(trx, principal.id, options.idempotencyKey, hash);
     if (replay) return replay.proposal;
 
+    // U9 SC3: the extraction account raises as `extraction`, and only it may mark a proposal.
+    const extractor =
+      principal.kind === 'service-account' &&
+      (await extractionAccount(trx))?.serviceAccountId === principal.id;
+    if ((input.unsure !== undefined || input.reRaisedFrom !== undefined) && !extractor)
+      throw new ProblemError('forbidden');
+    if (input.reRaisedFrom !== undefined) await checkReRaisedFrom(trx, input.reRaisedFrom);
+    if (input.unsure !== undefined && typeof input.unsure !== 'boolean')
+      throw new ProblemError('validation-failed', [
+        { field: 'unsure', message: 'Must be true or false.' },
+      ]);
+
     const shape = validateShape(input);
     if (shape.errors.length > 0) throw new ProblemError('validation-failed', shape.errors);
     const errors = await validateAgainstData(trx, input, shape.changes);
@@ -111,12 +131,17 @@ export async function proposeInTransaction(
       baseVersionId: isCreate ? null : (input.baseVersionId ?? null),
       changes: shape.changes,
       reason: input.reason.trim(),
-      origin: STORED_ORIGIN[options.origin ?? (principal.kind === 'user' ? 'web' : 'agent')],
+      origin:
+        STORED_ORIGIN[
+          options.origin ?? (extractor ? 'extraction' : principal.kind === 'user' ? 'web' : 'agent')
+        ],
       proposerKind: principal.kind,
       proposerId: principal.id,
       idempotencyKey: options.idempotencyKey,
       requestHash: hash,
       ...(options.assessment ? { assessment: options.assessment } : {}),
+      unsure: input.unsure ?? false,
+      reRaisedFrom: input.reRaisedFrom ?? null,
     });
     if (replayed) return proposal;
     // BR2.2: the parties; BR4.1: the assessment is made by a job, unless it came with the request.
@@ -133,6 +158,18 @@ export async function proposeInTransaction(
     if (error instanceof IdempotencyKeyConflict) throw new ProblemError('conflict');
     throw error;
   }
+}
+
+/** U9 SC3: `reRaisedFrom` names a rejected proposal raised by extraction. */
+async function checkReRaisedFrom(trx: OrgTransaction, proposalId: string) {
+  if (!isUuid(proposalId)) throw new ProblemError('extraction-conflict');
+  const earlier = await trx
+    .selectFrom('proposals')
+    .select(['status', 'origin'])
+    .where('proposal_id', '=', proposalId)
+    .executeTakeFirst();
+  if (earlier?.status !== 'rejected' || earlier.origin !== 'extraction')
+    throw new ProblemError('extraction-conflict');
 }
 
 export async function propose(

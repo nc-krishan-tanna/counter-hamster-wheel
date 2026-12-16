@@ -38,6 +38,9 @@ export function proposalView(p: ProposalRow | ProposalWithDecision, names: Names
     assessment: p.assessmentRevision === p.revision ? p.assessment : null,
     updatedAt: p.updatedAt,
     decision,
+    // U9 (BR6.6, BR5.3): found with medium confidence; raised again after a rejection.
+    unsure: p.unsure,
+    reRaisedFrom: p.reRaisedFrom,
   };
 }
 
@@ -88,5 +91,7 @@ export function itemView(read: ItemRead) {
     /** Not yet approved (BR4.1). */
     openProposals: read.openProposals.map((p) => proposalView(p, names)),
     closedProposals: read.closedProposals.map((p) => proposalView(p, names)),
+    // U9 BR7.1: placesSeen for all; sightings for Admins and the item's owners only.
+    ...read.strength,
   };
 }

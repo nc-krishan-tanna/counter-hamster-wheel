@@ -24,6 +24,8 @@ const INTERNAL_BODY = {
     outputJsonSchema: { type: 'object' },
     timeoutMs: { type: 'integer', minimum: 1 },
     maxOutputTokens: { type: 'integer', minimum: 1, maximum: MAX_OUTPUT_TOKENS },
+    // U9 (SD1): the worker's extraction calls run in their own pool.
+    pool: { type: 'string', enum: ['extraction'] },
   },
 } as const;
 
@@ -31,6 +33,7 @@ interface InternalBody {
   task: Task;
   prompt: string;
   outputJsonSchema?: Record<string, unknown>;
+  pool?: 'extraction';
   timeoutMs?: number;
   maxOutputTokens?: number;
 }

@@ -1,0 +1,262 @@
+{
+  "stage": "code-generation",
+  "unit": "u9-extraction",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "path": "api/openapi/v1.yaml"
+    },
+    {
+      "path": "api/src/ai-gateway/complete.ts"
+    },
+    {
+      "path": "api/src/ai-gateway/limits.ts"
+    },
+    {
+      "path": "api/src/ai-gateway/routes.ts"
+    },
+    {
+      "path": "api/src/alerts.ts"
+    },
+    {
+      "path": "api/src/app.ts"
+    },
+    {
+      "path": "api/src/domain/decide.ts"
+    },
+    {
+      "path": "api/src/domain/errors.ts"
+    },
+    {
+      "path": "api/src/domain/proposal-schema.ts"
+    },
+    {
+      "path": "api/src/domain/propose.ts"
+    },
+    {
+      "path": "api/src/domain/read.ts"
+    },
+    {
+      "path": "api/src/extraction/fingerprint.ts"
+    },
+    {
+      "path": "api/src/extraction/index.ts"
+    },
+    {
+      "path": "api/src/extraction/metrics.ts"
+    },
+    {
+      "path": "api/src/extraction/repo.ts"
+    },
+    {
+      "path": "api/src/extraction/routes.ts"
+    },
+    {
+      "path": "api/src/extraction/rules.ts"
+    },
+    {
+      "path": "api/src/extraction/service.ts"
+    },
+    {
+      "path": "api/src/extraction/views.ts"
+    },
+    {
+      "path": "api/src/ingestion/content-jobs.ts"
+    },
+    {
+      "path": "api/src/ingestion/index.ts"
+    },
+    {
+      "path": "api/src/ingestion/repo.ts"
+    },
+    {
+      "path": "api/src/ingestion/scheduler.ts"
+    },
+    {
+      "path": "api/src/ingestion/sync-service.ts"
+    },
+    {
+      "path": "api/src/ingestion/upload-service.ts"
+    },
+    {
+      "path": "api/src/jobs/content-queues.ts"
+    },
+    {
+      "path": "api/src/jobs/job-queue.ts"
+    },
+    {
+      "path": "api/src/knowledge-graph/repo/search.ts"
+    },
+    {
+      "path": "api/src/main.ts"
+    },
+    {
+      "path": "api/src/notifications/notify.ts"
+    },
+    {
+      "path": "api/src/notifications/repo.ts"
+    },
+    {
+      "path": "api/src/proposals/inbox.ts"
+    },
+    {
+      "path": "api/src/query/search.ts"
+    },
+    {
+      "path": "api/src/query/types.ts"
+    },
+    {
+      "path": "api/src/repo/proposals.ts"
+    },
+    {
+      "path": "api/src/views.ts"
+    },
+    {
+      "path": "api/test/ai-gateway/extraction-pool.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/alerts.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/repo.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/routes.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/rules.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/schedule.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/service.u9.test.ts"
+    },
+    {
+      "path": "api/test/extraction/setup.ts"
+    },
+    {
+      "path": "api/test/ingestion/fixture.ts"
+    },
+    {
+      "path": "api/test/ingestion/held-text.u9.test.ts"
+    },
+    {
+      "path": "api/test/ingestion/publish-backfill.u9.test.ts"
+    },
+    {
+      "path": "api/test/isolation/isolation.u9.test.ts"
+    },
+    {
+      "path": "api/test/jobs/priority.u9.test.ts"
+    },
+    {
+      "path": "api/test/notifications/repo.u7.test.ts"
+    },
+    {
+      "path": "api/test/notifications/routes.u7.test.ts"
+    },
+    {
+      "path": "compose.yaml"
+    },
+    {
+      "path": "db/src/migrate.ts"
+    },
+    {
+      "path": "db/src/migrations/0026_extraction.ts"
+    },
+    {
+      "path": "db/src/queues.ts"
+    },
+    {
+      "path": "db/src/schema.ts"
+    },
+    {
+      "path": "db/test/extraction-schema.u9.test.ts"
+    },
+    {
+      "path": "db/test/migrate-u9.u9.test.ts"
+    },
+    {
+      "path": "db/test/schema.u1.test.ts"
+    },
+    {
+      "path": "e2e/w-extraction.u9.test.ts"
+    },
+    {
+      "path": "scripts/check-isolation.ts"
+    },
+    {
+      "path": "scripts/test/check-isolation.u2.test.ts"
+    },
+    {
+      "path": "test/load/u13-paths.txt"
+    },
+    {
+      "path": "web/src/pages/ItemPage.tsx"
+    },
+    {
+      "path": "web/src/screens/extraction/ExtractionPanel.tsx"
+    },
+    {
+      "path": "web/src/screens/extraction/parts.tsx"
+    },
+    {
+      "path": "web/src/screens/notifications/NotificationSettings.tsx"
+    },
+    {
+      "path": "web/src/screens/reviews/ProposalDetail.tsx"
+    },
+    {
+      "path": "web/src/screens/reviews/ReviewsPage.tsx"
+    },
+    {
+      "path": "web/src/screens/settings/SettingsPage.tsx"
+    },
+    {
+      "path": "web/test/screens/extraction.u9.test.tsx"
+    },
+    {
+      "path": "web/test/screens/settings.u19.test.tsx"
+    },
+    {
+      "path": "worker/src/ai-gateway-client.ts"
+    },
+    {
+      "path": "worker/src/extraction/api-client.ts"
+    },
+    {
+      "path": "worker/src/extraction/handler.ts"
+    },
+    {
+      "path": "worker/src/extraction/index.ts"
+    },
+    {
+      "path": "worker/src/extraction/log.ts"
+    },
+    {
+      "path": "worker/src/extraction/passages.ts"
+    },
+    {
+      "path": "worker/src/extraction/prompt.ts"
+    },
+    {
+      "path": "worker/src/ingestion/api-client.ts"
+    },
+    {
+      "path": "worker/src/main.ts"
+    },
+    {
+      "path": "worker/src/metrics.ts"
+    },
+    {
+      "path": "worker/test/extraction/handler.u9.test.ts"
+    },
+    {
+      "path": "worker/test/ingestion/sync.u8.test.ts"
+    }
+  ]
+}

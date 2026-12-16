@@ -10,6 +10,7 @@
 import type { Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { withOrganisation } from '../db/with-organisation.ts';
+import { onProposalApplied } from '../extraction/index.ts';
 import { KnowledgeGraphWriter } from '../knowledge-graph/index.ts';
 import {
   ensureParties,
@@ -299,6 +300,9 @@ export async function decide(
       ],
       ...(confirmed ? { confirmedReplaces: input.winningVersionId } : {}),
     });
+    // U9 BR7.4: an extracted proposal's sources and sightings move to the item, in this transaction.
+    if (proposal.origin === 'extraction')
+      await onProposalApplied(trx, proposal.proposalId, proposal.itemId);
     await setProposalStatus(trx, proposal.proposalId, 'approved');
     await markOpenSiblingsOutOfDate(trx, proposal.itemId, proposal.proposalId);
     return {

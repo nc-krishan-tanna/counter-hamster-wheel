@@ -13,6 +13,7 @@ import { ErrorText, Field, LiveStatus, Textarea } from '../../components/ui/fiel
 import { api, ApiProblem } from '../../lib/api.ts';
 import { useResource } from '../../lib/use-resource.ts';
 import { problemMessage } from '../../problem-message.ts';
+import { SeenIn, SourceList, UnsureMark, type SourceView } from '../extraction/parts.tsx';
 import { BlastRadiusPanel, DiffView, originLabel, RiskBadge, type Assessment } from './parts.tsx';
 
 export const ASSESS_POLL_MS = 5000;
@@ -30,11 +31,16 @@ interface Detail {
     changes: Record<string, unknown>;
     assessment: Assessment | null;
     decision: { decider?: { name: string | null } } | null;
+    /** U9 (BR6.6, BR5.3). */
+    unsure?: boolean;
+    reRaisedFrom?: string | null;
   };
   currentVersion: ({ versionId: string } & Record<string, unknown>) | null;
   baseVersion: Record<string, unknown> | null;
   parties?: { itemId: string; ownerKind: string; ownerRef: string; approved: boolean }[];
   changeRequests?: { comment: string }[];
+  /** U9 BR7.1: the sources come only for Admins and the proposal's reviewers. */
+  sightings?: { count: number; sources?: SourceView[] };
 }
 
 const UNDECIDED = ['open', 'changes-requested', 'out-of-date'];
@@ -88,6 +94,7 @@ export function ProposalDetail({
   const mine = p.proposer.id === me.id;
   const decided = !UNDECIDED.includes(p.status) || Boolean(alreadyDecided);
   const before = detail.baseVersion ?? detail.currentVersion ?? {};
+  const sources = Array.isArray(p.changes.sources) ? (p.changes.sources as SourceView[]) : [];
 
   const send = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -161,6 +168,15 @@ export function ProposalDetail({
           {p.status.replace('-', ' ')} <RiskBadge level={p.assessment?.riskLevel ?? null} />
         </p>
       </header>
+      {p.unsure ? <UnsureMark /> : null}
+      {p.reRaisedFrom ? (
+        <p data-testid="re-raised" className="text-sm">
+          Raised again after a rejection, because more sources say it.{' '}
+          <Link className="underline" to={`/reviews/${p.reRaisedFrom}`}>
+            See the rejected proposal
+          </Link>
+        </p>
+      ) : null}
       {alreadyDecided ? <p role="alert">{alreadyDecided}</p> : null}
       {outOfDate ? (
         <div role="note" className="rounded border border-amber-500 p-3">
@@ -175,6 +191,15 @@ export function ProposalDetail({
             <p data-testid="proposal-reason">{p.reason}</p>
             <DiffView before={before} after={p.changes} />
           </section>
+          {sources.length > 0 ? (
+            <section aria-labelledby="proposal-sources-heading">
+              <h3 id="proposal-sources-heading" className="font-semibold">
+                Sources
+              </h3>
+              <SourceList sources={sources} testId="proposal-sources" />
+            </section>
+          ) : null}
+          <SeenIn count={detail.sightings?.count ?? 0} sources={detail.sightings?.sources} />
           {detail.parties?.length ? (
             <p className="text-sm">
               Approvals:{' '}

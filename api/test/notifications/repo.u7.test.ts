@@ -88,6 +88,7 @@ describe('notifications repository', () => {
       { kind: 'connection-failed', email: true },
       { kind: 'connection-recovered', email: true },
       { kind: 'upload-unreadable', email: true },
+      { kind: 'extraction-waiting', email: true },
     ]);
     await f.inOrg('acme', (trx) =>
       setPreferences(trx, owner, [{ kind: 'item-stale', email: false }]),
@@ -108,6 +109,7 @@ describe('notifications repository', () => {
       { kind: 'connection-failed', email: true },
       { kind: 'connection-recovered', email: true },
       { kind: 'upload-unreadable', email: true },
+      { kind: 'extraction-waiting', email: true },
     ]);
     const { rows } = await f.su('SELECT count(*)::int AS n FROM notification_preferences');
     expect(rows[0]!.n).toBe(2);

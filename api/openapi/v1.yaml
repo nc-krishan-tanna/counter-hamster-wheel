@@ -123,6 +123,13 @@
     "/settings/ai-model/test": {
       "post": { "tags": ["settings"], "operationId": "testModel", "summary": "Owner U4. Rerun the connection test (Admin, BR4.1); 404 when not configured; 429 past 10 tests or saves per minute (NFR5.7).", "responses": { "200": { "description": "ModelSettingsView with the test result." }, "default": { "$ref": "#/components/responses/Problem" } } }
     },
+    "/settings/ai/extraction-status": {
+      "get": { "tags": ["settings"], "operationId": "getExtractionStatus", "summary": "Owner U9 (SD2, BR2.3). What extraction is waiting on (Admin): waiting runs by reason, the oldest wait, whether it is over a day, backfill runs left, passages read today and the daily cap. 403 for anyone else.", "responses": { "200": { "description": "{ waiting: [{ reason, count }], oldestWaitingSince, waitingOverDay, backfillLeft, passagesToday, dailyPassageCap }." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
+    "/settings/ai/extraction": {
+      "get": { "tags": ["settings"], "operationId": "getExtractionSettings", "summary": "Owner U9 (SD2). The daily passage cap (Admin); 2000 when none was saved.", "responses": { "200": { "description": "{ dailyPassageCap, updatedBy, updatedAt }." }, "default": { "$ref": "#/components/responses/Problem" } } },
+      "put": { "tags": ["settings"], "operationId": "putExtractionSettings", "summary": "Owner U9 (SD2). Save the daily passage cap (Admin), 0 to 100,000; 0 pauses extraction. 422 outside that range.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["dailyPassageCap"], "properties": { "dailyPassageCap": { "type": "integer", "minimum": 0, "maximum": 100000 } } } } } }, "responses": { "200": { "description": "{ dailyPassageCap, updatedBy, updatedAt } as saved." }, "default": { "$ref": "#/components/responses/Problem" } } }
+    },
     "/settings/risk": {
       "get": { "tags": ["settings"], "operationId": "getRiskSettings", "summary": "Owner U5. The risk thresholds and item types (Admin, BR3.5); the defaults when none were saved.", "responses": { "200": { "description": "RiskSettings.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } },
       "put": { "tags": ["settings"], "operationId": "putRiskSettings", "summary": "Owner U5. Save the risk thresholds and item types (Admin, BR3.5). 422 validation-failed names the field: highAffectedCount must be greater than mediumAffectedCount, counts are at least 1, type keys must be active item types. Each save is recorded in the Admin activity record with the old and new values; last write wins.", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettingsInput" } } } }, "responses": { "200": { "description": "RiskSettings as saved, with updatedBy and updatedAt.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RiskSettings" } } } }, "default": { "$ref": "#/components/responses/Problem" } } }
@@ -578,7 +585,7 @@
           "instance": { "type": "string", "description": "The request id." },
           "code": {
             "type": "string",
-            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved", "payload-too-large", "connection-conflict", "conversation-full"]
+            "enum": ["unauthenticated", "forbidden", "not-found", "validation-failed", "reason-required", "proposal-out-of-date", "already-decided", "not-an-approver", "conflict", "precondition-failed", "dependency-unavailable", "internal", "rate-limited", "organisation-suspended", "address-taken", "address-reserved", "payload-too-large", "connection-conflict", "conversation-full", "extraction-conflict", "lease-lost"]
           },
           "errors": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "message": { "type": "string" }, "code": { "type": "string", "description": "U4: a fixed reason for the field, such as invalid-endpoint or address-not-allowed." } } } }
         }
@@ -597,7 +604,7 @@
         }
       },
       "Role": { "type": "string", "enum": ["Reader", "Contributor", "Approver", "Admin"] },
-      "NotificationKind": { "type": "string", "enum": ["item-stale", "item.unowned", "support-session-opened", "connection-failed", "connection-recovered", "upload-unreadable"], "description": "Owner U7 (C7 Notify kinds); U8 adds connection-failed, connection-recovered and upload-unreadable." },
+      "NotificationKind": { "type": "string", "enum": ["item-stale", "item.unowned", "support-session-opened", "connection-failed", "connection-recovered", "upload-unreadable", "extraction-waiting"], "description": "Owner U7 (C7 Notify kinds); U8 adds connection-failed, connection-recovered and upload-unreadable; U9 adds extraction-waiting." },
       "ItemType": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9-]{1,39}$",
@@ -627,6 +634,8 @@
           "itemId": { "type": "string", "maxLength": 64, "description": "Required for every kind except create." },
           "baseVersionId": { "type": "string", "maxLength": 64, "description": "The version the proposal is based on; required for every kind except create." },
           "reason": { "type": "string", "maxLength": 10000 },
+          "unsure": { "type": "boolean", "description": "Owner U9 (BR6.6). The extraction service account only (403 for anyone else): the statement was found with medium confidence." },
+          "reRaisedFrom": { "type": "string", "maxLength": 64, "description": "Owner U9 (BR5.3). The extraction service account only (403 for anyone else): the rejected extracted proposal this raises again (409 extraction-conflict when it is not one)." },
           "changes": {
             "type": "object",
             "properties": {
@@ -640,7 +649,7 @@
                 "maxItems": 50,
                 "items": {
                   "type": "object",
-                  "properties": { "title": { "type": "string", "maxLength": 200 }, "url": { "type": "string", "maxLength": 2000 } }
+                  "properties": { "title": { "type": "string", "maxLength": 200 }, "url": { "type": "string", "maxLength": 2000 }, "excerpt": { "type": "string", "maxLength": 1000, "description": "Owner U9 (AC1.6.2): the passage the source says this in." } }
                 }
               },
               "addLinks": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/LinkRef" } },
@@ -732,7 +741,8 @@
           "freshness": { "type": "string", "enum": ["fresh", "stale"] },
           "lastReviewedAt": { "type": ["string", "null"], "format": "date-time" },
           "pendingChange": { "type": "boolean" },
-          "url": { "type": "string" }
+          "url": { "type": "string" },
+          "placesSeen": { "type": "integer", "minimum": 0, "description": "Owner U9 (BR7.1): places the item was seen in connected sources." }
         }
       },
       "Answer": {

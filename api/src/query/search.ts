@@ -67,6 +67,7 @@ interface Hit {
   owners: { kind: 'user' | 'group' | 'agent'; ref_id: string }[];
   sources: Parameters<typeof visibleSources>[0];
   lastReviewedAt: Date | null;
+  placesSeen: number;
 }
 
 /** BR2.2: the labels of the hits, in their order. */
@@ -111,6 +112,7 @@ async function label(
       lastReviewedAt: h.lastReviewedAt,
       pendingChange: l?.pending ?? false,
       url: itemUrl(h.itemId),
+      placesSeen: h.placesSeen,
     };
   });
 }

@@ -12,6 +12,7 @@ import { getVisibleProposalRow, listProposals, listProposalsForItem } from '../r
 import { searchItems } from '../repo/search.ts';
 import { pageOf } from '../repo/page.ts';
 import type { ProposalStatus } from '@ce/db/schema';
+import { itemStrength, seesSources } from '../extraction/index.ts';
 import { KnowledgeGraphReader } from '../knowledge-graph/index.ts';
 import { etagOf, itemEtag } from './etag.ts';
 import { ProblemError, notFound } from './errors.ts';
@@ -39,12 +40,15 @@ export async function readItem(db: Db, principal: Principal, itemId: string) {
       ...history.flatMap((h) => [h.proposerId, h.deciderId]),
       ...proposals.flatMap((p) => [p.proposerId, p.decision?.deciderId ?? '']).filter(Boolean),
     ]);
+    // U9 BR7.1: "Seen in N places" for all; its sources for Admins and the item's owners.
+    const strength = await itemStrength(trx, itemId, await seesSources(trx, principal, kg.owners));
     return {
       item,
       kg,
       history,
       openProposals,
       closedProposals,
+      strength,
       names: Object.fromEntries(names),
       etag: itemEtag(item.version.versionId),
     };

@@ -120,7 +120,8 @@ describe('connection.sync', () => {
       ]),
     );
 
-    it('a first sync stores every document in scope, writes text objects, and queues one content.changed each', async () => {
+    // U9 (PD1): a first sync's versions are backfill, queued on content.backfill with the trigger.
+    it('a first sync stores every document in scope, writes text objects, and queues one content.backfill each', async () => {
       await run({ trigger: 'first-run' });
       const stored = await docs();
       expect(stored.map((d) => [d.external_id, d.status, d.current_version])).toEqual([
@@ -132,7 +133,8 @@ describe('connection.sync', () => {
         .forOrganisation(f.s.acme.organisationId)
         .get(v[0]!.text_ref as string);
       expect(text.toString('utf8')).toBe('First generated text.');
-      const jobs = await f.jobs('content.changed');
+      expect(await f.jobs('content.changed')).toHaveLength(0);
+      const jobs = await f.jobs('content.backfill');
       expect(jobs).toHaveLength(2);
       expect(jobs.map((j) => j.key).sort()).toEqual(
         stored.map((d) => `${d.source_document_id}:${d.current_content_hash}`).sort(),
@@ -142,6 +144,7 @@ describe('connection.sync', () => {
         connectionId,
         contentHash: expect.any(String),
         changedAt: '2026-11-30T10:00:00.000Z',
+        trigger: 'first-run',
       });
       expect(await lastRun()).toMatchObject({
         outcome: 'ok',

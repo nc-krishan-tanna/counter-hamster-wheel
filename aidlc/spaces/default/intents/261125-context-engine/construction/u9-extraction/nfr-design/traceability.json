@@ -1,0 +1,224 @@
+{
+  "stage": "nfr-design",
+  "unit": "u9-extraction",
+  "upstream_ids": [
+    "NFR1.2",
+    "NFR1.1",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR4.2",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR1.8",
+    "NFR13.1",
+    "NFR13.2",
+    "NFR4.1",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR14.1",
+    "NFR15.1",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR10.2",
+    "NFR4.6",
+    "NFR10.3",
+    "NFR10.1",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "NFR10.7",
+    "NFR10.8"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "performance-design budgets, PD2-PD6"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "performance-design PD1-PD6; observability-design end-to-end histogram by push/scheduled"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "performance-design PD1 priority, 1 s poll"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "performance-design PD2-PD5"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "scalability-design SD1; performance-design PD2"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "performance-design PD1; scalability-design SD5"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "performance-design PD7"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "performance-design PD8"
+    },
+    {
+      "id": "NFR1.8",
+      "status": "OK",
+      "target": "scalability-design SD1"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "observability-design metrics table"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "OK",
+      "target": "observability-design Alerts"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "performance-design budgets; scalability-design SD1"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "scalability-design SD2-SD4"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "security-design SC1"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "security-design SC2, SC3"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "security-design SC3"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "security-design SC4"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "security-design SC4"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "security-design SC6"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "security-design SC7"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "security-design SC8"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "security-design SC9"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "security-design SC5"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "security-design SC10"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "security-design SC11"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "scalability-design SD5"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "scalability-design SD6; reliability-design lease"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "reliability-design Lease"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "scalability-design SD7"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "reliability-design Accepted limit"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "reliability-design Holding text"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "reliability-design retries table; batches route one transaction"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "reliability-design Approval hook"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "scalability-design SD1; reliability-design retries"
+    },
+    {
+      "id": "NFR10.7",
+      "status": "OK",
+      "target": "reliability-design retries table"
+    },
+    {
+      "id": "NFR10.8",
+      "status": "OK",
+      "target": "reliability-design Hourly backlog check"
+    }
+  ]
+}

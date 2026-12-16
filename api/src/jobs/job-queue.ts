@@ -43,6 +43,8 @@ export interface EnqueueOptions {
   idempotencyKey?: string;
   runAfter?: Date;
   version?: number;
+  /** U9 (PD1): pg-boss priority, higher first within the queue; 0 when not given. */
+  priority?: number;
 }
 
 export interface DeadLetterPage {
@@ -229,6 +231,7 @@ export function createJobQueue(boss: PgBoss): JobQueue {
       const id = await boss.send(type, data, {
         db: onTransaction(trx),
         ...(options.runAfter ? { startAfter: options.runAfter } : {}),
+        ...(options.priority !== undefined ? { priority: options.priority } : {}),
       });
       if (!id) throw new Error(`enqueue refused for job type ${type}`);
       return `${type}/${id}`;

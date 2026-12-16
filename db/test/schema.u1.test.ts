@@ -106,6 +106,9 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'assessment',
     'assessment_revision',
     'updated_at',
+    // U9 (0026).
+    'unsure',
+    're_raised_from',
   ],
   decisions: [
     'decision_id',

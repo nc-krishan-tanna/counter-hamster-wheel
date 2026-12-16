@@ -16,6 +16,7 @@ const LABELS: Record<string, string> = {
   'connection-failed': 'A connection failed',
   'connection-recovered': 'A connection recovered',
   'upload-unreadable': 'An upload could not be read',
+  'extraction-waiting': 'Content is waiting to be read',
 };
 
 interface Preference {

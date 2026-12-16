@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { ErrorText } from '../../components/ui/field.tsx';
 import { useResource } from '../../lib/use-resource.ts';
 import { problemMessage } from '../../problem-message.ts';
+import { ExtractionPanel } from '../extraction/ExtractionPanel.tsx';
 import { ConnectionsTab } from './ConnectionsTab.tsx';
 import { AiModelForm } from './forms.tsx';
 import {
@@ -48,7 +49,16 @@ export function SettingsPage() {
       'Privacy',
       () => needsSettings((s) => <PrivacyTab settings={s} onSaved={(n) => settings.set(n)} />),
     ],
-    ['ai', 'AI model', () => <AiModelForm />],
+    [
+      'ai',
+      'AI model',
+      () => (
+        <>
+          <AiModelForm />
+          <ExtractionPanel />
+        </>
+      ),
+    ],
     [
       'brand',
       'Brand',

@@ -28,7 +28,12 @@ import type { Db } from '../db/pool.ts';
 import { withOrganisation } from '../db/with-organisation.ts';
 import type { InstallMode, Resolver } from './address-guard.ts';
 import { createGuardedFetch, GuardError } from './guarded-fetch.ts';
-import { ASK_CALLS_PER_ORGANISATION, createCallSlots, type CallSlots } from './limits.ts';
+import {
+  ASK_CALLS_PER_ORGANISATION,
+  createCallSlots,
+  EXTRACTION_CALLS_PER_ORGANISATION,
+  type CallSlots,
+} from './limits.ts';
 import { createAiMetrics } from './metrics.ts';
 import { getConfig, getSealedCredential, markNeedsReentry, type ChoiceRow } from './repo.ts';
 import { openKey, type Keyring } from './seal.ts';
@@ -70,8 +75,10 @@ export interface CompleteInput<T = unknown> {
    * U14 (performance design, AI call slots for answers): `ask` runs in its own pool of 6 slots per
    * organisation, so assessments and summaries never take the slots people's questions need; a
    * full pool is unavailable/busy at once. Without it, the shared pool of 4.
+   * U9 (scalability design SD1): `extraction` takes one of its own 2 slots and a shared slot, so
+   * extraction never holds more than 2 of the 4; either pool full is unavailable/busy at once.
    */
-  pool?: 'ask';
+  pool?: 'ask' | 'extraction';
 }
 
 /** BR3.6: the caller's limit when between 1 and 30 seconds, otherwise 30 seconds. */
@@ -162,6 +169,7 @@ export function createAiGateway(deps: GatewayDeps) {
   const metrics = createAiMetrics(deps.registry ?? new Registry());
   const slots = deps.slots ?? createCallSlots();
   const askSlots = createCallSlots(ASK_CALLS_PER_ORGANISATION);
+  const extractionSlots = createCallSlots(EXTRACTION_CALLS_PER_ORGANISATION);
   const log = deps.log ?? (() => undefined);
   const providerFetch = createGuardedFetch({
     installMode: deps.installMode,
@@ -294,8 +302,7 @@ export function createAiGateway(deps: GatewayDeps) {
       return { status: 'unavailable', reason };
     };
 
-    const pool = input.pool === 'ask' ? askSlots : slots;
-    const ran = await pool.run(organisationId, async (): Promise<ModelResult<T>> => {
+    const call = async (): Promise<ModelResult<T>> => {
       const signal = AbortSignal.timeout(effectiveTimeoutMs(input.timeoutMs));
       const key = await openChoiceKey(organisationId, choice);
       if (!key.ok) return unavailable('not-configured');
@@ -315,9 +322,18 @@ export function createAiGateway(deps: GatewayDeps) {
         }
         return unavailable(reasonFor(fault));
       }
-    });
-    if (typeof ran !== 'symbol') return ran;
-    return unavailable(input.pool === 'ask' ? 'busy' : 'rate-limited');
+    };
+    const ran =
+      input.pool === 'ask'
+        ? await askSlots.run(organisationId, call)
+        : input.pool === 'extraction'
+          ? await extractionSlots.run(organisationId, async () => {
+              const inner = await slots.run(organisationId, call);
+              return typeof inner === 'symbol' ? undefined : inner;
+            })
+          : await slots.run(organisationId, call);
+    if (ran !== undefined && typeof ran !== 'symbol') return ran;
+    return unavailable(input.pool ? 'busy' : 'rate-limited');
   }
 
   return {

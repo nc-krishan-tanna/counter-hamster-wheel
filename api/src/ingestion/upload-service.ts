@@ -175,7 +175,10 @@ export function createUploadService(c: IngestionCore) {
           await repo.clearUploadRef(trx, sourceDocumentId);
           remove = u.uploadObjectRef;
         }
-        await publishChanged(c, trx, u.connectionId, changed);
+        await publishChanged(c, trx, u.connectionId, changed, {
+          trigger: 'upload',
+          backfill: false,
+        });
         c.log('upload.processed', { organisationId, sourceDocumentId, outcome: 'active' });
         return 'active';
       });

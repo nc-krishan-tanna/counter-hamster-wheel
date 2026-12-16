@@ -1,0 +1,12 @@
+# Scalability Requirements — u9-extraction
+
+Upstream: NFR4 (100 people on one host, stateless services), functional design BR1.4, BR8.1. Answers: Q1, Q2, Q3.
+
+| ID | Requirement | Target | Source |
+|---|---|---|---|
+| NFR4.1 | Everyday load per organisation of 100 people | up to 1,500 changed passages a day (inside the default cap of 2,000), about 5 statements per 5 minutes on average, with NFR1.1 met; bursts up to 55 statements in 5 minutes are read within that window (performance-requirements.md, Budget); larger bursts queue and show as NFR1.1 misses, never as exclusions | NFR4 |
+| NFR4.2 | Model calls at once | at most 2 per organisation per server copy, inside the 4 general slots of U4's call slots (`CALLS_PER_ORGANISATION`), never the Ask slots. Gateway change: U4's `complete` gains `pool: 'extraction'`; the extraction pool is a second counter of 2 checked before the general one, so an extraction call needs both. A full extraction pool answers `unavailable` with the new reason `busy` (as Ask's pool does), not `rate-limited`, so it is never confused with a provider 429. U9 runs at most 2 statements at once, so `busy` only happens across concurrent jobs; it waits 2 seconds and retries inside the job, up to 30 seconds, then defers | Q2 |
+| NFR4.3 | Daily cap | Admin-set in Settings, whole number from 0 (extraction paused) to 100,000 passages a day, default 2,000; counts passages sent to the model. Before each batch, U9 reserves the batch's passages with one conditional update on the organisation's counter row for the UTC day (`used + n <= cap`), so parallel jobs and server copies cannot overshoot; a batch that does not fit defers its run until midnight UTC plus up to 60 seconds of jitter. Admins are told once a day when it is reached | Q1 |
+| NFR4.4 | Backfill size | a first sync of up to 50,000 documents is read without blocking everyday changes (NFR1.4); at the default cap it takes days, and the Settings banner says how much backfill is left | Q3 |
+| NFR4.5 | Second server copy | runs alongside with no code change: the document lease (NFR10.2) and the job queue, both in the database, keep one reader per document | NFR4 |
+| NFR4.6 | Data growth | Statement and Sighting rows grow with content read; at 2,000 statements a day, about 750,000 rows a year per organisation, indexed by organisation and fingerprint, subject and source document; no purge needed within NFR4's size | NFR4 |

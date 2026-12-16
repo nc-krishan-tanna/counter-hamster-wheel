@@ -1,4 +1,5 @@
 /** The api container's entry point: configuration check, then serve; graceful stop on SIGTERM. */
+import { BACKLOG_CHECK } from './extraction/index.ts';
 import pg from 'pg';
 import { buildApp } from './app.ts';
 import { createApiAuth } from './auth.ts';
@@ -231,6 +232,18 @@ export async function startApi(
         metrics: { attempts: { inc: () => undefined } },
       })
     : undefined;
+  // U9 (reliability design): the hourly extraction backlog check on its own runner.
+  const extractionRunner = queue
+    ? createRunner({
+        queue,
+        handlers: {
+          [BACKLOG_CHECK]: async (job) => {
+            await app.extraction.backlogCheck(job);
+          },
+        },
+        metrics: { attempts: { inc: () => undefined } },
+      })
+    : undefined;
   // W1: the registry is checked and recorded before the first request.
   await ingestion?.registerKinds();
 
@@ -243,6 +256,7 @@ export async function startApi(
   sourceRunner?.start();
   proposalRunner?.start();
   queryRunner?.start();
+  extractionRunner?.start();
   // W1 step 1: started after the runners, stopped before them.
   const timer = services ? startFreshnessTimer({ services, log: logAs('error') }) : undefined;
   const scheduler = ingestion ? startIngestionScheduler(ingestion) : undefined;
@@ -263,6 +277,7 @@ export async function startApi(
       sandboxTimer?.stop();
       expiryTimer?.stop();
       scheduler?.stop();
+      await extractionRunner?.stop();
       await queryRunner?.stop();
       await proposalRunner?.stop();
       await sourceRunner?.stop();

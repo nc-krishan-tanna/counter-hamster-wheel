@@ -32,18 +32,25 @@ export class ApiCallError extends Error {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-export function createIngestionApiClient(o: {
+export interface InternalCallOptions {
   apiUrl: string;
   systemToken: string;
   /** Host header override; production uses the URL's own host (`api`). */
   host?: string;
   timeoutMs?: number;
-}) {
-  function call<T>(
+}
+
+/**
+ * One JSON call to api's internal address as the worker, for the job's organisation. Shared with
+ * U9's extraction client. `extraHeaders` carries only fixed values (a job id), never content.
+ */
+export function createInternalCall(o: InternalCallOptions) {
+  return function call<T>(
     organisationId: string,
     method: 'POST' | 'PUT' | 'GET' | 'DELETE',
     path: string,
     body?: unknown,
+    extraHeaders: Record<string, string> = {},
   ) {
     const url = new URL(path, o.apiUrl);
     const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body), 'utf8');
@@ -60,6 +67,7 @@ export function createIngestionApiClient(o: {
               ? { 'content-type': 'application/json', 'content-length': String(payload.length) }
               : {}),
             ...(o.host ? { host: o.host } : {}),
+            ...extraHeaders,
           },
           timeout: o.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         },
@@ -88,7 +96,11 @@ export function createIngestionApiClient(o: {
       );
       req.end(payload);
     });
-  }
+  };
+}
+
+export function createIngestionApiClient(o: InternalCallOptions) {
+  const call = createInternalCall(o);
 
   return {
     async startRun(

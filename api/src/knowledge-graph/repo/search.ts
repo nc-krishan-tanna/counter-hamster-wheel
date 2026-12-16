@@ -18,6 +18,8 @@ export interface SearchHit {
   sources: Source[];
   lastReviewedAt: Date | null;
   rank: number;
+  /** U9 BR7.1: places the item was seen in connected sources. */
+  placesSeen: number;
 }
 
 export async function searchItems(
@@ -28,11 +30,16 @@ export async function searchItems(
   const limit = Math.min(options.limit ?? SEARCH_MAX_RESULTS, SEARCH_MAX_RESULTS);
   const { rows } = await sql<SearchHit>`
     SELECT i.item_id AS "itemId", i.type, v.title, v.owners, v.sources,
-           i.last_reviewed_at AS "lastReviewedAt", ts_rank_cd(s.document, q) AS rank
+           i.last_reviewed_at AS "lastReviewedAt",
+           -- U9 BR7.2: a small boost for items seen in more places, capped at 30%.
+           ts_rank_cd(s.document, q)
+             * LEAST(1.3, 1 + 0.1 * ln(1 + coalesce(st.places_seen, 0))) AS rank,
+           coalesce(st.places_seen, 0) AS "placesSeen"
       FROM item_search s
       CROSS JOIN websearch_to_tsquery('english', ${text}) q
       JOIN items i ON i.item_id = s.item_id
       JOIN item_versions v ON v.version_id = i.current_version_id
+      LEFT JOIN item_strength st ON st.item_id = i.item_id
      WHERE s.organisation_id = ${currentOrganisation()}
        AND s.document @@ q
        AND i.status = 'active'

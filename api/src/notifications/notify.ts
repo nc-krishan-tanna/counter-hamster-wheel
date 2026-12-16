@@ -28,6 +28,8 @@ const SUBJECT_OF: Partial<Record<NotificationKind, SubjectType>> = {
   'connection-failed': 'connection',
   'connection-recovered': 'connection',
   'upload-unreadable': 'source-document',
+  // U9 BR2.3: points at the document that has waited longest.
+  'extraction-waiting': 'source-document',
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

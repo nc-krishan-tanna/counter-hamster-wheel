@@ -120,3 +120,18 @@ export function createWorkerIngestionMetrics(registry: Registry) {
 }
 
 export type WorkerIngestionMetrics = ReturnType<typeof createWorkerIngestionMetrics>;
+
+/** U9 observability design: the worker records only its model calls (fixed-enum labels). */
+export function createWorkerExtractionMetrics(registry: Registry) {
+  return {
+    modelCalls:
+      (registry.getSingleMetric('extraction_model_calls_total') as
+        Counter<'call' | 'result'> | undefined) ??
+      new Counter({
+        name: 'extraction_model_calls_total',
+        help: 'Extraction model calls by call and result',
+        labelNames: ['call', 'result'] as const,
+        registers: [registry],
+      }),
+  };
+}
