@@ -3,6 +3,7 @@ import type { ProposalStatus } from '@ce/db/schema';
 import type { Principal } from '../access/principal.ts';
 import type { Db } from '../db/pool.ts';
 import { withOrganisation } from '../db/with-organisation.ts';
+import { proposalSightings, seesSources } from '../extraction/index.ts';
 import { decodeKeyset, dropAt, encodeKeyset, pageOf } from '../repo/page.ts';
 import { listProposalsPage, type ProposalRow } from '../repo/proposals.ts';
 import { buildParties } from './parties.ts';
@@ -72,6 +73,21 @@ export async function proposalDetail(db: Db, principal: Principal, proposal: Pro
         })),
         changeRequests: await listChangeRequests(trx, proposal.proposalId),
         support: await supportSummary(trx, proposal.proposalId),
+        // U9 BR7.1: the count for all; sources for Admins and the proposal's parties.
+        sightings: await proposalSightings(
+          trx,
+          proposal.proposalId,
+          await seesSources(
+            trx,
+            principal,
+            parties.flatMap((p) =>
+              (p.ownerKind === 'user' || p.ownerKind === 'group') && p.ownerRef
+                ? [{ kind: p.ownerKind, ref_id: p.ownerRef }]
+                : [],
+            ),
+            { pool: parties.some((p) => p.ownerKind === 'pool') },
+          ),
+        ),
       };
     },
     { readOnly: principal.readOnly },

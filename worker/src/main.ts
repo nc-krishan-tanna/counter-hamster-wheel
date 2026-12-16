@@ -3,6 +3,7 @@ import type { Registry } from 'prom-client';
 import { createJobQueue, startBoss } from '@ce/api/jobs/job-queue';
 import { MissingEnvError } from '@ce/db/config';
 import { ingestionConfig, mailConfig, workerConfig, type MailConfig } from './config.ts';
+import { workerExtraction } from './extraction/index.ts';
 import { workerIngestion, type RunnerPool } from './ingestion/index.ts';
 import {
   apiLookup,
@@ -94,7 +95,17 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  const worker = await startWorker(config, JOB_HANDLERS, mail, ingestion);
+  // U9 (PD1): the extraction pools beside U8's, on the same registry and object store.
+  const extraction = workerExtraction({
+    apiUrl: mail.apiUrl,
+    systemToken: mail.systemToken,
+    objectStore: ingestionConfig().objectStore,
+    registry: ingestion.registry,
+  });
+  const worker = await startWorker(config, JOB_HANDLERS, mail, {
+    ...ingestion,
+    pools: [...ingestion.pools, ...extraction.pools],
+  });
   const shutdown = async () => {
     const cap = setTimeout(() => process.exit(1), 10_000);
     cap.unref();

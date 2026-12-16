@@ -18,6 +18,8 @@ export interface ClientCompleteInput<T> {
   outputSchema?: ZodType<T>;
   timeoutMs?: number;
   maxOutputTokens?: number;
+  /** U9 (SD1): extraction's own pool in api; a full pool answers unavailable/busy. */
+  pool?: 'extraction';
 }
 
 /** What api's route may answer (C5 Result); anything else is treated as api not answering. */
@@ -32,7 +34,14 @@ const RESULT = z.discriminatedUnion('status', [
   z.object({ status: z.literal('invalid-output'), detail: z.string() }),
   z.object({
     status: z.literal('unavailable'),
-    reason: z.enum(['not-configured', 'timeout', 'connection', 'rate-limited', 'provider-error']),
+    reason: z.enum([
+      'not-configured',
+      'timeout',
+      'connection',
+      'rate-limited',
+      'provider-error',
+      'busy',
+    ]),
   }),
 ]);
 

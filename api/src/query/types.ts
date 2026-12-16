@@ -24,10 +24,12 @@ export interface SearchResult {
   lastReviewedAt: Date | null;
   pendingChange: boolean;
   url: string;
+  /** U9 BR7.1: places the item was seen in connected sources. */
+  placesSeen: number;
 }
 
 /** BR3.3: an item an answer or impact rests on; the shape U17 uses, with its additive labels. */
-export interface Citation extends Omit<SearchResult, 'type'> {
+export interface Citation extends Omit<SearchResult, 'type' | 'placesSeen'> {
   status: 'approved';
   usedVersion: 'approved';
 }

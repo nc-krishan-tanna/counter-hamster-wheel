@@ -1,0 +1,194 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u9-extraction",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.8",
+    "NFR1.3",
+    "NFR1.5",
+    "NFR1.4",
+    "NFR4.2",
+    "NFR1.2",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR5.1",
+    "NFR5.4",
+    "NFR6.1",
+    "NFR6.6",
+    "NFR14.1",
+    "NFR15.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR4.1",
+    "NFR4.6",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR10.2",
+    "NFR4.5",
+    "NFR10.1",
+    "NFR10.8",
+    "NFR10.5",
+    "NFR10.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "monitoring-design SLO end to end; infrastructure-specification Queues"
+    },
+    {
+      "id": "NFR1.8",
+      "status": "OK",
+      "target": "infrastructure-specification AI gateway extraction pool"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "infrastructure-specification Queues and worker runners"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "infrastructure-specification content.backfill queue and its runner"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "infrastructure-specification AI gateway extraction pool"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "infrastructure-specification AI gateway extraction pool"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "monitoring-design SLO in unit"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "infrastructure-specification Queues expireInSeconds 900"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "infrastructure-specification PostgreSQL indexes"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "infrastructure-specification Networking (internal address)"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "cicd-pipeline Secrets (none added)"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "infrastructure-specification Networking (provider path unchanged)"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "cicd-pipeline hostile-passage test"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "infrastructure-specification Storage RLS; cicd-pipeline isolation check"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "infrastructure-specification no new service; data in the main database"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "cicd-pipeline route refusal tests"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "infrastructure-specification Shared Infrastructure proposals"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "infrastructure-specification Storage grants"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "cicd-pipeline unit and integration tests"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "infrastructure-specification Object store read only"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "monitoring-design Logs & Tracing"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "infrastructure-specification Resource sizing"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "infrastructure-specification Storage and Resource sizing"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "infrastructure-specification Configuration (Admin setting, extraction_usage table)"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "infrastructure-specification content.backfill queue"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "infrastructure-specification Storage extraction_documents lease"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "infrastructure-specification PostgreSQL queue and lease"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "infrastructure-specification PostgreSQL sweep condition"
+    },
+    {
+      "id": "NFR10.8",
+      "status": "OK",
+      "target": "infrastructure-specification extraction.backlog-check; monitoring-design extraction-stuck"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "infrastructure-specification Shared Infrastructure apply hook"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "accepted limit, no infrastructure"
+    }
+  ]
+}

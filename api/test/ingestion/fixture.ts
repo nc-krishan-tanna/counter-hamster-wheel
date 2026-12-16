@@ -68,6 +68,8 @@ const U8_JOBS = [
   'source.retention',
   'source.orphan-cleanup',
   'content.changed',
+  'content.backfill',
+  'extraction.backlog-check',
   'export.scan',
   'export.import',
 ];

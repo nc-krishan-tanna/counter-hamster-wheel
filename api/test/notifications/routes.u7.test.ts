@@ -127,6 +127,7 @@ describe('notification routes', () => {
         { kind: 'connection-failed', email: true },
         { kind: 'connection-recovered', email: true },
         { kind: 'upload-unreadable', email: true },
+        { kind: 'extraction-waiting', email: true },
       ],
     });
     const put = await f.call({
@@ -144,6 +145,7 @@ describe('notification routes', () => {
         { kind: 'connection-failed', email: true },
         { kind: 'connection-recovered', email: true },
         { kind: 'upload-unreadable', email: true },
+        { kind: 'extraction-waiting', email: true },
       ],
     });
     // Another person's preferences are untouched.

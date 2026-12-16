@@ -28,12 +28,24 @@ export interface NewProposalRow {
   requestHash: string;
   /** U6 BR4.1: an assessment that comes with the proposal (a sandbox conversion), stored for revision 1. */
   assessment?: object;
+  /** U9 ExtractionMark (BR6.6, BR5.3). */
+  unsure?: boolean;
+  reRaisedFrom?: string | null;
 }
 
 export interface ProposalRow extends Omit<
   NewProposalRow,
-  'idempotencyKey' | 'requestHash' | 'origin' | 'proposerKind' | 'assessment'
+  | 'idempotencyKey'
+  | 'requestHash'
+  | 'origin'
+  | 'proposerKind'
+  | 'assessment'
+  | 'unsure'
+  | 'reRaisedFrom'
 > {
+  /** U9 ExtractionMark. */
+  unsure: boolean;
+  reRaisedFrom: string | null;
   proposalId: string;
   origin: string;
   proposerKind: string;
@@ -78,6 +90,8 @@ const bareColumns = [
   'assessment',
   'assessment_revision',
   'updated_at',
+  'unsure',
+  're_raised_from',
 ] as const;
 const plainColumns = bareColumns.map(
   (c) => `p.${c}` as const,
@@ -104,6 +118,8 @@ interface Row {
   assessment: Record<string, unknown> | null;
   assessment_revision: number | null;
   updated_at: Date;
+  unsure: boolean;
+  re_raised_from: string | null;
   approval_count?: number;
 }
 
@@ -124,6 +140,8 @@ const toProposal = (r: Row): ProposalRow => ({
   assessment: r.assessment,
   assessmentRevision: r.assessment_revision,
   updatedAt: r.updated_at,
+  unsure: r.unsure,
+  reRaisedFrom: r.re_raised_from,
   approvalCount: r.approval_count ?? 0,
 });
 
@@ -174,6 +192,8 @@ export async function insertProposal(
       request_hash: p.requestHash,
       assessment: p.assessment ? JSON.stringify(p.assessment) : null,
       assessment_revision: p.assessment ? 1 : null,
+      unsure: p.unsure ?? false,
+      re_raised_from: p.reRaisedFrom ?? null,
     })
     .onConflict((oc) =>
       oc.columns(['organisation_id', 'proposer_id', 'idempotency_key']).doNothing(),

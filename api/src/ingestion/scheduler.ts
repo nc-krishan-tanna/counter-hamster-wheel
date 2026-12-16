@@ -14,6 +14,8 @@ import * as repo from './repo.ts';
 export const TICK_MS = 60_000;
 const HOUR_MS = 3_600_000;
 export const DAILY_JOBS = ['source.retention', 'source.orphan-cleanup'] as const;
+/** U9 (reliability design, Hourly backlog check): stuck runs, the Admin notice, usage purge. */
+export const HOURLY_JOBS = ['extraction.backlog-check'] as const;
 
 export function startIngestionScheduler(
   ingestion: Ingestion,
@@ -58,6 +60,9 @@ export function startIngestionScheduler(
         await ingestion.push.requestPushSetupIn(trx, id);
       for (const type of DAILY_JOBS)
         await c.queue.enqueue(trx, type, {}, { idempotencyKey: `${type}:${date}` });
+      const hour = now.toISOString().slice(0, 13);
+      for (const type of HOURLY_JOBS)
+        await c.queue.enqueue(trx, type, {}, { idempotencyKey: `${type}:${hour}` });
     });
     await expireText(organisationId, now);
   }

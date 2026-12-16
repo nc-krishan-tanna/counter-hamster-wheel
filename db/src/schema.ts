@@ -293,7 +293,9 @@ export type NotificationKind =
   | 'support-session-opened'
   | 'connection-failed'
   | 'connection-recovered'
-  | 'upload-unreadable';
+  | 'upload-unreadable'
+  // U9 BR2.3: content has waited more than a day to be read (migration 0026).
+  | 'extraction-waiting';
 
 export interface NotificationsTable {
   notification_id: Generated<string>;
@@ -506,6 +508,9 @@ export interface ProposalsTable {
   assessment: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
   assessment_revision: number | null;
   updated_at: Generated<Date>;
+  // U9 ExtractionMark (migration 0026).
+  unsure: Generated<boolean>;
+  re_raised_from: string | null;
 }
 
 export type OwnerKind = 'user' | 'group' | 'context' | 'pool';
@@ -611,7 +616,8 @@ export interface ProposalChanges {
   content?: string;
   why?: string | null;
   owners?: OwnerRef[];
-  sources?: { title: string; url?: string }[];
+  // U9 BR6.2: an extracted proposal's source carries its excerpt (at most 1,000 characters).
+  sources?: { title: string; url?: string; excerpt?: string }[];
   addLinks?: { toItemId: string; linkType: string }[];
   removeLinks?: { toItemId: string; linkType: string }[];
   // U3: type fields (BR1.2), applies-to (BR8.5), review period (BR7.1), archive (BR4.1), and a
@@ -1008,4 +1014,124 @@ export interface Database {
   ask_settings: AskSettingsTable;
   life_summaries: LifeSummariesTable;
   organisation_logos: OrganisationLogosTable;
+  extraction_documents: ExtractionDocumentsTable;
+  extraction_runs: ExtractionRunsTable;
+  read_passages: ReadPassagesTable;
+  extraction_statements: ExtractionStatementsTable;
+  sightings: SightingsTable;
+  item_strength: ItemStrengthTable;
+  extraction_usage: ExtractionUsageTable;
+  extraction_settings: ExtractionSettingsTable;
+}
+
+// ---------- U9 extraction (entities.md; migration 0026) ----------
+
+export type ExtractionRunStatus = 'waiting' | 'reading' | 'done' | 'gone' | 'failed' | 'superseded';
+export type ExtractionQueue = 'changed' | 'backfill';
+export type ExtractionTrigger = SyncTrigger | 'upload';
+export type DeferReason =
+  | 'not-configured'
+  | 'timeout'
+  | 'connection'
+  | 'rate-limited'
+  | 'provider-error'
+  | 'busy'
+  | 'cap'
+  | 'lease';
+export type StatementConfidence = 'high' | 'medium' | 'low';
+export type StatementMatch = 'already-says' | 'changes-item' | 'new-item';
+export type StatementOutcome =
+  | 'proposed'
+  | 'sighted-item'
+  | 'sighted-open-proposal'
+  | 'sighted-rejected-proposal'
+  | 're-raised'
+  | 'dropped-low-confidence'
+  | 'failed';
+
+export interface ExtractionDocumentsTable {
+  organisation_id: string;
+  source_document_id: string;
+  newest_content_hash: string;
+  newest_changed_at: Date;
+  locked_by_run_id: string | null;
+  locked_until: Date | null;
+}
+
+export interface ExtractionRunsTable {
+  run_id: Generated<string>;
+  organisation_id: string;
+  source_document_id: string;
+  content_hash: string;
+  status: Generated<ExtractionRunStatus>;
+  queue: ExtractionQueue;
+  trigger: ExtractionTrigger | null;
+  changed_at: Date;
+  waiting_since: Date;
+  queued_at: Date;
+  last_defer_reason: DeferReason | null;
+  ever_deferred: Generated<boolean>;
+  attempts: Generated<number>;
+  batches_done: Generated<number>;
+  passages_read: Generated<number>;
+  statements_found: Generated<number>;
+  reserved_batch: number | null;
+  reserved_size: number | null;
+  heartbeat_at: Date | null;
+  resume_count: Generated<number>;
+  finished_at: Date | null;
+  created_at: CreatedAt;
+}
+
+export interface ReadPassagesTable {
+  organisation_id: string;
+  source_document_id: string;
+  passage_hash: string;
+  first_read_at: Generated<Date>;
+}
+
+export interface ExtractionStatementsTable {
+  statement_id: Generated<string>;
+  organisation_id: string;
+  run_id: string;
+  fingerprint: string;
+  confidence: StatementConfidence;
+  match: StatementMatch | null;
+  target_item_id: string | null;
+  outcome: StatementOutcome;
+  proposal_id: string | null;
+  excerpt: string | null;
+  passage_start: number;
+  passage_end: number;
+}
+
+export interface SightingsTable {
+  sighting_id: Generated<string>;
+  organisation_id: string;
+  subject_kind: 'item' | 'proposal';
+  subject_id: string;
+  source_document_id: string;
+  statement_id: string | null;
+  excerpt: string | null;
+  seen_at: Generated<Date>;
+  after_rejection: Generated<boolean>;
+}
+
+export interface ItemStrengthTable {
+  organisation_id: string;
+  item_id: string;
+  places_seen: Generated<number>;
+}
+
+export interface ExtractionUsageTable {
+  organisation_id: string;
+  day: ColumnType<string, string, string>;
+  used: Generated<number>;
+}
+
+export interface ExtractionSettingsTable {
+  organisation_id: string;
+  daily_passage_cap: Generated<number>;
+  updated_by: string | null;
+  updated_at: Date | null;
 }

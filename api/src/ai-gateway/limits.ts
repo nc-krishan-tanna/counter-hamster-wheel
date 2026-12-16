@@ -7,6 +7,8 @@
 export const CALLS_PER_ORGANISATION = 4;
 /** U14 (performance design, Q1): the separate pool for people's questions, per organisation. */
 export const ASK_CALLS_PER_ORGANISATION = 6;
+/** U9 (scalability design SD1): extraction's own 2 slots, each also holding a shared slot. */
+export const EXTRACTION_CALLS_PER_ORGANISATION = 2;
 
 const FULL: unique symbol = Symbol('full');
 

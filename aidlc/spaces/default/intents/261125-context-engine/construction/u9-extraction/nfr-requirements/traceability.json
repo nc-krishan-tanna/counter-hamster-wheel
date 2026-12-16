@@ -1,0 +1,98 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u9-extraction",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.2, NFR1.3, NFR1.4, NFR1.5, NFR1.6, NFR1.7, NFR1.8"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.1, NFR4.2, NFR4.3, NFR4.4, NFR4.5, NFR4.6"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.1, NFR5.2, NFR5.3, NFR5.4"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.1, NFR6.2, NFR6.3, NFR6.4, NFR6.5, NFR6.6"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.1, NFR10.2, NFR10.3, NFR10.4, NFR10.5, NFR10.6, NFR10.7, NFR10.8"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4, NFR13.5, NFR13.6, NFR13.7, NFR13.8, NFR13.9, NFR13.10"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.1"
+    },
+    {
+      "id": "NFR2",
+      "status": "N/A",
+      "target": "answer speed belongs to U14, U15, U16; U9 never uses the Ask slots (NFR1.7)"
+    },
+    {
+      "id": "NFR3",
+      "status": "N/A",
+      "target": "3D map belongs to U18"
+    },
+    {
+      "id": "NFR7",
+      "status": "N/A",
+      "target": "accessibility of screens belongs to U18 and U19; U9's display additions follow U19's checks"
+    },
+    {
+      "id": "NFR8",
+      "status": "N/A",
+      "target": "responsive layout belongs to U18 and U19"
+    },
+    {
+      "id": "NFR9",
+      "status": "N/A",
+      "target": "history immutability belongs to U3; U9 changes items only through U6 proposals"
+    },
+    {
+      "id": "NFR11",
+      "status": "N/A",
+      "target": "team-wide test and coverage rule, applied in Code Generation and Build and Test"
+    },
+    {
+      "id": "NFR12",
+      "status": "N/A",
+      "target": "no new container or service in U9 (tech-stack-decisions.md)"
+    }
+  ]
+}

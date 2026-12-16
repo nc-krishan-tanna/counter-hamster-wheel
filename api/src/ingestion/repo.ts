@@ -865,9 +865,21 @@ const versionRefs = (trx: OrgTransaction) =>
       'raw_content_ref as rawRef',
     ]);
 
-/** W5 step 4: text whose expiry passed (discard policy). */
+/**
+ * U9 BR2.2 (reliability design, Holding text): true when no extraction run of the version is
+ * still `waiting` or `reading`; the sweeps that delete text keep it until extraction has ended.
+ * `table` names the alias of `source_document_versions` in the calling query.
+ */
+export const notHeldByExtraction = (table = 'source_document_versions') => sql<boolean>`NOT EXISTS (
+  SELECT 1 FROM extraction_runs r
+   WHERE r.source_document_id = ${sql.ref(`${table}.source_document_id`)}
+     AND r.content_hash = ${sql.ref(`${table}.content_hash`)}
+     AND r.status IN ('waiting', 'reading'))`;
+
+/** W5 step 4: text whose expiry passed (discard policy); U9: not while extraction holds it. */
 export function expiredText(trx: OrgTransaction, now: Date, limit = BATCH): Promise<VersionRefs[]> {
   return versionRefs(trx)
+    .where(notHeldByExtraction())
     .where('text_ref', 'is not', null)
     .where('text_expires_at', '<=', now)
     .orderBy('text_expires_at')
@@ -875,7 +887,7 @@ export function expiredText(trx: OrgTransaction, now: Date, limit = BATCH): Prom
     .execute();
 }
 
-/** BR6.4: versions stored before `cutoff` that still hold text or raw content. */
+/** BR6.4: versions stored before `cutoff` that still hold text or raw content (U9: and are not held). */
 export function versionsStoredBefore(
   trx: OrgTransaction,
   cutoff: Date,
@@ -883,6 +895,7 @@ export function versionsStoredBefore(
 ): Promise<VersionRefs[]> {
   return versionRefs(trx)
     .where((eb) => eb.or([eb('text_ref', 'is not', null), eb('raw_content_ref', 'is not', null)]))
+    .where(notHeldByExtraction())
     .where('stored_at', '<', cutoff)
     .orderBy('stored_at')
     .limit(limit)

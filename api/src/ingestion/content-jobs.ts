@@ -12,6 +12,7 @@ import { readContentPolicy } from '../settings/index.ts';
 import type { IngestionCore } from './core.ts';
 import type { ExportService } from './export-service.ts';
 import { REMOVE_CONTENT, type PushService } from './push-service.ts';
+import { removeConnectionSightings } from '../extraction/index.ts';
 import * as repo from './repo.ts';
 import { DISCARD_TEXT_DAYS } from './sync-service.ts';
 
@@ -112,6 +113,8 @@ export function createContentJobs(
       return 'delete';
     });
     if (next !== 'delete') return;
+    // U9 BR7.3: the connection's sightings and read passages go, and strength drops with them.
+    await c.inOrg(org, (trx) => removeConnectionSightings(trx, connectionId));
     await sweep(org, job, (trx) =>
       versions(trx)
         .innerJoin('source_documents as d', 'd.source_document_id', 'v.source_document_id')
@@ -125,10 +128,13 @@ export function createContentJobs(
     );
   }
 
-  /** W10 `source.purge-raw` (BR6.3): raw content, and text released or older than 7 days. */
+  /**
+   * W10 `source.purge-raw` (BR6.3): raw content, and text released or older than 7 days. U9
+   * BR2.2: text a waiting or reading extraction run still needs is kept, however old.
+   */
   async function purgeRaw(job: Job) {
     const cutoff = new Date(c.now().getTime() - DISCARD_TEXT_DAYS * DAY);
-    const textDue = sql<boolean>`(v.released_at IS NOT NULL OR v.stored_at < ${cutoff})`;
+    const textDue = sql<boolean>`((v.released_at IS NOT NULL OR v.stored_at < ${cutoff}) AND ${repo.notHeldByExtraction('v')})`;
     await sweep(job.organisationId, job, (trx) =>
       versions(trx)
         .select([

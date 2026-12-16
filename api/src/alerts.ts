@@ -23,6 +23,11 @@ interface Sample {
   pushRejected: number;
   /** U12 (NFR13.12): push changes dropped past the cap, plus known kinds' rate-limited pushes. */
   pushLost: number;
+  /** U9: runs started, first deferrals, failed runs and stuck runs recovered. */
+  extractionStarted: number;
+  extractionDeferred: number;
+  extractionFailed: number;
+  extractionStuck: number;
   /** By histogram name: the access check (U2) and U3's timings. */
   histograms: Map<string, HistogramSample>;
 }
@@ -33,7 +38,17 @@ const KG_ALERTS: [name: string, histogram: string, threshold: number][] = [
   ['kg_apply_slow', 'ce_kg_apply_seconds', 0.4],
   ['kg_map_slow', 'ce_kg_graph_page_seconds', 1.6],
 ];
-const HISTOGRAMS = ['ce_access_check_seconds', ...KG_ALERTS.map(([, h]) => h)];
+/** U9 (monitoring design, Alerts): p95 thresholds in seconds over 15 minutes, at least 20, P2. */
+const EXTRACTION_SLO_ALERTS: [name: string, histogram: string, threshold: number][] = [
+  ['extraction_slow', 'extraction_slo_end_to_end_seconds', 300],
+  ['extraction_in_unit_slow', 'extraction_slo_in_unit_seconds', 90],
+];
+const EXTRACTION_MIN_COUNT = 20;
+const HISTOGRAMS = [
+  'ce_access_check_seconds',
+  ...KG_ALERTS.map(([, h]) => h),
+  ...EXTRACTION_SLO_ALERTS.map(([, h]) => h),
+];
 
 const MINUTE = 60_000;
 const KEEP_MINUTES = 15;
@@ -83,9 +98,19 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
             (v) => v.labels.reason === 'rate-limited' && v.labels.kind !== 'unknown',
           ),
         ),
+      extractionStarted: sum(values('extraction_runs_started_total')),
+      extractionDeferred: sum(values('extraction_runs_deferred_total')),
+      extractionFailed: sum(
+        values('extraction_runs_total').filter((v) => v.labels.end === 'failed'),
+      ),
+      extractionStuck: sum(values('extraction_stuck_recovered_total')),
       histograms,
     };
   }
+
+  /** Observations of one histogram over the window. */
+  const observed = (w: { from: Sample; to: Sample }, name: string) =>
+    (w.to.histograms.get(name)?.count ?? 0) - (w.from.histograms.get(name)?.count ?? 0);
 
   /** The sample at least `minutes` old (or the oldest kept), against the newest. */
   const window = (minutes: number) => {
@@ -149,6 +174,28 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       // U12 (R-01): a lost event is not recovered by a check, so any loss fires.
       const lost = five ? five.to.pushLost - five.from.pushLost : 0;
       line('ingestion_push_changes_lost', 'P3', lost > 0, lost);
+      // U9 (monitoring design, Alerts).
+      const rise = (
+        k: 'extractionStarted' | 'extractionDeferred' | 'extractionFailed' | 'extractionStuck',
+      ) => (fifteen ? fifteen.to[k] - fifteen.from[k] : 0);
+      for (const [name, histogram, threshold] of EXTRACTION_SLO_ALERTS) {
+        const enough =
+          fifteen !== undefined && observed(fifteen, histogram) >= EXTRACTION_MIN_COUNT;
+        const p = fifteen && enough ? p95(fifteen, histogram) : 0;
+        line(name, 'P2', p > threshold, p === Infinity ? 3600 : p);
+      }
+      const started = rise('extractionStarted');
+      const deferredRatio = started > 0 ? rise('extractionDeferred') / started : 0;
+      line(
+        'extraction_deferring',
+        'P2',
+        started >= EXTRACTION_MIN_COUNT && deferredRatio > 0.05,
+        deferredRatio,
+      );
+      const failedRuns = rise('extractionFailed');
+      line('extraction_failing', 'P2', failedRuns > 5, failedRuns);
+      const stuck = rise('extractionStuck');
+      line('extraction_stuck', 'P3', stuck > 0, stuck);
       // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
       const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
       if (overdue) {

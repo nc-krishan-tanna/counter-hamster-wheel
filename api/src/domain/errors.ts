@@ -86,6 +86,18 @@ export const PROBLEMS = {
     title: 'Conversation full',
     detail: 'This conversation has reached 200 messages; start a new one.',
   },
+  // U9 (C1 additive, BR6.7, NFR10.2): an extraction run or statement in the wrong state, and a
+  // document lease that lapsed or was taken over.
+  'extraction-conflict': {
+    status: 409,
+    title: 'Extraction conflict',
+    detail: 'This extraction run, statement or subject is not in a state for this.',
+  },
+  'lease-lost': {
+    status: 409,
+    title: 'Lease lost',
+    detail: 'This extraction run no longer holds its document; nothing was written.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',

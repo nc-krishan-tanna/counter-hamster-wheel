@@ -24,6 +24,7 @@ import type {
   PageCommitBody,
   StartAnswer,
 } from './wire.ts';
+import { backfillPriority, CONTENT_BACKFILL, CONTENT_CHANGED } from '../jobs/content-queues.ts';
 
 /** BR6.1: text is kept under discard until extraction releases it, at most 7 days. */
 export const DISCARD_TEXT_DAYS = 7;
@@ -31,27 +32,62 @@ export const DISCARD_TEXT_DAYS = 7;
 export const ALL_SKIPPED_MIN = 3;
 
 export const CONNECTION_SYNC = 'connection.sync';
-export const CONTENT_CHANGED = 'content.changed';
+export { backfillPriority, CONTENT_BACKFILL, CONTENT_CHANGED };
 
-/** BR3.6: one `content.changed` per new version, keyed `sourceDocumentId:contentHash` (C3). */
+/** What started the content a `content.changed` or `content.backfill` job carries (U9, C3). */
+export type ContentTrigger = SyncTrigger | 'upload';
+
+/**
+ * BR3.6: one job per new version, keyed `sourceDocumentId:contentHash` (C3). U9: a first sync's
+ * versions go to `content.backfill` at their `backfillPriority`; the rest to `content.changed`;
+ * both payloads carry the trigger.
+ */
 export async function publishChanged(
   c: Pick<IngestionCore, 'queue'>,
   trx: OrgTransaction,
   connectionId: string,
   changed: readonly repo.ChangedVersion[],
+  o: { trigger: ContentTrigger; backfill: boolean },
 ) {
   for (const v of changed)
     await c.queue.enqueue(
       trx,
-      CONTENT_CHANGED,
+      o.backfill ? CONTENT_BACKFILL : CONTENT_CHANGED,
       {
         sourceDocumentId: v.sourceDocumentId,
         connectionId,
         contentHash: v.contentHash,
         changedAt: v.changedAt.toISOString(),
+        trigger: o.trigger,
       },
-      { idempotencyKey: `${v.sourceDocumentId}:${v.contentHash}` },
+      {
+        idempotencyKey: `${v.sourceDocumentId}:${v.contentHash}`,
+        ...(o.backfill ? { priority: backfillPriority(v.changedAt) } : {}),
+      },
     );
+}
+
+/**
+ * U9 (performance requirements NFR1.5): a first sync is backfill, and so is its continuation;
+ * everything else is everyday content.
+ */
+async function isBackfill(
+  trx: OrgTransaction,
+  run: { syncRunId: string; connectionId: string; trigger: SyncTrigger; startedAt: Date },
+) {
+  if (run.trigger === 'first-run') return true;
+  if (run.trigger !== 'continuation') return false;
+  const origin = await trx
+    .selectFrom('sync_runs')
+    .select('trigger')
+    .where('connection_id', '=', run.connectionId)
+    .where('trigger', '<>', 'continuation')
+    .where('sync_run_id', '<>', run.syncRunId)
+    .where('started_at', '<=', run.startedAt)
+    .orderBy('started_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return origin?.trigger === 'first-run';
 }
 
 export function createSyncService(c: IngestionCore) {
@@ -304,7 +340,10 @@ export function createSyncService(c: IngestionCore) {
           entries,
           ...(body.nextCursor !== null ? { nextCursor: body.nextCursor } : {}),
         });
-        await publishChanged(c, trx, run.connectionId, changed);
+        await publishChanged(c, trx, run.connectionId, changed, {
+          trigger: run.trigger,
+          backfill: await isBackfill(trx, run),
+        });
         return { changed: changed.length };
       });
       if (dropped.length > 0)

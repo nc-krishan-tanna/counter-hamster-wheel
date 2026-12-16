@@ -25,6 +25,9 @@ describe('isolation check: job types', () => {
       'source.retention',
       'source.orphan-cleanup',
       'content.changed',
+      // U9: the hourly backlog check and the first-sync backfill queue.
+      'extraction.backlog-check',
+      'content.backfill',
       // U13: the two export jobs.
       'export.scan',
       'export.import',

@@ -20,6 +20,10 @@ export const JOB_TYPES: readonly string[] = [
   'source.orphan-cleanup',
   // C3: published by U8 for every new source document version, consumed by U9 (Extraction).
   'content.changed',
+  // U9 (BR2.3, reliability design): the hourly look for stuck or unqueued extraction runs.
+  'extraction.backlog-check',
+  // U9 (C3, PD1): a connection's first sync, published by U8 and read by U9 after everyday work.
+  'content.backfill',
   // U13 (C3): an uploaded ChatGPT export's scan and import, run by the worker's export pool.
   'export.scan',
   'export.import',
@@ -44,6 +48,10 @@ export const QUEUE_OPTIONS: Readonly<Record<string, Omit<PgBoss.Queue, 'name' | 
   'proposal.reassess': { expireInSeconds: 300 },
   // U14 reliability design: batches of 200; a crash leaves the rest for the rerun.
   'conversation.expire': { expireInSeconds: 900 },
+  // U9 reliability design (Lease): a run of 3 batches fits well inside 15 minutes; the lease
+  // and the backlog check cover a worker that dies mid-run.
+  'content.changed': { expireInSeconds: 900 },
+  'content.backfill': { expireInSeconds: 900 },
 };
 
 export const deadLetterQueue = (type: string) => `${type}.dead`;
@@ -56,9 +64,15 @@ export async function ensureQueue(
 ) {
   const dead = deadLetterQueue(type);
   if (!(await boss.getQueue(dead))) await boss.createQueue(dead, { name: dead });
-  if (!(await boss.getQueue(type))) {
-    await boss.createQueue(type, { ...QUEUE_DEFAULTS, ...options, name: type, deadLetter: dead });
-  }
+  const queue = { ...QUEUE_DEFAULTS, ...options, name: type, deadLetter: dead };
+  const existing = await boss.getQueue(type);
+  if (!existing) await boss.createQueue(type, queue);
+  // U9: an upgraded queue takes its new options (content.changed's 900-second expiry).
+  else if (
+    options.expireInSeconds !== undefined &&
+    existing.expireInSeconds !== options.expireInSeconds
+  )
+    await boss.updateQueue(type, queue);
 }
 
 /**

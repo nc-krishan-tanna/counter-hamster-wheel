@@ -25,7 +25,12 @@ import { createSyncService } from './sync-service.ts';
 export type { IngestionDeps } from './core.ts';
 export { purgeRawContent } from './content-jobs.ts';
 export { createObjectStore } from './object-store.ts';
-export { registerIngestionInternalRoutes } from './internal-routes.ts';
+export {
+  idParam,
+  organisationOf,
+  parseBody,
+  registerIngestionInternalRoutes,
+} from './internal-routes.ts';
 export { registerIngestionRoutes } from './routes.ts';
 export { startIngestionScheduler } from './scheduler.ts';
 

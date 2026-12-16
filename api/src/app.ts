@@ -67,6 +67,13 @@ import {
   type LogoStore,
   type WebAdmin,
 } from './web-admin/services.ts';
+import {
+  createExtraction,
+  createExtractionMetrics,
+  registerExtractionInternalRoutes,
+  registerExtractionSettingsRoutes,
+  type Extraction,
+} from './extraction/index.ts';
 import { expectedOrigin } from './access/origin.ts';
 import { sendWebResponse, toWebRequest } from './web-request.ts';
 
@@ -80,6 +87,8 @@ declare module 'fastify' {
     registeredRoutes: string[];
     alerts: Alerts;
     assessImpact: ImpactAssessment['assess'];
+    /** U9: the backlog-check runner in main.ts uses this same service. */
+    extraction: Extraction;
   }
 }
 
@@ -388,6 +397,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     attention: createAttention({ db: deps.db, now: services.now }),
     confirmations: createConfirmations({ db: deps.db }),
   });
+
+  // U9: extraction's internal routes for the worker, and the Admin's cap and status.
+  const extraction = createExtraction({
+    db: deps.db,
+    queue: services.queue,
+    notify: services.notify,
+    metrics: createExtractionMetrics(metrics.registry),
+    now: services.now,
+  });
+  app.decorate('extraction', extraction);
+  registerExtractionInternalRoutes(app, extraction);
+  registerExtractionSettingsRoutes(app, extraction);
 
   // U8: the worker's internal ingestion routes.
   if (deps.ingestion) {

@@ -151,6 +151,12 @@ export function validateShape(input: ShapeInput): {
     else if (text(source.title).length > 200) add(`sources[${i}].title`, 'At most 200 characters.');
     if (source?.url !== undefined && !isHttpUrl(source.url))
       add(`sources[${i}].url`, 'Must be an http or https address.');
+    // U9 BR6.2: the passage a statement came from.
+    if (
+      source?.excerpt !== undefined &&
+      (typeof source.excerpt !== 'string' || source.excerpt.length > 1000)
+    )
+      add(`sources[${i}].excerpt`, 'At most 1000 characters.');
   }
   for (const list of ['addLinks', 'removeLinks'] as const) {
     for (const [i, link] of (c[list] ?? []).entries()) {
@@ -172,6 +178,7 @@ export function validateShape(input: ShapeInput): {
     out.sources = c.sources.map((s) => ({
       title: text(s.title),
       ...(s.url ? { url: s.url } : {}),
+      ...(s.excerpt ? { excerpt: s.excerpt.trim() } : {}),
     }));
   if (c.addLinks)
     out.addLinks = c.addLinks.map((l) => ({ toItemId: l.toItemId, linkType: l.linkType }));

@@ -107,6 +107,17 @@ const admin = (extra = {}) =>
       },
     },
     'GET /v1/settings/ai-model': { body: { configured: false, notice: 'Not set up' } },
+    // U9: the AI tab also shows extraction's status.
+    'GET /v1/settings/ai/extraction-status': {
+      body: {
+        waiting: [],
+        oldestWaitingSince: null,
+        waitingOverDay: false,
+        backfillLeft: 0,
+        passagesToday: 0,
+        dailyPassageCap: 2000,
+      },
+    },
     'GET /v1/organisation/support-access': { body: { entries: [], nextCursor: null } },
     ...extra,
   });
