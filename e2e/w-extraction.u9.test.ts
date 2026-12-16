@@ -196,17 +196,24 @@ describe('U9: extraction through the containers', () => {
 
   it.skipIf(hosted)(
     'the run waits as not-configured and the text stays held from the purge',
-    () => {
-      const row = psql(
-        `SELECT r.status || ':' || coalesce(r.last_defer_reason, '') || ':' || (v.text_ref IS NOT NULL)
-         FROM extraction_runs r
-         JOIN source_documents d ON d.source_document_id = r.source_document_id
-         JOIN source_document_versions v
-           ON v.source_document_id = d.source_document_id AND v.content_hash = r.content_hash
-        WHERE r.source_document_id = '${docId}'`,
+    async () => {
+      // The status check above can pass on an earlier test's upload, so wait for this upload's own run.
+      const row = await until(
+        async () =>
+          psql(
+            `SELECT r.status || ':' || coalesce(r.last_defer_reason, '') || ':' || (v.text_ref IS NOT NULL)
+             FROM extraction_runs r
+             JOIN source_documents d ON d.source_document_id = r.source_document_id
+             JOIN source_document_versions v
+               ON v.source_document_id = d.source_document_id AND v.content_hash = r.content_hash
+            WHERE r.source_document_id = '${docId}'`,
+          ),
+        (v) => v === 'waiting:not-configured:true',
+        120,
       );
       expect(row).toBe('waiting:not-configured:true');
     },
+    130_000,
   );
 
   it.skipIf(hosted)('/alerts lists the U9 lines', () => {
