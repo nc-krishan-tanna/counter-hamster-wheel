@@ -20,7 +20,7 @@ A real database deadline, not a timer race. `api/src/db/with-organisation.ts` ga
 
 ## PD5 Load check (NFR4.1)
 
-`test/load/u3-paths.txt` gains `api/src/mcp/` so the U3 read-load job runs when this code changes; `test/load/u3.load.ts` (the API read load test, not U13's worker memory test) gains an MCP scenario: 20 agents × 270 `search_knowledge` calls a minute (90% of the `mcpRead` cap) for 2 minutes, asserting p95 under 1 s, no 5xx and no `rate-limited` results.
+`test/load/u3-paths.txt` gains `api/src/mcp/` so the U3 read-load job runs when this code changes; `test/load/u3.load.ts` (the API read load test, not U13's worker memory test) gains an MCP scenario: 20 agents × 30 `search_knowledge` calls a minute (everyday load, 10 a second; changed from 270 after the first CI run) for 2 minutes, asserting p95 under 1 s, no 5xx and no `rate-limited` results.
 
 ## Summary
 

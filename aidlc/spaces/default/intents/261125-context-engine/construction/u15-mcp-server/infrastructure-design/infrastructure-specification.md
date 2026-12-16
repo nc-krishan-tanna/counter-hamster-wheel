@@ -10,7 +10,7 @@ Upstream: `nfr-design/logical-components.md`, `nfr-design/security-design.md`, `
 | Database | No migration and no new table. `mcp_read` rows land in the existing `rate_limit_counters` table (pruned by the existing `deleteOldCounters` run from the scheduler). |
 | Environment variables | None. Agent keys are made by Admins at run time; only their hashes are stored (U2). |
 | Network | Unchanged: agents reach `https://<organisation address>/mcp` over TLS through Caddy. |
-| Resources | `api` memory and CPU limits unchanged: the MCP load (20 agents × 270 calls a minute) is checked by the U3 read-load job (PD5). |
+| Resources | `api` memory and CPU limits unchanged: the everyday MCP load (20 agents × 30 calls a minute) is checked by the U3 read-load job (PD5). |
 | Data location | No new stored data (NFR15). |
 
 ## Connecting an agent (shown in Settings → AI agents after creating a key, and added to `deploy/README.md` by this unit's code generation)

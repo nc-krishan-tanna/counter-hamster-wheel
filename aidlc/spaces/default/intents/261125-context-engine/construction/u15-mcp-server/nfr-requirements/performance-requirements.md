@@ -9,7 +9,7 @@ Upstream: `functional-design/functional-spec.md`, `functional-design/rules.md` (
 | NFR2.3 | Building the per-request server is cheap | Building the server and its role's tool list adds under 10 ms per request (p95) | unit timing test over 1,000 builds |
 | NFR2.5 | Every tool has a deadline | Read tools and `propose_change` stop at 10 s with `isError` `unavailable`; `ask` at U14's 28 s |  unit test with a slow fake |
 | NFR2.4 | `tools/list` and `initialize` are quick | Within 200 ms at p95 (no database call beyond the key lookup) | integration test |
-| NFR4.1 | Fits the reference host | 20 agents each at the read limit (300 calls a minute, up to 600 in one minute across a fixed-window boundary) together add under 15% CPU to `api` and keep the limiter's database writes (about 100 a second at worst) inside Postgres's headroom on the reference host | U13 load test path list gains `api/src/mcp/` |
+| NFR4.1 | Fits the reference host | Everyday agent load, 20 agents × 30 search calls a minute (10 a second), keeps read tools under 1 s at p95 on the reference host. The 300-a-minute per-agent limit is a safety cap for a runaway agent, not a load every agent is sized to make at once (changed 2026-12-16 after the CI load run: 90 a second queued to a 66 s p95; the person chose everyday load) | U13 load test path list gains `api/src/mcp/` |
 
 ## Summary
 

@@ -9,6 +9,7 @@
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
+- 2026-12-16T13:10:00Z — after PR #28's first CI run the MCP load scenario (plan Step 11) dropped from 20 × 270 to 20 × 30 calls a minute: 90 a second queued to a 66 s p95 on the CI runner (about 57 a second served). The person chose everyday load; the 300-a-minute per-agent cap stays as a runaway-agent limit. NFR4.1, PD5 and the infrastructure records updated. Also `scripts/test/check-isolation.u1.test.ts` now expects `ask` in the tool list.
 - 2026-12-16T12:00:00Z — the MCP server receives `limits.read` and `limits.answer` functions built in `app.ts` instead of the database handle: the C7 lint rule forbids `api/src/mcp/**` from naming `Db`. Same behaviour.
 - 2026-12-16T12:00:00Z — the route isolation test is named `isolation: GET /v1/service-accounts`, the form `scripts/check-isolation.ts` requires, not `isolation: route GET …`.
 - 2026-12-16T12:00:00Z — `test/load/u3-paths.txt` gains only `api/src/mcp/**`; `api/src/db/**` and `api/src/access/**` already cover the two other files the plan names.
