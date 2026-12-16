@@ -120,6 +120,7 @@ paths:
   /users/{userId}:
     patch: { tags: [identity], summary: Change role or deactivate (Admin), operationId: updateUser }
   /service-accounts:
+    get: { tags: [identity], summary: "AI agent accounts, active first then newest, at most 200; never a key (Admin; U15)", operationId: listServiceAccounts }
     post: { tags: [identity], summary: Create a service account for an AI agent or tool (Admin), operationId: createServiceAccount }
   /settings/organisation:
     get: { tags: [settings], operationId: getOrgSettings }
@@ -371,6 +372,8 @@ components:
 
 **C1 updated by U9's Code Generation (2026-12-15)** from `construction/u9-extraction/functional-design/functional-spec.md` ("Contract changes") and `../nfr-design/security-design.md`. All additive inside `/v1`; `api/openapi/v1.yaml` is the full document (the OpenAPI breaking-change check reports no errors). Proposals (U6's tag): each `changes.sources` entry gains `excerpt` (string, at most 1,000 characters, optional); `POST /proposals` accepts `unsure` (boolean) and `reRaisedFrom` (a proposal id) only from the organisation's extraction service account (`403 forbidden` for anyone else; `409 extraction-conflict` when `reRaisedFrom` is not a rejected extracted proposal); proposal reads gain `unsure`, `reRaisedFrom` and, on `GET /proposals/{proposalId}`, `sightings: { count, sources? }` with `sources` (`title`, `url`, `excerpt`, `seenAt`) only for Admins, the proposal's user or group parties and, when the Approver and Admin pool reviews, Approvers. Items (U3's tag): `GET /items/{itemId}` gains `placesSeen` (everyone who can read the item) and `sightings` (Admins and the item's owners only). Search (U14's tag): each `SearchResult` gains `placesSeen`, and seen items rank a little higher (rank times `LEAST(1.3, 1 + 0.1 ln(1 + placesSeen))`); `Citation` is unchanged. Settings (tag `settings`, owner U9, Admin only): `GET /settings/ai/extraction-status` (`{ waiting: [{ reason, count }], oldestWaitingSince, waitingOverDay, backfillLeft, passagesToday, dailyPassageCap }`), `GET /settings/ai/extraction` and `PUT /settings/ai/extraction` (`{ dailyPassageCap }`, whole number 0 to 100,000, default 2,000; `422` outside). Notification kinds gain `extraction-waiting`. The problem `code` list gains `extraction-conflict` (`409`) and `lease-lost` (`409`). On the internal address only, worker credential and `X-Organisation-Id` (internal tag `extraction`, owner U9, not in the public file, each with an isolation test): `POST /internal/extraction/runs`, `POST /internal/extraction/runs/{runId}/claim`, `.../renew`, `.../reservations`, `.../pause`, `.../batches` and `.../finish`; `GET /internal/extraction/source-documents/{sourceDocumentId}/read-passages`; `POST /internal/extraction/sightings`; `GET /internal/extraction/proposals/nearby?targetItemId=<id>|new&fingerprint=<sha256>` (fingerprint optional). Bodies are strict (`422` for unknown fields); another organisation's run or document is `404`; a wrong state is `409 extraction-conflict` and a lapsed lease `409 lease-lost` (BR6.7).
 
+**C1 and C2 updated by U15's Code Generation (2026-12-16)** from `construction/u15-mcp-server/functional-design/functional-spec.md` ("Contract changes (additive)") and `../nfr-design/security-design.md`. C1 (additive inside `/v1`; `api/openapi/v1.yaml` is the full document): `GET /service-accounts` (Admin, tag `identity`; `403 forbidden` for every other role and for service accounts) answers `{ serviceAccounts: [{ serviceAccountId, name, role: Reader | Contributor, status: active | deactivated, createdAt, createdBy }] }`, agent-purpose accounts only (never the extraction account), active first then newest first, at most 200, never a key. C2 (see the section below): `tools/list` depends on the agent's role (`propose_change` for Contributors only; a Reader's call to it gets the library's unknown-tool `isError` result and nothing is stored); `ask` is built, input `question` 1 to 2,000 characters, output `{ status: answered | no-match | unavailable, answer?, citations: [{ itemId, title, owners, sources, freshness, pendingChange, url }], results? }` (no gap offer), sharing the organisation's 60 answers a minute; tool errors may carry `retryAfter` (seconds) beside `rate-limited`; each agent may make 300 read-tool calls a minute; the tools other than `ask` stop after a 10-second database deadline with `dependency-unavailable`; refusals of the credential or the organisation are HTTP problems before any MCP message is read, not `isError`.
+
 **C1 rules every unit follows:**
 - **Versioning (Q3).** Major version in the path. Inside `/v1` only additive changes: new paths, new optional fields, new enum values. Consumers ignore unknown fields and treat unknown enum values as "other". A breaking change needs `/v2`, and `/v1` is kept for at least one release after `/v2` ships, with a `Deprecation` header and a `Sunset` date.
 - **Errors (Q5).** Every non-2xx response is `application/problem+json` with a stable `code` from the list above. Item or source content never appears in `detail` (NFR6).
@@ -384,7 +387,7 @@ components:
 
 ### C2 MCP server
 
-AI agents use MCP, served by U15 inside `api` at `/mcp` on the organisation's own address (Streamable HTTP). Each agent authenticates with a service-account bearer token that belongs to one organisation; the account's role limits every tool, and Readers cannot propose (FR7.4, FR11.5). A token used at another organisation's address, or for a suspended organisation, is refused (`isError` with `not-found` or `organisation-suspended`). MCP tools are thin wrappers over C1 operations, so the rules above (errors, idempotency, role checks) apply unchanged.
+AI agents use MCP, served by U15 inside `api` at `/mcp` on the organisation's own address (Streamable HTTP). Each agent authenticates with the bearer key of an agent-purpose service account that belongs to one organisation; the account's role decides the tools it is offered, and Readers cannot propose (FR7.4, FR11.5). Refusals of the credential or the organisation are HTTP problems raised before any MCP message is read (U15 corrects the earlier `isError` wording): no, an unknown or a revoked key, or a person's session, `401 unauthenticated`; the extraction account or a system token `403 forbidden`; a key used at another organisation's address `404 not-found`; a suspended organisation `403 organisation-suspended`; a body over 1 MB `413 payload-too-large`. MCP tools are thin wrappers over C1 operations, so the rules above (errors, idempotency, role checks) apply unchanged.
 
 ```yaml
 mcp:
@@ -404,14 +407,17 @@ mcp:
       input: { itemId: string }
     - name: ask
       maps_to: POST /v1/query/answers
-      input: { question: string }
-      output: "answer with citations; every claim marked approved or pending (FR7.2)"
+      input: { question: "string, 1 to 2,000 characters" }
+      output: "status (answered | no-match | unavailable), answer?, citations[]: itemId, title, owners, sources, freshness, pendingChange, url; results[] (search results) when not answered; no gap offer (FR7.2, U15)"
+      limit: "shares the organisation's 60 answers a minute with people (U14 LIMITS.askAnswer)"
     - name: propose_change
       maps_to: POST /v1/proposals
       input: { kind: string, reason: string, changes: array, idempotencyKey: string }
       output: "proposalId and status open; origin recorded as agent (FR7.3)"
-      requires_role: Contributor
-  errors: "tool errors return isError true with the C1 problem code and title"
+      requires_role: "Contributor (U15: not offered to Readers; a call gets the unknown-tool isError result)"
+  tools_by_role: { Reader: [search_knowledge, get_item, get_item_links, ask], Contributor: [search_knowledge, get_item, get_item_links, ask, propose_change] }
+  limits: "300 read-tool calls a minute per agent; tools other than ask stop at a 10-second database deadline (dependency-unavailable) (U15)"
+  errors: "tool errors return isError true with the C1 problem code and title, and retryAfter (seconds) with rate-limited (U15); credential and organisation refusals are HTTP problems, not isError"
   versioning: "tool names and inputs follow the C1 additive-only rule; a breaking change adds a new tool name"
 ```
 

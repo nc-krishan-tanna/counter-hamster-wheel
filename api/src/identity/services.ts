@@ -48,6 +48,7 @@ export async function loadPrincipal(
         id: who.id,
         role: a.role,
         organisationId: who.organisationId,
+        purpose: a.purpose,
       };
     }
     const r = await repo.principalRecord(trx, who.id);
@@ -538,6 +539,12 @@ export async function createServiceAccount(
   });
   // BR4.2: the only time the token is returned; only its hash is stored.
   return { serviceAccountId, name: input.name, role: input.role, token };
+}
+
+/** U15 BR4.1: Settings → AI agents (Admin only). */
+export async function listServiceAccounts(d: ServiceDeps, actor: Principal) {
+  admin(actor);
+  return { serviceAccounts: await inOrg(d, actor, (trx) => repo.listAgentAccounts(trx)) };
 }
 
 export async function revokeServiceAccount(

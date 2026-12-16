@@ -1,6 +1,6 @@
 /**
- * S9 and S17 Settings (WF5), Admins only: tabs for Connections, People and roles, Privacy,
- * AI model, Brand, Background jobs and, on the hosted service, Support access.
+ * S9 and S17 Settings (WF5), Admins only: tabs for Connections, People and roles, AI agents (U15),
+ * Privacy, AI model, Brand, Background jobs and, on the hosted service, Support access.
  */
 import { Tabs } from 'radix-ui';
 import { isAdmin, useApp } from '../../app/context.ts';
@@ -9,6 +9,7 @@ import { ErrorText } from '../../components/ui/field.tsx';
 import { useResource } from '../../lib/use-resource.ts';
 import { problemMessage } from '../../problem-message.ts';
 import { ExtractionPanel } from '../extraction/ExtractionPanel.tsx';
+import { AgentsTab } from './AgentsTab.tsx';
 import { ConnectionsTab } from './ConnectionsTab.tsx';
 import { AiModelForm } from './forms.tsx';
 import {
@@ -44,6 +45,7 @@ export function SettingsPage() {
   const tabs: [string, string, () => React.ReactNode][] = [
     ['connections', 'Connections', () => <ConnectionsTab />],
     ['people', 'People and roles', () => <PeopleTab />],
+    ['agents', 'AI agents', () => <AgentsTab />],
     [
       'privacy',
       'Privacy',

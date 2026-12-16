@@ -32,6 +32,8 @@ export const LIMITS = {
   scenarioRun: { name: 'scenario_run', windowSeconds: 60, max: 10 },
   // U14 (NFR5.7): answers and conversation messages per organisation; search is not counted.
   askAnswer: { name: 'ask_answer', windowSeconds: 60, max: 60 },
+  // U15 (SD4, NFR5.8): MCP read tool calls per agent account; `ask` counts in `askAnswer`.
+  mcpRead: { name: 'mcp_read', windowSeconds: 60, max: 300 },
   // U6 (NFR5.x): per organisation, so one busy client cannot starve the rest.
   proposalRaise: { name: 'proposal_raise', windowSeconds: 60, max: 600 },
   draftWrite: { name: 'draft_write', windowSeconds: 60, max: 120 },

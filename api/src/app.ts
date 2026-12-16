@@ -27,6 +27,7 @@ import {
 } from './impact-assessment/index.ts';
 import { createSimulation, registerSimulationRoutes } from './simulation/index.ts';
 import { createKnowledgeQuery, registerQueryRoutes } from './query/index.ts';
+import { limitAnswer } from './query/limit.ts';
 import { registerProposalRoutes } from './proposals/index.ts';
 import type { Principal } from './access/principal.ts';
 import { enforceRouteClasses, pipelineHook, TRUSTED_PROXIES } from './access/pipeline.ts';
@@ -416,21 +417,46 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     registerIngestionRoutes(app, deps.ingestion);
   }
 
+  // U15 SD4: MCP's limits, built here so the MCP module never holds the database handle (C7).
+  const mcpLimits = {
+    async read(principal: Principal) {
+      const hit = await hitLimit(deps.db, LIMITS.mcpRead, principal.id);
+      if (hit.allowed) return;
+      metrics.rateLimited.inc({ limit: LIMITS.mcpRead.name });
+      throw Object.assign(new ProblemError('rate-limited'), { retryAfter: hit.retryAfterSeconds });
+    },
+    answer: (principal: Principal) => limitAnswer(deps.db, principal),
+  };
+
   // MCP is for agents' bearer tokens (C2).
   app.post(
     '/mcp',
     { config: { routeClass: 'org-signed-in', action: 'read' } },
     async (request, reply) => {
       const principal = request.principal;
-      if (!principal || principal.kind !== 'service-account')
-        throw new ProblemError('unauthenticated');
+      // U15 SD2 (BR1.3): only agent-purpose keys; the extraction account and system principals
+      // (no purpose) are refused. Counted and logged without the credential.
+      const refuse = (reason: 'unauthenticated' | 'not-agent') => {
+        metrics.mcpRefused.inc({ reason });
+        request.log.warn(
+          { event: 'mcp_refused', reason, organisationId: request.organisation?.organisationId },
+          'mcp refused',
+        );
+        return new ProblemError(reason === 'unauthenticated' ? 'unauthenticated' : 'forbidden');
+      };
+      if (!principal || principal.kind !== 'service-account') throw refuse('unauthenticated');
+      if (principal.purpose !== 'agent') throw refuse('not-agent');
       const response = await handleMcpRequest(
         ctx,
         principal,
-        itemUrlOf(request),
+        {
+          query: knowledgeQuery,
+          itemUrl: itemUrlOf(request),
+          limits: mcpLimits,
+          log: (line) => request.log.info(line, 'mcp tool'),
+        },
         toWebRequest(request),
         request.body,
-        knowledgeQuery,
       );
       return sendWebResponse(reply, response);
     },

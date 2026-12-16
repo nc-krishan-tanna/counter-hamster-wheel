@@ -3,6 +3,7 @@ api/src/db/**
 db/src/migrations/**
 api/src/routes/v1.ts
 api/src/access/**
+api/src/mcp/**
 compose.yaml
 package-lock.json
 test/load/**

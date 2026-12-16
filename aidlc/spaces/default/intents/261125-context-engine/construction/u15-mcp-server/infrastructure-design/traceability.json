@@ -1,0 +1,176 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u15-mcp-server",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR2.5",
+    "NFR4.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR5.1",
+    "NFR5.11",
+    "NFR6.1",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR14.2",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.7",
+    "NFR5.10",
+    "NFR4.2",
+    "NFR4.4",
+    "NFR4.3",
+    "NFR10.1",
+    "NFR10.5",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "cicd-pipeline load-u3"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "infrastructure-specification Resources; cicd-pipeline load-u3"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "infrastructure-specification Network (Fastify default limit, no change)"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "monitoring-design logs"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "cicd-pipeline checks (isolation)"
+    },
+    {
+      "id": "NFR14.2",
+      "status": "OK",
+      "target": "cicd-pipeline checks (isolation)"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "infrastructure-specification Services"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "infrastructure-specification Database"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "monitoring-design health"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "N/A",
+      "target": "application code in api; no infrastructure change (see nfr-design)"
+    }
+  ]
+}

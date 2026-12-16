@@ -7,6 +7,11 @@
  *   npx vitest run --coverage.enabled=false test/load/u3.load.ts
  *
  * A missed target fails the test, which fails the `load-u3` CI job and blocks the merge.
+ *
+ * U15 (PD5, NFR4.1) adds the MCP scenario: everyday agent load, 20 agents each calling
+ * `search_knowledge` 30 times a minute (10 a second in all) for 2 minutes, at p95 under 1 s, with
+ * no server error and no `rate-limited` result. The 300-a-minute per-agent limit is a safety cap
+ * for a runaway agent, not a load this host is sized to serve from every agent at once.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,7 +36,13 @@ const TARGETS = {
   apply: 0.5,
   mapFirstPage: 2,
   wholeMap: 5,
+  mcpSearch: 1,
 };
+
+/** U15 PD5: the MCP read scenario. */
+const MCP_AGENTS = 20;
+const MCP_CALLS_PER_MINUTE = 30;
+const MCP_MINUTES = 2;
 
 const p95 = (samples: number[]) => {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -165,6 +176,65 @@ describe('U3 at 10,000 items', () => {
     });
   }, 600_000);
   afterAll(() => f?.close());
+
+  it('U15 PD5: 20 agents × 30 search_knowledge calls a minute for 2 minutes, p95 under 1 s', async () => {
+    const tokens: string[] = [];
+    for (let a = 0; a < MCP_AGENTS; a += 1) {
+      const res = await f.call({
+        method: 'POST',
+        url: '/v1/service-accounts',
+        cookie,
+        body: { name: `Load agent ${a}`, role: 'Reader' },
+      });
+      if (res.statusCode !== 201) throw new Error(`create agent ${res.statusCode}`);
+      tokens.push((res.json() as { token: string }).token);
+    }
+    const words = ['invoice', 'travel refund', 'payroll rule', 'supplier contract', 'discount'];
+    const interval = 60_000 / MCP_CALLS_PER_MINUTE;
+    const perAgent = MCP_CALLS_PER_MINUTE * MCP_MINUTES;
+    const seconds: number[] = [];
+    const failures: string[] = [];
+    const started = performance.now();
+    const one = async (token: string, i: number) => {
+      const t0 = performance.now();
+      const res = await f.call({
+        method: 'POST',
+        url: '/mcp',
+        token,
+        headers: {
+          accept: 'application/json, text/event-stream',
+          'content-type': 'application/json',
+        },
+        body: {
+          jsonrpc: '2.0',
+          id: i,
+          method: 'tools/call',
+          params: { name: 'search_knowledge', arguments: { query: words[i % 5] } },
+        },
+      });
+      seconds.push((performance.now() - t0) / 1000);
+      if (res.statusCode >= 500) failures.push(`status ${res.statusCode}`);
+      else if (res.body.includes('rate-limited')) failures.push('rate-limited');
+    };
+    // Each agent paces its own calls; calls overlap when one is slower than the interval.
+    await Promise.all(
+      tokens.map(async (token, a) => {
+        const calls: Promise<void>[] = [];
+        for (let i = 0; i < perAgent; i += 1) {
+          const due = started + (a / MCP_AGENTS + i) * interval;
+          const wait = due - performance.now();
+          if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+          calls.push(one(token, i));
+        }
+        await Promise.all(calls);
+      }),
+    );
+    const s = p95(seconds);
+    console.log(`MCP search p95 ${s.toFixed(3)} s over ${seconds.length} calls`);
+    expect(failures).toEqual([]);
+    expect(seconds).toHaveLength(MCP_AGENTS * perAgent);
+    expect(s).toBeLessThan(TARGETS.mcpSearch);
+  }, 300_000);
 
   it('NFR2.1: search within 1 s at p95', async () => {
     const words = ['invoice', 'travel refund', 'payroll rule', 'supplier contract', 'discount'];

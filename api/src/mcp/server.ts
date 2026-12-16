@@ -1,13 +1,16 @@
 /**
- * The MCP server (C2): three tools at /mcp over Streamable HTTP, thin wrappers over the same
- * domain operations as /v1, so their rules (organisation, roles, validation) apply unchanged.
- * Stateless: one server per request, no session kept in the process (NFR4.1).
+ * The MCP server (C2): tools at /mcp over Streamable HTTP, thin wrappers over the same domain
+ * operations as /v1, so their rules (organisation, roles, validation) apply unchanged.
+ * Stateless: one server per request, no session kept in the process (NFR4.1). U15: the tools
+ * offered depend on the agent's role (BR1.1), `ask` relays U14's answer (BR2.1), and every call is
+ * limited, given a database deadline, timed with a bounded outcome and logged without its words.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import type { RouteContext } from '../app.ts';
 import type { Principal } from '../access/principal.ts';
+import { statementTimeoutMs } from '../db/with-organisation.ts';
 import { ProblemError, problemBody } from '../domain/errors.ts';
 import type { ProposalInput } from '../domain/propose.ts';
 import type { KnowledgeQuery } from '../query/index.ts';
@@ -19,7 +22,23 @@ export const TOOL_NAMES = [
   'get_item',
   'get_item_links',
   'propose_change',
+  // U15 (BR2.1).
+  'ask',
 ] as const;
+type ToolName = (typeof TOOL_NAMES)[number];
+
+/** U15 PD3 (NFR2.5): the per-statement database deadline of every tool but `ask`. */
+const TOOL_DEADLINE_MS = 10_000;
+/** U15 OD1: the outcome label's values; any other problem code is `other`. */
+const OUTCOMES = new Set([
+  'rate-limited',
+  'forbidden',
+  'not-found',
+  'validation-failed',
+  'dependency-unavailable',
+  'internal',
+]);
+const READ_TOOLS = new Set<ToolName>(['search_knowledge', 'get_item', 'get_item_links']);
 
 /** U3: a built-in or organisation type key (BR1.1). */
 const typeKey = z.string().regex(/^[a-z][a-z0-9-]{1,39}$/);
@@ -29,43 +48,100 @@ const linkRef = z.object({ toItemId: z.string().max(64), linkType: z.string().ma
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
 
-/** U14 (C2, no new tool): `search_knowledge` returns the same labelled results as `GET /query/search`. */
-type LabelledSearch = Pick<KnowledgeQuery, 'search'>;
+/**
+ * What one request's server needs beyond the route context: U14's search and answer (`search_knowledge`
+ * returns the same labelled results as `GET /query/search`), the item address, the limits (U15 SD4:
+ * the agent's 300 reads a minute and the organisation's shared 60 answers; both throw
+ * `rate-limited` with `retryAfter`) and the log line writer (SD7).
+ */
+export interface McpDeps {
+  query: Pick<KnowledgeQuery, 'search' | 'answer'>;
+  itemUrl: (itemId: string) => string;
+  limits: {
+    read(principal: Principal): Promise<void>;
+    answer(principal: Principal): Promise<void>;
+  };
+  log(line: Record<string, unknown>): void;
+}
 
-export function createMcpServer(
-  ctx: RouteContext,
-  principal: Principal,
-  itemUrl: (itemId: string) => string,
-  query: LabelledSearch,
-) {
+/** The C1 code of a failure: a Postgres statement timeout (57014) is `dependency-unavailable`. */
+const problemOf = (error: unknown) =>
+  error instanceof ProblemError
+    ? error
+    : (error as { code?: unknown } | null)?.code === '57014'
+      ? new ProblemError('dependency-unavailable')
+      : new ProblemError('internal');
+
+type Labelled = Awaited<ReturnType<KnowledgeQuery['search']>>['results'][number];
+const ownersOf = (r: Pick<Labelled, 'owners'>) =>
+  r.owners.map((o) => ({ kind: o.kind, refId: o.ref_id, name: o.name }));
+const resultOf = (r: Labelled) => ({
+  itemId: r.itemId,
+  title: r.title,
+  type: r.type,
+  status: 'approved',
+  owners: ownersOf(r),
+  sources: r.sources,
+  lastReviewedAt: r.lastReviewedAt,
+  freshness: r.freshness,
+  pendingChange: r.pendingChange,
+  url: r.url,
+});
+
+export function createMcpServer(ctx: RouteContext, principal: Principal, deps: McpDeps) {
   const server = new McpServer({ name: 'context-engine', version: '1.0.0' });
   const { metrics } = ctx;
   const { propose, readItem, itemLinks } = ctx.knowledge;
+  const { query, itemUrl } = deps;
 
-  /** Times each call; returns problems as `isError` with the C1 code (C2 errors). */
+  /**
+   * Limits, deadline, timing with a bounded outcome and one log line per call (SD4, SD7, PD3,
+   * RD3, OD1). Problems come back as `isError` with the C1 code (C2 errors); arguments and results
+   * are never logged, and an unexpected error only by its class name.
+   */
   const tool =
-    <A>(name: (typeof TOOL_NAMES)[number], run: (args: A) => Promise<unknown>) =>
+    <A>(name: ToolName, run: (args: A) => Promise<unknown>) =>
     async (args: A): Promise<ToolResult> => {
-      const end = metrics.mcpToolDuration.startTimer({ tool: name });
+      const started = performance.now();
+      let outcome = 'ok';
+      let errorClass: string | undefined;
       try {
-        const result = await run(args);
-        end({ outcome: 'ok' });
+        if (READ_TOOLS.has(name)) await deps.limits.read(principal);
+        // A tighter deadline already in scope (a test's) is kept.
+        const deadline = Math.min(statementTimeoutMs.getStore() ?? Infinity, TOOL_DEADLINE_MS);
+        const result =
+          name === 'ask'
+            ? await run(args)
+            : await statementTimeoutMs.run(deadline, () => run(args));
         return { content: [{ type: 'text', text: JSON.stringify(result) }] };
       } catch (error) {
-        const problem = error instanceof ProblemError ? error : new ProblemError('internal');
-        end({ outcome: problem.code });
-        if (!(error instanceof ProblemError)) ctx.logError(error);
+        const problem = problemOf(error);
+        outcome = OUTCOMES.has(problem.code) ? problem.code : 'other';
+        if (problem.code === 'internal') errorClass = (error as Error | null)?.constructor?.name;
         const { code, title, errors } = problemBody(problem) as {
           code: string;
           title: string;
           errors?: unknown;
         };
-        return {
-          isError: true,
-          content: [
-            { type: 'text', text: JSON.stringify({ code, title, ...(errors ? { errors } : {}) }) },
-          ],
+        const body = {
+          code,
+          title,
+          ...(errors ? { errors } : {}),
+          ...(problem.retryAfter ? { retryAfter: problem.retryAfter } : {}),
         };
+        return { isError: true, content: [{ type: 'text', text: JSON.stringify(body) }] };
+      } finally {
+        const seconds = (performance.now() - started) / 1000;
+        metrics.mcpToolDuration.observe({ tool: name, outcome }, seconds);
+        deps.log({
+          event: 'mcp_tool',
+          tool: name,
+          serviceAccountId: principal.id,
+          organisationId: principal.organisationId,
+          outcome,
+          durationMs: Math.round(seconds * 1000),
+          ...(errorClass ? { error: errorClass } : {}),
+        });
       }
     };
 
@@ -90,20 +166,7 @@ export function createMcpServer(
         },
         itemUrl,
       );
-      return {
-        results: results.map((r) => ({
-          itemId: r.itemId,
-          title: r.title,
-          type: r.type,
-          status: 'approved',
-          owners: r.owners.map((o) => ({ kind: o.kind, refId: o.ref_id, name: o.name })),
-          sources: r.sources,
-          lastReviewedAt: r.lastReviewedAt,
-          freshness: r.freshness,
-          pendingChange: r.pendingChange,
-          url: r.url,
-        })),
-      };
+      return { results: results.map(resultOf) };
     }),
   );
 
@@ -169,6 +232,38 @@ export function createMcpServer(
       },
     ),
   );
+
+  server.registerTool(
+    'ask',
+    {
+      description:
+        "Ask a question of the organisation's approved knowledge. Returns an answer with citations (owners, sources, freshness, pending changes), or the search results when no answer can be written. Shares the organisation's answer limit.",
+      inputSchema: { question: z.string().min(1).max(2000) },
+    },
+    tool('ask', async (args: { question: string }) => {
+      await deps.limits.answer(principal);
+      const a = await query.answer(principal, { question: args.question }, itemUrl);
+      // BR2.1: no gap offer for agents; they can propose_change instead.
+      return {
+        status: a.status,
+        ...(a.answer !== undefined ? { answer: a.answer } : {}),
+        citations: a.citations.map((c) => ({
+          itemId: c.itemId,
+          title: c.title,
+          owners: ownersOf(c),
+          sources: c.sources,
+          freshness: c.freshness,
+          pendingChange: c.pendingChange,
+          url: c.url,
+        })),
+        ...(a.status === 'answered' ? {} : { results: a.results.map(resultOf) }),
+      };
+    }),
+  );
+
+  // BR1.1, BR1.2: only a Contributor agent is offered propose_change; for a Reader the tool does
+  // not exist on this request's server, so a call gets the library's unknown-tool reply.
+  if (principal.role !== 'Contributor') return server;
 
   server.registerTool(
     'propose_change',
@@ -241,12 +336,11 @@ export function createMcpServer(
 export async function handleMcpRequest(
   ctx: RouteContext,
   principal: Principal,
-  itemUrl: (itemId: string) => string,
+  deps: McpDeps,
   request: Request,
   parsedBody: unknown,
-  query: LabelledSearch,
 ): Promise<Response> {
-  const server = createMcpServer(ctx, principal, itemUrl, query);
+  const server = createMcpServer(ctx, principal, deps);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

@@ -41,7 +41,7 @@ describe('MCP server', () => {
 
   const token = () => f.s.acme.agent.token;
 
-  it('lists exactly the three U1 tools', async () => {
+  it("lists the Contributor agent's tools (U15: by role)", async () => {
     const res = await f.call({
       method: 'POST',
       url: '/mcp',
@@ -58,8 +58,8 @@ describe('MCP server', () => {
         .json()
         .result.tools.map((t: { name: string }) => t.name)
         .sort(),
-      // U3 adds get_item_links (C2, additive).
-    ).toEqual(['get_item', 'get_item_links', 'propose_change', 'search_knowledge']);
+      // U3 adds get_item_links, U15 adds ask (C2, additive); the seeded agent is a Contributor.
+    ).toEqual(['ask', 'get_item', 'get_item_links', 'propose_change', 'search_knowledge']);
   });
 
   it('search_knowledge returns approved items with type, owners, sources and last reviewed date', async () => {

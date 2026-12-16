@@ -364,7 +364,7 @@ export interface ServiceAccountRow {
   name: string;
   role: string;
   status: string;
-  purpose: string;
+  purpose: 'agent' | 'extraction';
   createdBy: string | null;
   apiKeyId: string;
   createdAt: Date;
@@ -410,6 +410,32 @@ export async function getServiceAccount(trx: OrgTransaction, serviceAccountId: s
     .select(serviceAccountColumns)
     .where('service_account_id', '=', serviceAccountId)
     .executeTakeFirst() as Promise<ServiceAccountRow | undefined>;
+}
+
+/**
+ * U15 BR4.1: the organisation's agent accounts for Settings, active first then newest, at most 200,
+ * with the creator's name (Better Auth's "user" sits outside row-level security, so the join is
+ * held to this organisation). Never the key.
+ */
+export async function listAgentAccounts(trx: OrgTransaction) {
+  return trx
+    .selectFrom('service_accounts as s')
+    .leftJoin('user as u', (j) =>
+      j.onRef('u.id', '=', 's.created_by').on('u.organisation_id', '=', currentOrganisation()),
+    )
+    .select([
+      's.service_account_id as serviceAccountId',
+      's.name',
+      's.role',
+      's.status',
+      's.created_at as createdAt',
+      'u.name as createdBy',
+    ])
+    .where('s.purpose', '=', 'agent')
+    .orderBy(sql`s.status = 'active'`, 'desc')
+    .orderBy('s.created_at', 'desc')
+    .limit(200)
+    .execute();
 }
 
 /** Sets the status; returns the account's key id, or undefined when there is no such account here. */

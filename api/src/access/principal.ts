@@ -17,6 +17,8 @@ export interface Principal {
   via?: 'session' | 'bearer' | 'system';
   /** U2 support reads (BR7.4): every query runs in a read-only transaction. */
   readOnly?: boolean;
+  /** U15 (SD1): what a service account is for; only service accounts set it. */
+  purpose?: 'agent' | 'extraction';
 }
 
 const unauthenticated = () => new ProblemError('unauthenticated');
