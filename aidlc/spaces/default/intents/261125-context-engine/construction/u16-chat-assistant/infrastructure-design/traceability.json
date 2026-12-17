@@ -1,0 +1,152 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u16-chat-assistant",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR2.4",
+    "NFR4.1",
+    "NFR2.3",
+    "NFR5.1",
+    "NFR5.11",
+    "NFR6.1",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR5.2",
+    "NFR5.10",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR4.2",
+    "NFR4.4",
+    "NFR12.1",
+    "NFR10.1",
+    "NFR10.6",
+    "NFR10.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md load-u16 and e2e step-1 check"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md worker CHATBOT_INTERNAL_URL"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md load-u16"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md load-u16 (ack p99)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md Caddy /chat/* passes Host; chatbot checks"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "infrastructure-specification.md SYSTEM_TOKEN_WORKER on chatbot; private port 3101"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "monitoring-design.md logs"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md checks job (route tests)"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md check-isolation"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md Caddy passes Host unchanged"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "infrastructure-specification.md chatbot enforces 1 MB"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md API_INTERNAL_URL internal address"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md e2e private reply check"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "cicd-pipeline.md e2e gap click"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md keys sealed with existing keyring"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "infrastructure-specification.md Caddy @private keeps /internal/* 404"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "cicd-pipeline.md CHAT_ALLOW_TEST_HOSTS only in CI override"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "cicd-pipeline.md checks job"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md one chatbot service"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md mem_limit 256m"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md image built, published, released"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md e2e"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md health check; monitoring-design.md uptime probe"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md worker depends_on started only"
+    }
+  ]
+}

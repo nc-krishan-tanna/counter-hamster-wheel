@@ -1,0 +1,219 @@
+{
+  "stage": "nfr-design",
+  "unit": "u16-chat-assistant",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR4.1",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR6.1",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR12.1",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "PD2"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "PD3"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "PD1"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "RD2"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "PD5"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "SD1"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "SD1, SD8"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "SD2"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "SD3"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "SD3"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "SD4"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "SD2, SD4"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "SD4"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "SD6"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "SD1"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "SD5"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "SD7"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "SD6"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "SD8"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "PD5"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "SC1"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "SC1"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "SC3"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "RD1"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "RD1"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "RD2, RD3"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "RD4"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "RD5"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "RD6"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "OD1",
+      "status": "N/A",
+      "target": "observability-requirements.md NFR13.0 to NFR13.5"
+    },
+    {
+      "id": "OD2",
+      "status": "N/A",
+      "target": "observability-requirements.md NFR13.0 to NFR13.5"
+    },
+    {
+      "id": "OD3",
+      "status": "N/A",
+      "target": "observability-requirements.md NFR13.0 to NFR13.5"
+    },
+    {
+      "id": "OD4",
+      "status": "N/A",
+      "target": "observability-requirements.md NFR13.0 to NFR13.5"
+    },
+    {
+      "id": "OD5",
+      "status": "N/A",
+      "target": "observability-requirements.md NFR13.0 to NFR13.5"
+    },
+    {
+      "id": "SC2",
+      "status": "N/A",
+      "target": "functional-spec WF7 delivery hop; NFR4.3"
+    },
+    {
+      "id": "PD4",
+      "status": "N/A",
+      "target": "NFR2.1 budget: kept-alive connections"
+    }
+  ]
+}

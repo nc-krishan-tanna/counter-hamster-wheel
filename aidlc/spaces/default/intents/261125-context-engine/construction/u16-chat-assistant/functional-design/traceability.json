@@ -1,0 +1,192 @@
+{
+  "stage": "functional-design",
+  "unit": "u16-chat-assistant",
+  "upstream_ids": [
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC4.4.3",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "BR2.1"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "BR2.5, BR4.3"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "BR2.6"
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "OK",
+      "target": "BR2.1"
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "BR2.4"
+    },
+    {
+      "id": "AC4.3.3",
+      "status": "OK",
+      "target": "BR2.6"
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "OK",
+      "target": "BR2.2, BR3.1"
+    },
+    {
+      "id": "AC4.4.2",
+      "status": "OK",
+      "target": "BR3.2"
+    },
+    {
+      "id": "AC4.4.3",
+      "status": "OK",
+      "target": "BR3.3"
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "OK",
+      "target": "BR4.2, BR4.3"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "OK",
+      "target": "BR4.3, BR4.4"
+    },
+    {
+      "id": "AC4.6.3",
+      "status": "OK",
+      "target": "BR4.3"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.5",
+      "status": "N/A",
+      "target": "Q2 answer A: channel answers private to the asker"
+    },
+    {
+      "id": "BR5.1",
+      "status": "N/A",
+      "target": "Q3 answer A: Admin's own app, keys pasted in Settings"
+    },
+    {
+      "id": "BR6.1",
+      "status": "N/A",
+      "target": "Q4 answer A and AC5.2.1 (chat reminder); C3 notification.deliver reserved for U16"
+    },
+    {
+      "id": "BR5.5",
+      "status": "N/A",
+      "target": "C6 contract: inbound events verified by signature"
+    },
+    {
+      "id": "BR1.1",
+      "status": "N/A",
+      "target": "Q1 answer A: direct messages and mentions"
+    },
+    {
+      "id": "BR1.2",
+      "status": "N/A",
+      "target": "Q1 answer A; C1 /query/answers question length 1 to 2,000"
+    },
+    {
+      "id": "BR1.3",
+      "status": "N/A",
+      "target": "C6 contract: platforms resend events; duplicates dropped"
+    },
+    {
+      "id": "BR1.4",
+      "status": "N/A",
+      "target": "Q1 answer A: reply placement"
+    },
+    {
+      "id": "BR2.3",
+      "status": "N/A",
+      "target": "US4.5 (AC4.5.1, AC4.5.2): stale label in chat"
+    },
+    {
+      "id": "BR3.4",
+      "status": "N/A",
+      "target": "US4.4: only the asker can raise their gap"
+    },
+    {
+      "id": "BR4.1",
+      "status": "N/A",
+      "target": "ADR-010: each workspace belongs to one organisation"
+    },
+    {
+      "id": "BR4.6",
+      "status": "N/A",
+      "target": "U2 BR4.3 to BR4.6, referenced in the rules' upstream line (no U16 rule)"
+    },
+    {
+      "id": "BR5.2",
+      "status": "N/A",
+      "target": "Q3 answer A: keys read from the api"
+    },
+    {
+      "id": "BR5.3",
+      "status": "N/A",
+      "target": "Q3 answer A: refused keys shown to Admins"
+    },
+    {
+      "id": "BR5.4",
+      "status": "N/A",
+      "target": "Q3 answer A: replace or remove keys"
+    },
+    {
+      "id": "BR5.6",
+      "status": "N/A",
+      "target": "C1 contract: organisation comes from the address"
+    },
+    {
+      "id": "BR6.2",
+      "status": "N/A",
+      "target": "Q4 answer A; C3 notification.deliver"
+    },
+    {
+      "id": "BR6.3",
+      "status": "N/A",
+      "target": "Q4 answer A: delivery via chatbot"
+    },
+    {
+      "id": "BR6.4",
+      "status": "N/A",
+      "target": "C3 contract: delivery failures retried, never block"
+    },
+    {
+      "id": "BR6.5",
+      "status": "N/A",
+      "target": "Q4 answer A; U2 deactivation"
+    },
+    {
+      "id": "BR2.7",
+      "status": "N/A",
+      "target": "AC4.2.1 5 s target: step-1 time budget"
+    },
+    {
+      "id": "BR5.7",
+      "status": "N/A",
+      "target": "C6 contract and NFR5: bot token only sent to platform addresses"
+    }
+  ]
+}

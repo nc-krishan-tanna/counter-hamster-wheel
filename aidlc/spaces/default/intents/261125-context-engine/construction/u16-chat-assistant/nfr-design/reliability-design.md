@@ -1,0 +1,14 @@
+# Reliability Design — u16-chat-assistant
+
+Upstream: `nfr-requirements/reliability-requirements.md` (NFR10.1 to NFR10.6), `functional-design/rules.md` (BR2.6, BR5.3, BR6.3, BR6.4).
+
+- **RD1 Failure replies** Any `api` network error, timeout or `5xx` in step 1 → the "can't answer right now" text on the same target (outcome `error`); in step 2 → nothing (outcome `answered` from step 1 stands). `403 organisation-suspended` → the suspended text. `403 forbidden` on the acting call → the unmatched-account text.
+- **RD2 Delivery job** `notification.deliver` added to `JOB_TYPES` and `QUEUE_OPTIONS` in `db/src/queues.ts` with `retryLimit: 2`, `retryDelay: 30`, `retryBackoff: true` (pg-boss 10: about 30 to 60 s, then 60 to 120 s; 3 attempts in all), published with `idempotencyKey: chat:<notificationId>`, so one job exists per notification and two copies never send it at once. The worker handler calls `chatbot` (`CHATBOT_INTERNAL_URL`, default `http://chatbot:3101`) with a 30 s timeout, shorter than the queue's expiry, and `chatbot` refuses a second delivery of the same notification while one is in progress in that copy (`503`), so a retry cannot overlap a slow attempt: `200` and `410` complete the job; `503`, a timeout or anything else throws and uses an attempt. A platform `Retry-After` longer than the queue's delay can use up the attempts; the delivery then ends `failed` and the person still has the web inbox and email (accepted; NFR10.3's wording is aligned below).
+- **RD3 Delivered record** `chatbot` sends, then calls `POST /internal/chat/notifications/{id}/chat-delivered`; the `api` sets `chat_delivered_at` only when null (`UPDATE ... WHERE chat_delivered_at IS NULL`). The lookup answers `409` once set, which `chatbot` turns into `200 already-sent`.
+- **RD4 Refused keys** Slack `invalid_auth` / `token_revoked` / `account_inactive`, or Teams `401` from the platform → `POST /internal/chat/workspaces/{id}/health { status: failing }`; the `api` sets the status and notifies Admins (`chat-app-failing`, same-day rule). A later success posts `active`.
+- **RD5 Shutdown** On `SIGTERM` the `chatbot` stops accepting, waits up to 10 s for questions in progress, then logs `chat_event_abandoned` for each one left.
+- **RD6 Health** `GET /health` on the private port: `200` when the process runs and `GET http://api:3000/readyz` answers within 2 s, else `503`; Compose's `healthcheck` uses it. On the public side the `chatbot` answers `GET /chat/health` with `200` or `503` and no detail, and `.github/workflows/uptime.yml` gains a second probe of `https://<SERVICE_ADDRESS>/chat/health`, so a `chatbot` outage alerts even though its metric reports stop.
+
+## Summary
+
+- Clear failure replies, pg-boss retries for delivery with a once-only record, refused keys surfaced, and a clean shutdown.
