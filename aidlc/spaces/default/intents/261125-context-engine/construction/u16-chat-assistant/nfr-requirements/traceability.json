@@ -1,0 +1,105 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u16-chat-assistant",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "N/A",
+      "target": "U9 extraction; the chatbot creates no proposals"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1, NFR2.2, NFR2.3"
+    },
+    {
+      "id": "NFR3",
+      "status": "N/A",
+      "target": "3D map, U18"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.1, NFR4.2, NFR4.3, NFR4.4"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.1 to NFR5.11"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.1"
+    },
+    {
+      "id": "NFR7",
+      "status": "N/A",
+      "target": "web accessibility; Settings screens follow U19's checks"
+    },
+    {
+      "id": "NFR8",
+      "status": "N/A",
+      "target": "web layout; Settings screens follow U19"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.1"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.1 to NFR10.6"
+    },
+    {
+      "id": "NFR11",
+      "status": "N/A",
+      "target": "team practice applied at Code Generation and Build and Test"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.1"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1 to NFR13.5"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1, NFR5.2"
+    },
+    {
+      "id": "NFR15",
+      "status": "N/A",
+      "target": "hosting region; the chatbot stores no data"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "Q4 functional answer A: chat notifications (BR6)"
+    }
+  ]
+}
