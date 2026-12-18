@@ -4,6 +4,7 @@
  * (lint rule).
  */
 import { sql } from 'kysely';
+import type { SealedJson } from '@ce/db/ai-key-seal';
 import type { Db } from '../db/pool.ts';
 import { createDb } from '../db/pool.ts';
 
@@ -29,6 +30,24 @@ export async function organisationForChatWorkspace(
     v: string | null;
   }>`SELECT organisation_for_chat_workspace(${platform}, ${externalWorkspaceId}) AS v`.execute(sys);
   return rows[0]?.v ?? null;
+}
+
+/** U16 BR5.2: an organisation's keyed chat links for a platform, found by its address. */
+export async function chatLinksForAddress(sys: Db, address: string, platform: string) {
+  const { rows } = await sql<{
+    organisation_id: string;
+    status: 'active' | 'suspended';
+    chat_workspace_link_id: string;
+    external_workspace_id: string;
+    sealed_credentials: SealedJson;
+  }>`SELECT * FROM chat_links_for_address(${address}, ${platform})`.execute(sys);
+  return rows.map((r) => ({
+    organisationId: r.organisation_id,
+    status: r.status,
+    chatWorkspaceLinkId: r.chat_workspace_link_id,
+    externalWorkspaceId: r.external_workspace_id,
+    sealed: r.sealed_credentials,
+  }));
 }
 
 export async function workspaceLinkedElsewhere(

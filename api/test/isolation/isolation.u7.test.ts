@@ -84,7 +84,7 @@ describe('U7 organisations kept apart', () => {
     const res = await asGlobex('GET', '/v1/notification-preferences');
     // Globex's owner sees their own default, not Acme's owner's switch.
     expect(res.json()).toMatchObject({
-      preferences: expect.arrayContaining([{ kind: 'item-stale', email: true }]),
+      preferences: expect.arrayContaining([{ kind: 'item-stale', email: true, chat: true }]),
     });
     await unchanged();
   });

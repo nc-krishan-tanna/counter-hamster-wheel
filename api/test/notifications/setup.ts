@@ -120,7 +120,7 @@ export async function u7Fixture(): Promise<U7Fixture> {
       ])
         await f.su(`DELETE FROM ${table}`);
       await f.su(
-        `DELETE FROM pgboss.job WHERE name IN ('email.send', 'freshness.daily-check', 'user.deactivated')`,
+        `DELETE FROM pgboss.job WHERE name IN ('email.send', 'freshness.daily-check', 'user.deactivated', 'notification.deliver')`,
       );
     },
     async close() {

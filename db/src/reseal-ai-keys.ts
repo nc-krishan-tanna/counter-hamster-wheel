@@ -20,24 +20,36 @@ import {
 import type { Database } from './schema.ts';
 
 /**
- * U8 (NFR5.3): connection credentials and push signing secrets, sealed as jsonb with the bindings
- * `connection:<id>` and `push:<id>`. Returns how many could not be opened.
+ * U8 (NFR5.3): connection credentials, push signing secrets and (U16) chat app keys, sealed as jsonb with the
+ * bindings `connection:<id>`, `push:<id>` and `<linkId>`. Returns how many could not be opened.
  */
 async function resealJsonColumns(db: Kysely<Database>, ring: Keyring): Promise<number> {
   let skipped = 0;
   const columns = [
-    { table: 'connections', column: 'sealed_credentials', prefix: 'connection' },
-    { table: 'push_subscriptions', column: 'sealed_secret', prefix: 'push' },
+    {
+      table: 'connections',
+      id: 'connection_id',
+      column: 'sealed_credentials',
+      prefix: 'connection:',
+    },
+    { table: 'push_subscriptions', id: 'connection_id', column: 'sealed_secret', prefix: 'push:' },
+    // U16 (SD4): chat app keys are bound to the bare link id.
+    {
+      table: 'chat_workspace_links',
+      id: 'chat_workspace_link_id',
+      column: 'sealed_credentials',
+      prefix: '',
+    },
   ] as const;
   for (const c of columns) {
     const { rows } = await sql<{ id: string; organisation_id: string; sealed: SealedJson }>`
-      SELECT connection_id AS id, organisation_id, ${sql.ref(c.column)} AS sealed
+      SELECT ${sql.ref(c.id)} AS id, organisation_id, ${sql.ref(c.column)} AS sealed
         FROM ${sql.table(c.table)}
        WHERE ${sql.ref(c.column)} IS NOT NULL
          AND (${sql.ref(c.column)}->>'keyVersion')::int <> ${ring.current}
     `.execute(db);
     for (const r of rows) {
-      const at = { organisationId: r.organisation_id, credentialId: `${c.prefix}:${r.id}` };
+      const at = { organisationId: r.organisation_id, credentialId: `${c.prefix}${r.id}` };
       const opened = openKey(ring, sealedFromJson(r.sealed), at);
       if (!opened.ok) {
         skipped += 1;
@@ -45,7 +57,7 @@ async function resealJsonColumns(db: Kysely<Database>, ring: Keyring): Promise<n
       }
       await sql`
         UPDATE ${sql.table(c.table)} SET ${sql.ref(c.column)} = ${JSON.stringify(sealedToJson(sealKey(ring, opened.key, at)))}::jsonb
-         WHERE connection_id = ${r.id} AND (${sql.ref(c.column)}->>'keyVersion')::int = ${r.sealed.keyVersion}
+         WHERE ${sql.ref(c.id)} = ${r.id} AND (${sql.ref(c.column)}->>'keyVersion')::int = ${r.sealed.keyVersion}
       `.execute(db);
     }
   }

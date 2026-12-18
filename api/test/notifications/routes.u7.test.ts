@@ -3,6 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { insertApprovedItem, type ItemFixture } from '../../../test/fixtures.ts';
 import { SYSTEM_TOKENS, u2Api, type U2Api } from '../http/u2-harness.ts';
 
+/** U16: every kind also has a chat switch (on by default), and U16 adds the chat-app-failing kind. */
+const withChat = <T extends { kind: string; email: boolean }>(rows: T[]) => [
+  ...rows.map((r) => ({ ...r, chat: true })),
+  { kind: 'chat-app-failing', email: true, chat: true },
+];
+
 /** C1 tag `notifications` (NFR5.1 to NFR5.4; security design, Who may call what). */
 describe('notification routes', () => {
   let f: U2Api;
@@ -119,7 +125,7 @@ describe('notification routes', () => {
     const before = await f.call({ url: '/v1/notification-preferences', cookie: contributor });
     expect(before.statusCode, before.body).toBe(200);
     expect(before.json()).toEqual({
-      preferences: [
+      preferences: withChat([
         { kind: 'item-stale', email: true },
         { kind: 'item.unowned', email: true },
         { kind: 'support-session-opened', email: true },
@@ -128,7 +134,8 @@ describe('notification routes', () => {
         { kind: 'connection-recovered', email: true },
         { kind: 'upload-unreadable', email: true },
         { kind: 'extraction-waiting', email: true },
-      ],
+      ]),
+      chatAvailable: expect.any(Boolean),
     });
     const put = await f.call({
       method: 'PUT',
@@ -138,7 +145,7 @@ describe('notification routes', () => {
     });
     expect(put.statusCode, put.body).toBe(200);
     expect(put.json()).toEqual({
-      preferences: [
+      preferences: withChat([
         { kind: 'item-stale', email: false },
         { kind: 'item.unowned', email: true },
         { kind: 'support-session-opened', email: true },
@@ -146,12 +153,15 @@ describe('notification routes', () => {
         { kind: 'connection-recovered', email: true },
         { kind: 'upload-unreadable', email: true },
         { kind: 'extraction-waiting', email: true },
-      ],
+      ]),
+      chatAvailable: expect.any(Boolean),
     });
     // Another person's preferences are untouched.
     expect(
       (await f.call({ url: '/v1/notification-preferences', cookie: owner })).json(),
-    ).toMatchObject({ preferences: expect.arrayContaining([{ kind: 'item-stale', email: true }]) });
+    ).toMatchObject({
+      preferences: expect.arrayContaining([{ kind: 'item-stale', email: true, chat: true }]),
+    });
   });
 
   it('PUT /notification-preferences refuses an unknown kind, an unknown field or a repeated kind with 422', async () => {

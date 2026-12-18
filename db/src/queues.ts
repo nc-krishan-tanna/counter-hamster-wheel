@@ -31,6 +31,8 @@ export const JOB_TYPES: readonly string[] = [
   'proposal.reassess',
   // U14 (C3): one organisation's daily conversation expiry; published and run by api.
   'conversation.expire',
+  // U16 (C3, RD2): one chat direct message for a stored notification; run by the worker.
+  'notification.deliver',
 ];
 
 /** Queue defaults from the reliability design: 3 attempts in all, backoff, `<type>.dead`. */
@@ -48,6 +50,8 @@ export const QUEUE_OPTIONS: Readonly<Record<string, Omit<PgBoss.Queue, 'name' | 
   'proposal.reassess': { expireInSeconds: 300 },
   // U14 reliability design: batches of 200; a crash leaves the rest for the rerun.
   'conversation.expire': { expireInSeconds: 900 },
+  // U16 reliability design RD2: 3 attempts, 30 s then growing; the worker's 30 s call fits inside.
+  'notification.deliver': { retryLimit: 2, retryDelay: 30, retryBackoff: true },
   // U9 reliability design (Lease): a run of 3 batches fits well inside 15 minutes; the lease
   // and the backlog check cover a worker that dies mid-run.
   'content.changed': { expireInSeconds: 900 },

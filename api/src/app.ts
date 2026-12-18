@@ -58,6 +58,11 @@ import { hitLimit, LIMITS, peekLimit } from './access/rate-limits.ts';
 import type { Organisation } from './repo/organisations.ts';
 import { registerOperatorRoutes } from './routes/operator.ts';
 import { registerU2Routes } from './routes/u2.ts';
+import { createChatObservations } from './chat/observations.ts';
+import { createPlatformChecker, type PlatformChecker } from './chat/platform-check.ts';
+import { registerChatRoutes } from './chat/routes.ts';
+import { parseKeyring, type Keyring } from '@ce/db/ai-key-seal';
+import { randomBytes } from 'node:crypto';
 import { registerV1Routes } from './routes/v1.ts';
 import type { OperatorAuth } from './tenancy/index.ts';
 import { createU2Operations, type U2Operations } from './u2-operations.ts';
@@ -108,6 +113,8 @@ export interface AppDeps {
     systemTokens: { worker?: string; chatbot?: string };
     authSecret?: string;
   };
+  /** U16: how chat app keys are checked with Slack and Microsoft (main.ts sets the real addresses). */
+  chat?: { checker?: PlatformChecker; keyring?: Keyring };
   /** U4: the encryption keys (always set by main.ts) and test-only seams. */
   ai?: Partial<Pick<GatewayDeps, 'keyring' | 'resolve' | 'providerBaseURL' | 'ca'>>;
   /** U8: ingestion (main.ts builds it with the object store and the connector registry). */
@@ -320,6 +327,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerV1Routes(app, ctx);
   registerU2Routes(app, ctx);
+  // U16: chat apps (Admin) and the chatbot's internal routes. Without a keyring (tests that build the
+  // app bare) an ephemeral one is used; main.ts always passes the install's keys.
+  registerChatRoutes(app, {
+    services,
+    keyring:
+      deps.chat?.keyring ??
+      deps.ai?.keyring ??
+      parseKeyring(`1:${randomBytes(32).toString('base64')}`),
+    checker:
+      deps.chat?.checker ??
+      createPlatformChecker({
+        slackApiUrl: process.env.SLACK_API_URL ?? 'https://slack.com/api',
+        microsoftLoginUrl: process.env.MICROSOFT_LOGIN_URL ?? 'https://login.microsoftonline.com',
+      }),
+    observations: createChatObservations(metrics),
+    site: { baseDomain: deps.config.baseDomain, publicPort: deps.config.publicPort },
+  });
   // U19: dead letters, the owner directory, ownership, invitations, the logo and sign-up checks.
   registerWebAdminRoutes(app, ctx.webAdmin);
 
@@ -393,7 +417,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerQueryRoutes(app, { db: deps.db, query: knowledgeQuery, itemUrl: itemUrlOf });
 
   // U7: the inbox and preferences, the stale-and-due list and "still correct" confirmations.
-  registerNotificationRoutes(app, { inbox: createInbox({ db: deps.db }) });
+  registerNotificationRoutes(app, {
+    inbox: createInbox({ db: deps.db }),
+    chatAvailable: Boolean(deps.u2?.systemTokens.chatbot),
+  });
   registerFreshnessRoutes(app, {
     attention: createAttention({ db: deps.db, now: services.now }),
     confirmations: createConfirmations({ db: deps.db }),

@@ -140,6 +140,9 @@ services:
       # U2 email.send: reads each address from the api's internal address at send time.
       API_INTERNAL_URL: http://api:3000
       SYSTEM_TOKEN_WORKER: ${SYSTEM_TOKEN_WORKER:?}
+      # U16: chat notifications go to the chatbot only when chat is switched on (both set).
+      CHATBOT_INTERNAL_URL: ${CHATBOT_INTERNAL_URL:-http://chatbot:3101}
+      SYSTEM_TOKEN_CHATBOT: ${SYSTEM_TOKEN_CHATBOT:-}
       MAIL_PROVIDER: ${MAIL_PROVIDER:-resend}
       MAIL_PROVIDER_API_KEY: ${MAIL_PROVIDER_API_KEY:-}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?}
@@ -179,6 +182,37 @@ services:
     # the infrastructure design's fallback, after load-u13 check 2 measured 512 MB beside one export.
     # U9: raised for the three extraction slots (each holds one document's text and batch).
     mem_limit: 1536m
+    logging: *logging
+
+  # U16: the chat assistant (infrastructure specification). Public webhooks on 3100 (Caddy sends
+  # /chat/* here), private deliveries, metrics and health on 3101 (never published). Off unless the
+  # chatbot token is set; the app then answers 404 on every chat path.
+  chatbot:
+    image: ${IMAGE_PREFIX:-context-engine}-chatbot:${IMAGE_TAG:-local}
+    build: { context: ., dockerfile: chatbot/Dockerfile }
+    environment:
+      API_INTERNAL_URL: http://api:3000
+      SYSTEM_TOKEN_CHATBOT: ${SYSTEM_TOKEN_CHATBOT:-}
+      SLACK_API_URL: ${SLACK_API_URL:-}
+      MICROSOFT_LOGIN_URL: ${MICROSOFT_LOGIN_URL:-}
+      CHAT_ALLOW_TEST_HOSTS: ${CHAT_ALLOW_TEST_HOSTS:-}
+      NODE_ENV: production
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3101/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 256m
     logging: *logging
 
   # U8: the object store (infrastructure specification). Private network only; the files site in

@@ -1,0 +1,452 @@
+{
+  "stage": "code-generation",
+  "unit": "u16-chat-assistant",
+  "upstream_ids": [
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC4.4.3",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR4.1",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR6.1",
+    "NFR9.1",
+    "NFR14.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR12.1",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "BR4.3",
+    "BR4.6",
+    "BR1.1",
+    "BR1.2",
+    "BR3.2",
+    "BR2.4",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR2.1",
+    "BR2.2",
+    "BR3.1",
+    "BR2.3",
+    "BR2.5",
+    "BR2.7",
+    "BR2.6",
+    "BR3.3",
+    "BR3.4",
+    "BR4.1",
+    "BR5.2",
+    "BR5.5",
+    "BR4.2",
+    "BR4.4",
+    "BR5.1",
+    "BR5.3",
+    "BR5.4",
+    "BR5.7",
+    "BR5.6",
+    "BR6.1",
+    "BR6.2",
+    "BR6.3",
+    "BR6.5",
+    "BR6.4"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.3.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.4.2",
+      "status": "N/A",
+      "target": "u6-proposal-workflow"
+    },
+    {
+      "id": "AC4.4.3",
+      "status": "OK",
+      "target": "chatbot/test/gap.u16.test.ts"
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "AC4.6.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "chatbot/src/answer.ts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "chatbot/test/routes.u16.test.ts"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "worker/src/chat-deliver.ts"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "test/load/u16.load.ts"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "chatbot/test/gap.u16.test.ts"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "api/src/chat/repo.ts"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "deploy/caddy-routes.caddy"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "chatbot/test/reply.u16.test.ts"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "api/test/routes/chat.u16.test.ts"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "chatbot/test/routes.u16.test.ts"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "api/src/chat/services.ts"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "api/test/isolation/isolation.u16.test.ts"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "test/load/u16.load.ts"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "chatbot/test/metrics.u16.test.ts"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "chatbot/Dockerfile"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "worker/test/chat-deliver.u16.test.ts"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "api/test/chat/services.u16.test.ts"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "Deferred",
+      "target": "chat_event_abandoned and chat_event_duplicate log lines not built; the chatbot runs with logging off and stays stateless"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "chatbot/test/routes.u16.test.ts"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR4.6",
+      "status": "N/A",
+      "target": "u2-identity-admin"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "chatbot/test/routes.u16.test.ts"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "chatbot/test/gap.u16.test.ts"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "chatbot/test/routes.u16.test.ts"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.5",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.7",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR2.6",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "chatbot/test/gap.u16.test.ts"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "chatbot/test/gap.u16.test.ts"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "BR5.5",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "chatbot/test/answer.u16.test.ts"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "api/test/chat/services.u16.test.ts"
+    },
+    {
+      "id": "BR5.3",
+      "status": "OK",
+      "target": "api/test/chat/services.u16.test.ts"
+    },
+    {
+      "id": "BR5.4",
+      "status": "OK",
+      "target": "api/test/chat/services.u16.test.ts"
+    },
+    {
+      "id": "BR5.7",
+      "status": "OK",
+      "target": "chatbot/test/reply.u16.test.ts"
+    },
+    {
+      "id": "BR5.6",
+      "status": "OK",
+      "target": "chatbot/test/verify.u16.test.ts"
+    },
+    {
+      "id": "BR6.1",
+      "status": "Deferred",
+      "target": "per-person 'Message the bot once' hint not built: API exposes only install-wide chatAvailable"
+    },
+    {
+      "id": "BR6.2",
+      "status": "OK",
+      "target": "api/test/chat/services.u16.test.ts"
+    },
+    {
+      "id": "BR6.3",
+      "status": "OK",
+      "target": "chatbot/test/deliver.u16.test.ts"
+    },
+    {
+      "id": "BR6.5",
+      "status": "OK",
+      "target": "api/test/chat/repo.u16.test.ts"
+    },
+    {
+      "id": "BR6.4",
+      "status": "OK",
+      "target": "worker/test/chat-deliver.u16.test.ts"
+    }
+  ]
+}

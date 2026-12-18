@@ -6,6 +6,8 @@ import { insertOneOfEach, insertOperator, U2_ORGANISATION_TABLES } from './u2-da
 const INSERT_ONLY = ['admin_activity', 'organisation_status_changes', 'support_access_entries'];
 const SYSTEM_FUNCTIONS = [
   'active_organisations',
+  // U16 (BR5.2): the chatbot's key lookup by organisation address.
+  'chat_links_for_address',
   'email_in_use_elsewhere',
   // U7 (NFR13.2): the missed-run count behind the overdue gauge.
   'freshness_overdue_organisations',

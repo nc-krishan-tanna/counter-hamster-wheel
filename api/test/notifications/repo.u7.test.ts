@@ -9,6 +9,12 @@ import {
 } from '../../src/notifications/repo.ts';
 import { u2Fixture, type U2Fixture } from '../u2-fixture.ts';
 
+/** U16: every kind also has a chat switch (on by default), and U16 adds the chat-app-failing kind. */
+const withChat = <T extends { kind: string; email: boolean }>(rows: T[]) => [
+  ...rows.map((r) => ({ ...r, chat: true })),
+  { kind: 'chat-app-failing', email: true, chat: true },
+];
+
 /** U7 Notification and NotificationPreference data access (BR2.1, BR2.5, BR2.6; NFR4.5; Q2). */
 describe('notifications repository', () => {
   let f: U2Fixture;
@@ -80,16 +86,18 @@ describe('notifications repository', () => {
   });
 
   it('reads every kind as email on when no row exists, and upserts per kind', async () => {
-    expect(await f.inOrg('acme', (trx) => getPreferences(trx, owner))).toEqual([
-      { kind: 'item-stale', email: true },
-      { kind: 'item.unowned', email: true },
-      { kind: 'support-session-opened', email: true },
-      // U8: on by default too (functional spec, U7 Notify changes).
-      { kind: 'connection-failed', email: true },
-      { kind: 'connection-recovered', email: true },
-      { kind: 'upload-unreadable', email: true },
-      { kind: 'extraction-waiting', email: true },
-    ]);
+    expect(await f.inOrg('acme', (trx) => getPreferences(trx, owner))).toEqual(
+      withChat([
+        { kind: 'item-stale', email: true },
+        { kind: 'item.unowned', email: true },
+        { kind: 'support-session-opened', email: true },
+        // U8: on by default too (functional spec, U7 Notify changes).
+        { kind: 'connection-failed', email: true },
+        { kind: 'connection-recovered', email: true },
+        { kind: 'upload-unreadable', email: true },
+        { kind: 'extraction-waiting', email: true },
+      ]),
+    );
     await f.inOrg('acme', (trx) =>
       setPreferences(trx, owner, [{ kind: 'item-stale', email: false }]),
     );
@@ -102,15 +110,17 @@ describe('notifications repository', () => {
     await f.inOrg('acme', (trx) =>
       setPreferences(trx, owner, [{ kind: 'item.unowned', email: true }]),
     );
-    expect(await f.inOrg('acme', (trx) => getPreferences(trx, owner))).toEqual([
-      { kind: 'item-stale', email: false },
-      { kind: 'item.unowned', email: true },
-      { kind: 'support-session-opened', email: true },
-      { kind: 'connection-failed', email: true },
-      { kind: 'connection-recovered', email: true },
-      { kind: 'upload-unreadable', email: true },
-      { kind: 'extraction-waiting', email: true },
-    ]);
+    expect(await f.inOrg('acme', (trx) => getPreferences(trx, owner))).toEqual(
+      withChat([
+        { kind: 'item-stale', email: false },
+        { kind: 'item.unowned', email: true },
+        { kind: 'support-session-opened', email: true },
+        { kind: 'connection-failed', email: true },
+        { kind: 'connection-recovered', email: true },
+        { kind: 'upload-unreadable', email: true },
+        { kind: 'extraction-waiting', email: true },
+      ]),
+    );
     const { rows } = await f.su('SELECT count(*)::int AS n FROM notification_preferences');
     expect(rows[0]!.n).toBe(2);
   });

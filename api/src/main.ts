@@ -53,7 +53,9 @@ export async function startApi(
   const boss = install ? await startBoss(config.databaseUrl, 2) : undefined;
   const queue = boss ? createJobQueue(boss) : undefined;
   // U7: one Notify for U2's services, U3's deactivation job and the daily check (C7).
-  const notify = queue ? createNotify({ queue }) : undefined;
+  // U16 (BR6.2): chat deliveries are published only when the chatbot's token is set.
+  const chatOn = Boolean(install?.systemTokens.chatbot);
+  const notify = queue ? createNotify({ queue, chat: chatOn }) : undefined;
   const auth = createApiAuth({
     pool: authPool,
     db,
@@ -189,6 +191,7 @@ export async function startApi(
               db,
               queue,
               notify,
+              chat: chatOn,
               metrics: createFreshnessMetrics(metrics.registry),
               log: logAs('info'),
             }),

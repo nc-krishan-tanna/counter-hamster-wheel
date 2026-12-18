@@ -31,14 +31,17 @@ function refuseUnknownFields(body: unknown) {
   const items = (body as { preferences?: unknown } | null)?.preferences;
   if (
     !keysWithin(body, ['preferences']) ||
-    (Array.isArray(items) && !items.every((p) => keysWithin(p, ['kind', 'email'])))
+    (Array.isArray(items) && !items.every((p) => keysWithin(p, ['kind', 'email', 'chat'])))
   )
     throw new ProblemError('validation-failed', [
-      { field: 'preferences', message: 'Only kind and email may be sent.' },
+      { field: 'preferences', message: 'Only kind, email and chat may be sent.' },
     ]);
 }
 
-export function registerNotificationRoutes(app: FastifyInstance, deps: { inbox: Inbox }) {
+export function registerNotificationRoutes(
+  app: FastifyInstance,
+  deps: { inbox: Inbox; chatAvailable?: boolean },
+) {
   app.route({
     ...signedIn('get', '/notifications'),
     handler: async (r) =>
@@ -54,16 +57,21 @@ export function registerNotificationRoutes(app: FastifyInstance, deps: { inbox: 
   });
   app.route({
     ...signedIn('get', '/notification-preferences'),
-    handler: async (r) => deps.inbox.preferences(principalOf(r)),
+    handler: async (r) => ({
+      ...(await deps.inbox.preferences(principalOf(r))),
+      chatAvailable: deps.chatAvailable ?? false,
+    }),
   });
   app.route({
     ...signedIn('put', '/notification-preferences'),
     // Fastify's validator strips unknown fields; BR2.6 refuses them (a web-inbox switch included).
     preValidation: async (r) => refuseUnknownFields(r.body),
-    handler: async (r) =>
-      deps.inbox.setPreferences(
+    handler: async (r) => ({
+      ...(await deps.inbox.setPreferences(
         principalOf(r),
         (r.body as { preferences: Preference[] }).preferences,
-      ),
+      )),
+      chatAvailable: deps.chatAvailable ?? false,
+    }),
   });
 }

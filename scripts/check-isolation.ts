@@ -46,6 +46,12 @@ export const INTERNAL_ROUTES = [
   'GET /internal/extraction/source-documents/{sourceDocumentId}/read-passages',
   'POST /internal/extraction/sightings',
   'GET /internal/extraction/proposals/nearby',
+  // U16: the chatbot's internal routes (security design, Isolation; observations name no organisation).
+  'GET /internal/chat/organisations/by-address/{address}',
+  'POST /internal/chat/identities',
+  'GET /internal/chat/notifications/{id}',
+  'POST /internal/chat/notifications/{id}/chat-delivered',
+  'POST /internal/chat/workspaces/{id}/health',
 ];
 
 /** U4 (NFR14.2): organisation tables that carry their own isolation tests; U5 and U7 add theirs. */
@@ -95,6 +101,9 @@ export const ISOLATED_TABLES = [
   'item_strength',
   'extraction_usage',
   'extraction_settings',
+  // U16 (security design, Isolation).
+  'chat_workspace_links',
+  'chat_identity_links',
 ];
 
 /**

@@ -108,12 +108,12 @@ describe('identity routes', () => {
     ).toBe(422);
   });
 
-  it('POST /v1/chat-workspaces links a workspace', async () => {
+  it('POST /v1/chat-workspaces takes platform keys now, not a workspace id (U16)', async () => {
     const res = await asAdmin('POST', '/v1/chat-workspaces', {
       platform: 'slack',
       externalWorkspaceId: 'T-ROUTE',
     });
-    expect(res.statusCode).toBe(201);
+    expect(res.statusCode).toBe(422);
   });
 
   it('personal data: export and erasure only while on', async () => {

@@ -71,6 +71,18 @@ export function createApiMetrics(
       labelNames: ['reason'] as const,
       registers: [registry],
     }),
+    // U16 (OD2): the chatbot's report, added up here so the alert checker reads it like any counter.
+    chatReported: new Counter({
+      name: 'chat_reported_total',
+      help: 'Numbers the chatbot reported, by what they count',
+      labelNames: ['what'] as const,
+      registers: [registry],
+    }),
+    chatLastReport: new Gauge({
+      name: 'chat_last_report_timestamp_seconds',
+      help: 'When the chatbot last reported (unix seconds)',
+      registers: [registry],
+    }),
     proposalDecision: new Histogram({
       name: 'proposal_decision_seconds',
       help: 'Time from a proposal being raised to its decision, by outcome',

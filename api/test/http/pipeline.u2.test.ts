@@ -21,6 +21,7 @@ describe('request pipeline', () => {
       'bare',
       'org-signed-in',
       'internal',
+      'internal-chatbot',
       'operator',
       'operator-public',
     ]);

@@ -154,19 +154,6 @@ export function registerU2Routes(app: FastifyInstance, ctx: RouteContext) {
   });
 
   app.route({
-    ...signedIn('post', '/chat-workspaces', 'admin'),
-    handler: async (r, reply) =>
-      reply
-        .code(201)
-        .send(
-          await u2.linkWorkspace(
-            principalOf(r),
-            r.body as { platform: 'slack' | 'teams'; externalWorkspaceId: string },
-          ),
-        ),
-  });
-
-  app.route({
     ...signedIn('get', '/organisation', 'read'),
     handler: async (r) => {
       const o = await u2.organisation(principalOf(r));

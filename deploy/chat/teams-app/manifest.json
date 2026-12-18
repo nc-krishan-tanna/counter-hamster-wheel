@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "00000000-0000-0000-0000-000000000000",
+  "developer": {
+    "name": "YOUR ORGANISATION",
+    "websiteUrl": "https://YOUR-ORGANISATION-ADDRESS",
+    "privacyUrl": "https://YOUR-ORGANISATION-ADDRESS/privacy",
+    "termsOfUseUrl": "https://YOUR-ORGANISATION-ADDRESS/terms"
+  },
+  "name": {
+    "short": "Context Engine",
+    "full": "Context Engine: how your organisation works"
+  },
+  "description": {
+    "short": "Ask how we work and get the closest approved answer.",
+    "full": "Ask a question in a chat or channel and get the closest approved item from your organisation's knowledge, then an AI-written answer, as a reply only you can see. Raise a gap when nothing answers it."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#1F2A44",
+  "bots": [
+    {
+      "botId": "00000000-0000-0000-0000-000000000000",
+      "scopes": ["personal", "team", "groupChat"],
+      "supportsFiles": false,
+      "isNotificationOnly": false
+    }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": []
+}

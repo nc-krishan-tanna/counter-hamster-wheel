@@ -37,6 +37,15 @@ export default defineConfig({
           setupFiles: ['web/test/setup.ts'],
         },
       },
+      // U16: the chatbot keeps no database; its tests use stand-in api and platform servers.
+      {
+        test: {
+          name: 'chatbot',
+          include: ['chatbot/test/**/*.test.ts'],
+          environment: 'node',
+          testTimeout: 30_000,
+        },
+      },
       // U3 load tests run only when a load file is named (`npx vitest run test/load/u3.load.ts`;
       // CI job load-u3), never with the full suite.
       ...(process.argv.some((a) => a.endsWith('.load.ts'))
@@ -61,7 +70,14 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: 'v8',
-      include: ['db/src/**', 'connectors/src/**', 'api/src/**', 'worker/src/**', 'web/src/**'],
+      include: [
+        'db/src/**',
+        'connectors/src/**',
+        'api/src/**',
+        'worker/src/**',
+        'chatbot/src/**',
+        'web/src/**',
+      ],
       // NFR11.2 / team Testing Contract: at least 80% lines overall and in each of api, worker,
       // web and (U10) connectors. The floor is set here and never lowered.
       thresholds: {
@@ -69,6 +85,7 @@ export default defineConfig({
         'connectors/src/**': { lines: 80 },
         'api/src/**': { lines: 80 },
         'worker/src/**': { lines: 80 },
+        'chatbot/src/**': { lines: 80 },
         'web/src/**': { lines: 80 },
       },
     },

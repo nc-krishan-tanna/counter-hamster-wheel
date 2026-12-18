@@ -38,6 +38,7 @@ export const ROUTE_CLASSES = [
   'bare',
   'org-signed-in',
   'internal',
+  'internal-chatbot',
   'operator',
   'operator-public',
 ] as const;
@@ -63,6 +64,8 @@ declare module 'fastify' {
     action?: Action;
     /** `hosted` routes answer 404 on a self-hosted install, `self-hosted` the other way. */
     installMode?: 'hosted' | 'self-hosted';
+    /** internal-chatbot: the call names no organisation (by-address lookup, observations). */
+    noOrganisation?: boolean;
   }
   interface FastifyRequest {
     operatorId?: string;
@@ -214,6 +217,20 @@ export function pipelineHook(d: PipelineDeps) {
         const org = await organisationOf(request, true);
         if (!sameSecret(bearer(request) ?? '', d.systemTokens.worker))
           throw new ProblemError('unauthenticated');
+        request.organisation = {
+          organisationId: org.organisationId,
+          address: org.address,
+          status: org.status,
+        };
+        return;
+      }
+      // U16 SD2: only the chatbot's own token; routes that act inside one organisation name it.
+      case 'internal-chatbot': {
+        if (!internal) throw notFound();
+        if (!sameSecret(bearer(request) ?? '', d.systemTokens.chatbot))
+          throw new ProblemError('unauthenticated');
+        if (config.noOrganisation) return;
+        const org = await organisationOf(request, true);
         request.organisation = {
           organisationId: org.organisationId,
           address: org.address,

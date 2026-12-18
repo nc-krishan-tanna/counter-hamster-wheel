@@ -38,8 +38,11 @@ export function createU2Operations(
     if (!org || !/^[0-9a-zA-Z-]{1,64}$/.test(subjectId)) return null;
     return withOrganisation(d.db, organisationId, async (trx) => {
       // U7 (W2 step 4): a notification's email, looked up at send time.
-      if (kind === 'notification')
-        return notificationEmail(trx, subjectId, { origin: origin(org.address) });
+      if (kind === 'notification') {
+        const message = await notificationEmail(trx, subjectId, { origin: origin(org.address) });
+        // `url` is for U16's chat message; an email carries the link in its text.
+        return message && { to: message.to, subject: message.subject, text: message.text };
+      }
       if (kind === 'invitation') {
         const inv = await trx
           .selectFrom('invitations')

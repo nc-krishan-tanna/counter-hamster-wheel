@@ -58,6 +58,13 @@
 		reverse_proxy {$API_UPSTREAMS:api:3000}
 	}
 
+	# U16: Slack and Teams webhooks and the chat health check go to the chatbot (host kept, so it can
+	# find the organisation). Signatures are checked there, not here.
+	@chat path /chat/*
+	handle @chat {
+		reverse_proxy {$CHATBOT_UPSTREAMS:chatbot:3100}
+	}
+
 	import page
 }
 

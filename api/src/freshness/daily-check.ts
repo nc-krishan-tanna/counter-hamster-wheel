@@ -36,6 +36,8 @@ export interface DailyCheckDeps {
   db: Db;
   queue: Pick<JobQueue, 'enqueue'>;
   notify: Notify;
+  /** U16 BR6.2: chat is switched on for this install (the chatbot's token is set). */
+  chat?: boolean;
   metrics: FreshnessMetrics;
   log: (line: Record<string, unknown>) => void;
   /** The clock: the run time, the run-date check and the deadline (injected in tests). */

@@ -140,6 +140,29 @@ export default defineConfig(
     },
   },
   {
+    // U16 SD3: every reply goes through the ReplyTarget router in chatbot/src/reply/index.ts, so
+    // nothing else may import the platform post functions. The chatbot also never touches storage.
+    files: ['chatbot/src/**/*.ts'],
+    ignores: ['chatbot/src/reply/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/reply/slack.ts', '**/reply/teams.ts', './slack.ts', './teams.ts'],
+              message: 'Post only through reply/index.ts (U16 SD3).',
+            },
+            {
+              group: ['@ce/db', '@ce/db/*', 'pg', 'pg-boss'],
+              message: 'The chatbot holds no storage (U16 SD1).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // U8 BR1.4 (security design, Connectors): storage, API, keyring and logger imports, and the
     // global fetch, are refused in connector code. Tests drive connectors and may do more.
     files: ['connectors/src/**/*.ts'],
