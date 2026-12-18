@@ -13,6 +13,7 @@ import {
 } from './mailer/index.ts';
 import { createWorkerApp } from './health.ts';
 import { createWorkerMetrics } from './metrics.ts';
+import { createChatDeliverHandler } from './chat-deliver.ts';
 import { createRunner, JOB_HANDLERS, type JobHandler } from './runner.ts';
 
 /** Starts pg-boss, the runners and the health server; `stop` drains and closes them. */
@@ -102,7 +103,20 @@ if (import.meta.main) {
     objectStore: ingestionConfig().objectStore,
     registry: ingestion.registry,
   });
-  const worker = await startWorker(config, JOB_HANDLERS, mail, {
+  // U16 RD2: chat delivery runs only where the chatbot is configured; otherwise the job type is unknown.
+  const chatbotUrl = process.env.CHATBOT_INTERNAL_URL;
+  const chatbotToken = process.env.SYSTEM_TOKEN_CHATBOT;
+  const handlers: Record<string, JobHandler> =
+    chatbotUrl && chatbotToken
+      ? {
+          ...JOB_HANDLERS,
+          'notification.deliver': createChatDeliverHandler({
+            chatbotUrl,
+            systemToken: chatbotToken,
+          }),
+        }
+      : JOB_HANDLERS;
+  const worker = await startWorker(config, handlers, mail, {
     ...ingestion,
     pools: [...ingestion.pools, ...extraction.pools],
   });

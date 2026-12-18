@@ -162,6 +162,10 @@ export interface ChatWorkspaceLinksTable {
   external_workspace_id: string;
   linked_by: string;
   linked_at: CreatedAt;
+  /** U16: the bot app's keys sealed with the keyring (`SealedJson`), never returned by a route. */
+  sealed_credentials: ColumnType<SealedJson | null, string | null | undefined, string | null>;
+  display_name: string | null;
+  status: Generated<'active' | 'failing'>;
 }
 
 export interface ChatIdentityLinksTable {
@@ -171,6 +175,8 @@ export interface ChatIdentityLinksTable {
   external_user_id: string;
   email: string;
   refreshed_at: Timestamp;
+  /** U16: what the platform needs to message this person directly (BR1.5). */
+  dm_reference: ColumnType<Record<string, string> | null, string | null | undefined, string | null>;
 }
 
 export type PrivacyPreset = 'none' | 'gdpr' | 'uk-gdpr';
@@ -295,14 +301,16 @@ export type NotificationKind =
   | 'connection-recovered'
   | 'upload-unreadable'
   // U9 BR2.3: content has waited more than a day to be read (migration 0026).
-  | 'extraction-waiting';
+  | 'extraction-waiting'
+  // U16 BR5.3: the platform refused the bot's keys (migration 0027).
+  | 'chat-app-failing';
 
 export interface NotificationsTable {
   notification_id: Generated<string>;
   organisation_id: string;
   recipient_id: string;
   kind: NotificationKind;
-  subject_type: 'item' | 'support-session' | 'connection' | 'source-document';
+  subject_type: 'item' | 'support-session' | 'connection' | 'source-document' | 'chat-workspace';
   subject_id: string;
   created_at: CreatedAt;
   /** The UTC date of `created_at`, set by the database (NFR design Q2). */
@@ -311,6 +319,8 @@ export interface NotificationsTable {
   run_date: ColumnType<string | null, string | null | undefined, string | null>;
   email_queued_at: Timestamp | null;
   more_waiting: number | null;
+  /** U16 BR6.3: set once the bot has sent the direct message. */
+  chat_delivered_at: Timestamp | null;
 }
 
 export interface NotificationPreferencesTable {
@@ -318,6 +328,8 @@ export interface NotificationPreferencesTable {
   user_id: string;
   kind: NotificationKind;
   email: Generated<boolean>;
+  /** U16 BR6.1: the chat switch beside `email`. */
+  chat: Generated<boolean>;
   updated_at: Timestamp;
 }
 

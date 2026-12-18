@@ -335,6 +335,43 @@ describe('U8 ingestion tables', () => {
     });
   });
 
+  it('re-seals chat app keys with the current key, bound to the organisation and link (U16, SD4)', async () => {
+    const { parseKeyring, sealKey, openKey, sealedToJson, sealedFromJson } =
+      await import('../src/ai-key-seal.ts');
+    const { resealAiKeys } = await import('../src/reseal-ai-keys.ts');
+    const k = (n: number) => `${n}:${Buffer.alloc(32, n).toString('base64')}`;
+    const org = s.globex.organisationId;
+    const linkId = randomUUID();
+    const at = { organisationId: org, credentialId: linkId };
+    await su(
+      `INSERT INTO chat_workspace_links (chat_workspace_link_id, organisation_id, platform, external_workspace_id, linked_by, sealed_credentials) VALUES ($1, $2, 'slack', $3, $4, $5)`,
+      [
+        linkId,
+        org,
+        `T-${linkId}`,
+        s.globex.ownerId,
+        JSON.stringify(
+          sealedToJson(sealKey(parseKeyring(k(1)), '{"botToken":"b","signingSecret":"s"}', at)),
+        ),
+      ],
+    );
+    await resealAiKeys({
+      url: t.url('ce_migrate'),
+      keys: `${k(1)},${k(2)}`,
+      print: () => undefined,
+    });
+    const row = (
+      await su(
+        `SELECT sealed_credentials FROM chat_workspace_links WHERE chat_workspace_link_id = $1`,
+        [linkId],
+      )
+    ).rows[0];
+    expect(row.sealed_credentials.keyVersion).toBe(2);
+    expect(
+      openKey(parseKeyring(`${k(1)},${k(2)}`), sealedFromJson(row.sealed_credentials), at),
+    ).toEqual({ ok: true, key: '{"botToken":"b","signingSecret":"s"}' });
+  });
+
   it('accepts the U8 notification kinds and subject types, and still refuses unknown ones', async () => {
     const org = s.acme.organisationId;
     const add = (kind: string, subjectType: string) =>

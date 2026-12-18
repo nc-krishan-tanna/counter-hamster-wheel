@@ -154,6 +154,43 @@ jobs:
         name: Load test (u13 NFR4.15, two memory checks)
         run: npx vitest run --coverage.enabled=false test/load/u13.load.ts
 
+  # U16 (cicd-pipeline.md, PD5): the chat assistant at 50 questions a minute for 2 minutes across 20
+  # users against 10,000 items, only when a pull request changes a path in test/load/u16-paths.txt.
+  # A missed target fails the job and blocks the merge. The test starts its own PostgreSQL
+  # (testcontainers), a real api, a stand-in Slack and a real chatbot process; nothing reaches Slack.
+  load-u16:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed paths that trigger the load test
+        id: paths
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          run=false
+          while IFS= read -r pattern; do
+            [ -z "$pattern" ] && continue
+            while IFS= read -r file; do
+              # In [[ == ]], * also matches /, so "dir/**" covers everything below dir.
+              if [[ -n "$file" && "$file" == $pattern ]]; then run=true; fi
+            done <<< "$changed"
+          done < test/load/u16-paths.txt
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Load test needed: $run"
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Load test (u16 PD5)
+        run: npx vitest run --coverage.enabled=false test/load/u16.load.ts
+
   end-to-end:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -198,17 +235,20 @@ jobs:
             echo "DATABASE_URL_WORKER=postgres://ce_worker:${CE_WORKER_PASSWORD}@postgres:5432/ce"
             echo "DATABASE_URL_SYSTEM=postgres://ce_system:${CE_SYSTEM_PASSWORD}@postgres:5432/ce"
           } >> .env
-      # 8. Build the five images.
+      # 8. Build the six images (U16 adds chatbot).
       - run: docker compose build
       - run: docker build -f web/Dockerfile --target web-hosted -t "$IMAGE_PREFIX-web-hosted:local" .
-      # 9a. End-to-end check, self-hosted shape.
+      # 9a. End-to-end check, self-hosted shape. U16: compose.chat-test.yaml adds a stand-in for
+      # Slack; COMPOSE_FILE is set once per shape so no compose call below can miss it.
+      - name: Compose files, self-hosted shape
+        run: echo "COMPOSE_FILE=compose.yaml:compose.chat-test.yaml" >> "$GITHUB_ENV"
       - run: docker compose up -d --wait
       - name: W7 (self-hosted shape)
         run: |
           docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root.crt"
           set -a; . ./.env; set +a
           E2E_BASE_HOSTS=acme.localhost,globex.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root.crt" \
-            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts e2e/w-ingestion.u8.test.ts e2e/w-web-change-admin.u19.test.ts e2e/w-extraction.u9.test.ts e2e/w-mcp-server.u15.test.ts
+            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts e2e/w-ingestion.u8.test.ts e2e/w-web-change-admin.u19.test.ts e2e/w-extraction.u9.test.ts e2e/w-mcp-server.u15.test.ts e2e/w-chat-assistant.u16.test.ts
       - name: Restart keeps the data (NFR10.7)
         run: |
           docker compose restart api worker
@@ -217,6 +257,8 @@ jobs:
         run: docker compose logs --no-color
       - run: docker compose down -v
       # 9b. Hosted shape: PostgreSQL outside the Compose file, with Supabase's own roles present.
+      - name: Compose files, hosted shape
+        run: echo "COMPOSE_FILE=compose.yaml:compose.hosted.yaml:compose.chat-test.yaml:compose.ci-network.yaml" >> "$GITHUB_ENV"
       - name: W7 (hosted shape)
         run: |
           set -a; . ./.env; set +a
@@ -266,15 +308,17 @@ jobs:
               name: ce-hosted
               external: true
           EOF
-          docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --wait
-          docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
+          docker compose up -d --wait
+          docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root-hosted.crt"
           E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
-            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts e2e/w-mcp-server.u15.test.ts
+            npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts e2e/w-ai-settings.u4.test.ts e2e/w-mcp-server.u15.test.ts e2e/w-chat-assistant.u16.test.ts
           E2E_SHAPE=hosted E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w-ingestion.u8.test.ts e2e/w-web-change-admin.u19.test.ts e2e/w-extraction.u9.test.ts
       - if: failure() && hashFiles('compose.ci-network.yaml') != ''
-        run: docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml logs --no-color
-      # 10. Rollback rehearsal: this change's migrate, then main's api and worker images.
+        run: docker compose logs --no-color
+      # 10. Rollback rehearsal: this change's migrate, then main's api, worker and (U16) chatbot
+      # images. Until main has a chatbot image (the first U16 change) the chatbot is stopped
+      # instead, the same rule deploy.yml follows.
       - name: Rollback rehearsal
         if: github.event_name == 'pull_request'
         run: |
@@ -287,8 +331,16 @@ jobs:
           docker pull "$IMAGE_PREFIX-worker:$MAIN_SHA"
           docker tag "$IMAGE_PREFIX-api:$MAIN_SHA" "$IMAGE_PREFIX-api:previous"
           docker tag "$IMAGE_PREFIX-worker:$MAIN_SHA" "$IMAGE_PREFIX-worker:previous"
-          docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml stop api worker
-          IMAGE_TAG=previous docker compose -f compose.yaml -f compose.hosted.yaml -f compose.ci-network.yaml up -d --no-deps --no-build --wait api worker
+          services="api worker"
+          if docker pull "$IMAGE_PREFIX-chatbot:$MAIN_SHA"; then
+            docker tag "$IMAGE_PREFIX-chatbot:$MAIN_SHA" "$IMAGE_PREFIX-chatbot:previous"
+            services="api worker chatbot"
+          else
+            echo "main has no chatbot image yet: stopping the chatbot instead."
+            docker compose stop chatbot
+          fi
+          docker compose stop $services
+          IMAGE_TAG=previous docker compose up -d --no-deps --no-build --wait $services
           set -a; . ./.env; set +a
           E2E_BASE_HOSTS=acme.ce.localhost,globex.ce.localhost E2E_CA_FILE="$RUNNER_TEMP/caddy-root-hosted.crt" \
             npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts

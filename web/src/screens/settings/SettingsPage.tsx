@@ -1,6 +1,6 @@
 /**
  * S9 and S17 Settings (WF5), Admins only: tabs for Connections, People and roles, AI agents (U15),
- * Privacy, AI model, Brand, Background jobs and, on the hosted service, Support access.
+ * Chat apps (U16), Privacy, AI model, Brand, Background jobs and, on the hosted service, Support access.
  */
 import { Tabs } from 'radix-ui';
 import { isAdmin, useApp } from '../../app/context.ts';
@@ -10,6 +10,7 @@ import { useResource } from '../../lib/use-resource.ts';
 import { problemMessage } from '../../problem-message.ts';
 import { ExtractionPanel } from '../extraction/ExtractionPanel.tsx';
 import { AgentsTab } from './AgentsTab.tsx';
+import { ChatAppsTab } from './ChatAppsTab.tsx';
 import { ConnectionsTab } from './ConnectionsTab.tsx';
 import { AiModelForm } from './forms.tsx';
 import {
@@ -46,6 +47,7 @@ export function SettingsPage() {
     ['connections', 'Connections', () => <ConnectionsTab />],
     ['people', 'People and roles', () => <PeopleTab />],
     ['agents', 'AI agents', () => <AgentsTab />],
+    ['chat', 'Chat apps', () => <ChatAppsTab />],
     [
       'privacy',
       'Privacy',

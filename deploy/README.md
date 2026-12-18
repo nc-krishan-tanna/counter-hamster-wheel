@@ -208,6 +208,79 @@ answers a minute with people. Tool calls are counted in `mcp_tool_duration_secon
 in `mcp_refused_total`; `/alerts` reports `mcp_errors` when over 5% of at least 20 calls in 10
 minutes end in an internal error.
 
+## Chat apps (U16)
+
+People ask questions in Slack or Microsoft Teams and get the closest approved item, then an
+AI-written answer, as a reply only they can see. A new `chatbot` container receives the webhooks
+(Caddy sends `/chat/*` to it) and sends reminders by direct message. Chat is off until you switch it
+on, so an upgrade changes nothing for an installation that does not want it.
+
+### Turning chat on
+
+1. Make a token: `openssl rand -hex 32`.
+2. In `.env` set `SYSTEM_TOKEN_CHATBOT=<the token>`. On the hosted service the deploy workflow
+   writes it from the repository secret `SYSTEM_TOKEN_CHATBOT` (an empty secret leaves chat off).
+3. `docker compose up -d` (the `chatbot` container starts with the other services). With no token
+   the container still runs: `/chat/health` answers `{"chat":"off"}` and every other `/chat/*` path
+   answers `404`, and **Settings → Chat apps** says "Chat is not switched on for this installation".
+
+Bot keys are never put in `.env`: an Admin pastes them into **Settings → Chat apps**, and they are
+stored sealed with the same encryption keys as the AI keys (`AI_KEY_ENCRYPTION_KEYS`).
+
+### Create the Slack app
+
+1. In <https://api.slack.com/apps> choose **Create New App → From an app manifest**, pick the
+   workspace and paste `deploy/chat/slack-app-manifest.yaml`. First replace `YOUR-ORGANISATION-ADDRESS`
+   in the two URLs with the organisation's address (for example `acme.example.org`).
+2. Slack tries the events address at once and reports it unverified. That is expected: no keys are
+   stored yet.
+3. **Install to Workspace**. Copy the **Bot User OAuth Token** (OAuth & Permissions) and the
+   **Signing Secret** (Basic Information).
+4. In Context Engine open **Settings → Chat apps → Connect Slack**, paste both and save. The keys are
+   checked with Slack before anything is stored.
+5. Back in the Slack app, **Event Subscriptions** → **Retry**: the address now verifies.
+
+One Slack workspace belongs to one organisation. Several organisations on one installation each
+create their own app and use their own address.
+
+### Create the Teams app
+
+1. In the Azure portal create an **Azure Bot** of type **Single Tenant**; set its messaging endpoint to
+   `https://<organisation address>/chat/teams/messages`; add the **Microsoft Teams** channel. Note
+   the app id and tenant id, and create a client secret (the app password).
+2. Edit `deploy/chat/teams-app/manifest.json`: put the app id in `id` and `bots[0].botId`, and your
+   organisation's names and links under `developer`. Add two icons next to it, `color.png`
+   (192 x 192) and `outline.png` (32 x 32, transparent with white lines); Teams refuses the package
+   without them. Zip the three files together (no folder inside the zip).
+3. In Teams, **Apps → Manage your apps → Upload an app**, or upload the zip in the Teams admin
+   centre so it can be installed for teams and people.
+4. In Context Engine open **Settings → Chat apps → Connect Teams**, enter the app id, app password,
+   tenant id and a display name, and save. The keys are checked with a token request.
+
+### Using it
+
+A person talks to the bot by mentioning it in a channel or by sending it a direct message. The
+person is matched by the work email on their chat profile, so they must already have a Context
+Engine account (an Admin invites them). Replies in a channel go only to the asker. The notification
+settings gain a **Chat** column: a person who has messaged the bot at least once can have reminders
+by direct message.
+
+Before announcing the app to a team, follow `deploy/chat/CHECKLIST.md` on a test workspace.
+
+### Runbook
+
+- `/chat/health` fails, or the `chat_reports_missing` alert fires: `docker compose logs chatbot`,
+  then `docker compose restart chatbot`. The container reports every 15 seconds; two minutes of
+  silence after it had reported raises the alert.
+- A **chat app failing** notification (or a "failing" status in Settings): Slack or Teams refused
+  the keys. The Admin pastes new ones under **Settings → Chat apps → Replace keys**.
+- `chat_step1_slow`, `chat_errors`, `chat_delivery_failing`, `chat_lookup_refusals`: read
+  `/alerts` (see "Operating the hosted service") and the `chat_question` and `chat_delivery` log
+  lines, which never contain question text.
+- Roll back: redeploy the previous image tag. A previous version without the `chatbot` image runs
+  fine without it (`docker compose stop chatbot`); the database changes are additive and the older
+  `api` and `worker` ignore them.
+
 ## The hosted service: first-time setup (a tech lead, once)
 
 1. **Supabase.** Create a project on the Pro plan in the EU region nearest the VM (for example

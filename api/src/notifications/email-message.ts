@@ -15,13 +15,33 @@ export interface NotificationEmail {
   to: string;
   subject: string;
   text: string;
+  /** The link the text ends with; U16's chat message sends the subject and this. */
+  url: string;
 }
 
+/**
+ * `channel` picks which switch the recipient may have turned off: `email` (default) or, for
+ * U16's direct message, `chat`. The words are the same for both (BR6.3).
+ */
 export async function notificationEmail(
   trx: OrgTransaction,
   notificationId: string,
   site: { origin: string },
+  channel: 'email' | 'chat' = 'email',
 ): Promise<NotificationEmail | null> {
+  const message = await compose(trx, notificationId, site, channel);
+  // Every text carries exactly one link of the site, built from `site.origin`.
+  return message
+    ? { ...message, url: /https?:\/\/\S+/.exec(message.text)?.[0] ?? site.origin }
+    : null;
+}
+
+async function compose(
+  trx: OrgTransaction,
+  notificationId: string,
+  site: { origin: string },
+  channel: 'email' | 'chat',
+): Promise<Omit<NotificationEmail, 'url'> | null> {
   if (!UUID.test(notificationId)) return null;
   const n = await getNotification(trx, notificationId);
   if (!n) return null;
@@ -34,7 +54,7 @@ export async function notificationEmail(
     .executeTakeFirst();
   if (!person) return null;
   const preferences = await getPreferences(trx, n.recipientId);
-  if (preferences.find((p) => p.kind === n.kind)?.email === false) return null;
+  if (preferences.find((p) => p.kind === n.kind)?.[channel] === false) return null;
 
   if (n.subjectType === 'support-session') {
     const session = await trx
@@ -48,6 +68,22 @@ export async function notificationEmail(
       to: person.email,
       subject: 'A support session was opened for your organisation',
       text: `The service operator opened a support session for your organisation. It ends at ${until} UTC.\nSee the support access log: ${site.origin}/#/settings/support-access`,
+    };
+  }
+
+  // U16 BR5.3: the chat app whose keys the platform refused (its name is read now).
+  if (n.subjectType === 'chat-workspace') {
+    const w = await trx
+      .selectFrom('chat_workspace_links')
+      .select(['platform', 'display_name'])
+      .where('chat_workspace_link_id', '=', n.subjectId)
+      .executeTakeFirst();
+    if (!w) return null;
+    const name = w.platform === 'slack' ? 'Slack' : 'Microsoft Teams';
+    return {
+      to: person.email,
+      subject: `${name} refused the bot's keys`,
+      text: `${name} refused the keys of "${w.display_name ?? name}". Paste new ones in Settings.\nSee your chat apps: ${site.origin}/#/settings/chat-apps`,
     };
   }
 

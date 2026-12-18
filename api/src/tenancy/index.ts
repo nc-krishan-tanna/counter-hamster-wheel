@@ -4,6 +4,7 @@
  */
 export {
   activeOrganisations,
+  chatLinksForAddress,
   claimFirstRun,
   emailInUseElsewhere,
   firstRunOpen,

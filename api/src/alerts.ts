@@ -31,6 +31,15 @@ interface Sample {
   /** U15 (OD2): MCP tool calls over every tool and outcome, and those that ended `internal`. */
   mcpCalls: number;
   mcpInternal: number;
+  /** U16 (OD3): what the chatbot reported, summed, and when it last did (unix ms; 0 for never). */
+  chatQuestions: number;
+  chatErrors: number;
+  chatStepOneTotal: number;
+  chatStepOneSlow: number;
+  chatDeliveries: number;
+  chatDeliveryFailures: number;
+  chatLookupNotFound: number;
+  chatReportAt: number;
   /** By histogram name: the access check (U2) and U3's timings. */
   histograms: Map<string, HistogramSample>;
 }
@@ -50,6 +59,8 @@ const EXTRACTION_MIN_COUNT = 20;
 /** U15 (OD2, NFR13.4): at least 20 MCP calls in 10 minutes, over 5% of them internal. */
 const MCP_MIN_CALLS = 20;
 const MCP_INTERNAL_RATIO = 0.05;
+/** U16 (OD3): at least 10 questions or deliveries before a ratio counts. */
+const CHAT_MIN_COUNT = 10;
 const HISTOGRAMS = [
   'ce_access_check_seconds',
   ...KG_ALERTS.map(([, h]) => h),
@@ -76,6 +87,10 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
         metricName?: string;
       }[]
     ).filter((v) => v.metricName?.endsWith('_count'));
+    const chat = (what: string) =>
+      sum(
+        values('chat_reported_total').filter((v) => (v.labels as { what?: string }).what === what),
+      );
     const histograms = new Map<string, HistogramSample>();
     for (const name of HISTOGRAMS) {
       const buckets = new Map<number, number>();
@@ -120,6 +135,14 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
       extractionStuck: sum(values('extraction_stuck_recovered_total')),
       mcpCalls: sum(mcpCounts),
       mcpInternal: sum(mcpCounts.filter((v) => v.labels.outcome === 'internal')),
+      chatQuestions: chat('questions'),
+      chatErrors: chat('errors'),
+      chatStepOneTotal: chat('step1_total'),
+      chatStepOneSlow: chat('step1_slow'),
+      chatDeliveries: chat('deliveries'),
+      chatDeliveryFailures: chat('delivery_failures'),
+      chatLookupNotFound: chat('lookup_not_found'),
+      chatReportAt: (values('chat_last_report_timestamp_seconds')[0]?.value ?? 0) * 1000,
       histograms,
     };
   }
@@ -222,6 +245,30 @@ export function createAlerts(metrics: ApiMetrics, options: { now?: () => number 
         mcpCalls >= MCP_MIN_CALLS && mcpRatio > MCP_INTERNAL_RATIO,
         mcpRatio,
       );
+      // U16 (OD3): ratios over the 15-minute window, with a floor so one failure is not an alarm.
+      const ratio15 = (
+        part: 'chatStepOneSlow' | 'chatErrors' | 'chatDeliveryFailures',
+        whole: 'chatStepOneTotal' | 'chatQuestions' | 'chatDeliveries',
+        limit: number,
+      ): [boolean, number] => {
+        const n = fifteen ? fifteen.to[whole] - fifteen.from[whole] : 0;
+        const r = n >= CHAT_MIN_COUNT && fifteen ? (fifteen.to[part] - fifteen.from[part]) / n : 0;
+        return [r > limit, r];
+      };
+      line('chat_step1_slow', 'P2', ...ratio15('chatStepOneSlow', 'chatStepOneTotal', 0.05));
+      line(
+        'chat_delivery_failing',
+        'P2',
+        ...ratio15('chatDeliveryFailures', 'chatDeliveries', 0.1),
+      );
+      line('chat_errors', 'P2', ...ratio15('chatErrors', 'chatQuestions', 0.1));
+      const notFound = fifteen
+        ? fifteen.to.chatLookupNotFound - fifteen.from.chatLookupNotFound
+        : 0;
+      line('chat_lookup_refusals', 'P3', notFound > 100, notFound);
+      const reportAt = samples.at(-1)?.chatReportAt ?? 0;
+      const silent = reportAt > 0 ? (now() - reportAt) / MINUTE : 0;
+      line('chat_reports_missing', 'P2', reportAt > 0 && silent > 2, silent);
       // U7 (NFR13.2): read now, not sampled; with sys but no sample the read failed, so it fires.
       const overdue = metrics.registry.getSingleMetric(FRESHNESS_OVERDUE);
       if (overdue) {

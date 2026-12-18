@@ -12,6 +12,7 @@
     "connectors",
     "api",
     "worker",
+    "chatbot",
     "web",
     "e2e"
   ],

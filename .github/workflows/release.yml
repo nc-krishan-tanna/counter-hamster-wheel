@@ -38,7 +38,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           minor="${version%.*}"
           # web-hosted is for the team's hosted copy only.
-          for name in web api worker migrate; do
+          for name in web api worker chatbot migrate; do
             docker buildx imagetools create \
               -t "$IMAGE_PREFIX-$name:$version" -t "$IMAGE_PREFIX-$name:$minor" \
               "$IMAGE_PREFIX-$name:$GITHUB_SHA"

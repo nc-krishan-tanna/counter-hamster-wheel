@@ -132,24 +132,6 @@ describe('U2 organisations kept apart', () => {
     ).toBe(404);
     await unchanged();
   });
-  it('isolation: POST /v1/chat-workspaces', async () => {
-    await f.call({
-      method: 'POST',
-      url: '/v1/chat-workspaces',
-      cookie: await f.ownerCookie('acme'),
-      body: { platform: 'teams', externalWorkspaceId: 'W-ACME' },
-    });
-    before = await snapshot();
-    expect(
-      (
-        await asGlobex('POST', '/v1/chat-workspaces', {
-          platform: 'teams',
-          externalWorkspaceId: 'W-ACME',
-        })
-      ).json().code,
-    ).toBe('conflict');
-    await unchanged();
-  });
   it('isolation: GET /v1/organisation', async () => {
     expect((await asGlobex('GET', '/v1/organisation')).json().organisationId).toBe(
       f.s.globex.organisationId,

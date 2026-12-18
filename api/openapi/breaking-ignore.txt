@@ -14,3 +14,4 @@ GET /query/search removed the enum value 'team' from the 'query' request paramet
 GET /query/search removed the enum value 'system' from the 'query' request parameter 'type'
 GET /query/search removed the enum value 'decision' from the 'query' request parameter 'type'
 GET /query/search added the pattern '^[a-z][a-z0-9-]{1,39}$' to the 'query' request parameter 'type'
+POST /chat-workspaces added the new required request property 'credentials'

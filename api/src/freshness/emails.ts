@@ -7,6 +7,7 @@
 import type { Db } from '../db/pool.ts';
 import { withOrganisation } from '../db/with-organisation.ts';
 import type { JobQueue } from '../jobs/job-queue.ts';
+import { enqueueDelivery, wantsChat } from '../notifications/index.ts';
 import {
   lockRecipientEmails,
   markReminderQueued,
@@ -19,7 +20,8 @@ import {
 export const EMAIL_CAP = 10;
 
 export async function queueReminderEmails(
-  deps: { db: Db; queue: Pick<JobQueue, 'enqueue'> },
+  // U16 BR6.2: `chat` is on when chat is switched on for the install.
+  deps: { db: Db; queue: Pick<JobQueue, 'enqueue'>; chat?: boolean },
   organisationId: string,
   runDate: string,
 ): Promise<{ queued: number; held: number }> {
@@ -37,8 +39,12 @@ export async function queueReminderEmails(
       const waiting = await unemailedReminders(trx, recipientId, runDate);
       const now = waiting.slice(0, room);
       const rest = waiting.length - now.length;
+      // shortcut: a stale chat reminder rides with the email reminder (same cap); a person with
+      // email off gets none by chat either. Upgrade when chat-only reminders are asked for.
+      const chat = deps.chat === true && (await wantsChat(trx, recipientId, 'item-stale'));
       for (const [i, id] of now.entries()) {
         await deps.queue.enqueue(trx, 'email.send', { kind: 'notification', subjectId: id });
+        if (chat) await enqueueDelivery(deps.queue, trx, id);
         await markReminderQueued(trx, id, i === now.length - 1 && rest > 0 ? rest : null);
       }
       return { queued: now.length, held: rest };

@@ -35,6 +35,7 @@ describe('isolation check: job types', () => {
       'proposal.reassess',
       // U14: the daily conversation expiry.
       'conversation.expire',
+      'notification.deliver', // U16
     ]);
     expect(found.routes).toContain('POST /v1/invitations');
     expect(findMissing(found)).toEqual([]);

@@ -50,6 +50,8 @@ export async function u2Api(
   options: {
     installMode?: 'hosted' | 'self-hosted';
     ai?: AppDeps['ai'];
+    /** U16: stand-in platform checks and the keyring for chat apps. */
+    chat?: AppDeps['chat'];
     /** U19: where logos are kept (none: the logo routes answer 503). */
     logoStore?: LogoStore;
   } = {},
@@ -76,6 +78,7 @@ export async function u2Api(
       systemTokens: SYSTEM_TOKENS,
     },
     ...(options.ai ? { ai: options.ai } : {}),
+    ...(options.chat ? { chat: options.chat } : {}),
     webAdmin: {
       jobs: f.jobQueue,
       ...(options.logoStore ? { logoStore: options.logoStore } : {}),

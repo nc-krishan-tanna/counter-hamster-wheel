@@ -54,11 +54,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # 1. Publish the five images tagged with the commit.
+      # 1. Publish the six images tagged with the commit.
       - name: Publish images
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          for name in api worker migrate; do
+          for name in api worker chatbot migrate; do
             dir=$([ "$name" = migrate ] && echo db || echo "$name")
             docker build -f "$dir/Dockerfile" -t "$IMAGE_PREFIX-$name:$SHA" .
             docker push "$IMAGE_PREFIX-$name:$SHA"
@@ -86,6 +86,20 @@ jobs:
           fi
           scp deploy/set-env-key.sh "$HOST:/opt/context-engine/"
           printf '%s' "$AI_KEY" | ssh "$HOST" "sh /opt/context-engine/set-env-key.sh /opt/context-engine/.env AI_KEY_ENCRYPTION_KEYS"
+      # U16 (cicd-pipeline.md): the chat assistant's system token goes into the VM's .env the same
+      # way, only when the repository secret is set; an empty secret leaves chat off on the live
+      # copy (the chatbot then answers 404 on /chat/*, and /chat/health answers {"chat":"off"}).
+      - name: Write the chatbot token
+        env:
+          HOST: deploy@${{ vars.SERVICE_ADDRESS }}
+          CHATBOT_TOKEN: ${{ secrets.SYSTEM_TOKEN_CHATBOT }}
+        run: |
+          if [ -z "$CHATBOT_TOKEN" ]; then
+            echo "SYSTEM_TOKEN_CHATBOT is not set: chat stays off on the live copy."
+            exit 0
+          fi
+          scp deploy/set-env-key.sh "$HOST:/opt/context-engine/"
+          printf '%s' "$CHATBOT_TOKEN" | ssh "$HOST" "sh /opt/context-engine/set-env-key.sh /opt/context-engine/.env SYSTEM_TOKEN_CHATBOT"
       # U2 preflight (infrastructure CI/CD, first deploy): before anything changes, the new migrate
       # image checks that every required .env key (by name) and the ce_system role exist. A miss
       # fails here with the missing names, and the running copy is untouched. U8 adds the object
@@ -123,6 +137,8 @@ jobs:
           SEED_E2E_B_AGENT_TOKEN: ${{ secrets.SEED_E2E_B_AGENT_TOKEN }}
         run: |
           curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/healthz"
+          # U16: the chat assistant answers 200 with chat on or off.
+          curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/chat/health"
           # U2: password sign-in to test organisation A returns a session; /v1/me and
           # /v1/organisation (with the hosting region) answer with it.
           ORG="https://e2e-a.${{ vars.SERVICE_ADDRESS }}"
@@ -147,8 +163,16 @@ jobs:
           SEED_E2E_B_OWNER_PASSWORD: ${{ secrets.SEED_E2E_B_OWNER_PASSWORD }}
           SEED_E2E_B_AGENT_TOKEN: ${{ secrets.SEED_E2E_B_AGENT_TOKEN }}
         run: |
+          # U16: the first deploy that adds the chatbot has no chatbot image on the previous tag;
+          # then the chatbot is stopped instead of redeployed.
+          services="web api worker chatbot"; stop_chatbot=false
+          if ! docker manifest inspect "$IMAGE_PREFIX-chatbot:$PREVIOUS" > /dev/null 2>&1; then
+            services="web api worker"; stop_chatbot=true
+          fi
+          compose="docker compose -f compose.yaml -f compose.hosted.yaml --env-file .env --env-file release.env"
           ssh "$HOST" "cd /opt/context-engine && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=$PREVIOUS/' release.env \
-            && docker compose -f compose.yaml -f compose.hosted.yaml --env-file .env --env-file release.env up -d --no-deps --wait --wait-timeout 120 web api worker" \
+            && $compose up -d --no-deps --wait --wait-timeout 120 $services \
+            && { [ '$stop_chatbot' = false ] || $compose stop chatbot; }" \
             || { echo "::error::rollback-failed"; exit 1; }
           curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/healthz" || { echo "::error::rollback-failed"; exit 1; }
           npx vitest run --coverage.enabled=false e2e/w7.u1.test.ts || { echo "::error::rollback-failed"; exit 1; }

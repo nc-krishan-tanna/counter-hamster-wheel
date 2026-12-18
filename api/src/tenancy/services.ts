@@ -52,6 +52,9 @@ export const workspaceLinkedElsewhere = (
 /** C7 additive `organisationForChatWorkspace` (system role only). */
 export const organisationForChatWorkspace = (d: ServiceDeps, platform: string, ws: string) =>
   system.organisationForChatWorkspace(d.sys, platform, ws);
+/** U16 BR5.2: the chatbot's key lookup by organisation address (system role only). */
+export const chatLinksForAddress = (d: ServiceDeps, address: string, platform: string) =>
+  system.chatLinksForAddress(d.sys, address, platform);
 /** C7 additive `activeOrganisations` (system role only), for the scheduler (BR6.7). */
 export const activeOrganisations = (d: ServiceDeps) => system.activeOrganisations(d.sys);
 

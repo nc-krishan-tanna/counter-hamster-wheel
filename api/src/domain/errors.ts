@@ -98,6 +98,12 @@ export const PROBLEMS = {
     title: 'Lease lost',
     detail: 'This extraction run no longer holds its document; nothing was written.',
   },
+  // U16 (C1 additive, BR6.3): a notification whose direct message was already sent.
+  'already-sent': {
+    status: 409,
+    title: 'Already sent',
+    detail: 'This notification was already sent by direct message.',
+  },
   'dependency-unavailable': {
     status: 503,
     title: 'Dependency unavailable',

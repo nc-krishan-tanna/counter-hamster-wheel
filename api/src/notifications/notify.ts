@@ -17,11 +17,25 @@ import {
   getPreferences,
   insertNotification,
   markEmailQueued,
+  wantsChat,
   type SubjectType,
 } from './repo.ts';
 
+/** RD2: one job per notification, so two copies never send it at once. */
+export const enqueueDelivery = (
+  queue: Pick<JobQueue, 'enqueue'>,
+  trx: OrgTransaction,
+  id: string,
+) =>
+  queue.enqueue(
+    trx,
+    'notification.deliver',
+    { notificationId: id },
+    { idempotencyKey: `chat:${id}` },
+  );
+
 const SUBJECT =
-  /^(item|support-session|connection|source-document):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  /^(item|support-session|connection|source-document|chat-workspace):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 /** U8: which subject type each kind points at; a mismatch is the caller's error. */
 const SUBJECT_OF: Partial<Record<NotificationKind, SubjectType>> = {
@@ -30,6 +44,8 @@ const SUBJECT_OF: Partial<Record<NotificationKind, SubjectType>> = {
   'upload-unreadable': 'source-document',
   // U9 BR2.3: points at the document that has waited longest.
   'extraction-waiting': 'source-document',
+  // U16 BR5.3: points at the chat workspace link whose keys were refused.
+  'chat-app-failing': 'chat-workspace',
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -74,6 +90,14 @@ async function subjectExists(trx: OrgTransaction, type: SubjectType, id: string)
           .where('source_document_id', '=', id)
           .executeTakeFirst()) !== undefined
       );
+    case 'chat-workspace':
+      return (
+        (await trx
+          .selectFrom('chat_workspace_links')
+          .select('chat_workspace_link_id')
+          .where('chat_workspace_link_id', '=', id)
+          .executeTakeFirst()) !== undefined
+      );
   }
 }
 
@@ -97,7 +121,12 @@ async function recipientKind(trx: OrgTransaction, recipientId: string) {
   return agent ? ('agent' as const) : undefined;
 }
 
-export function createNotify(deps: { queue: Pick<JobQueue, 'enqueue'> }): Notify {
+/**
+ * U16 BR6.2: `chat` is true only when chat is switched on for this install (the chatbot's token
+ * is set); then a person who chose chat for the kind and has a direct-message reference also
+ * gets `notification.deliver`, whatever they chose for email.
+ */
+export function createNotify(deps: { queue: Pick<JobQueue, 'enqueue'>; chat?: boolean }): Notify {
   return {
     async notify(trx, recipientId, kindIn, subjectRef) {
       const kind = kindIn as NotificationKind;
@@ -116,9 +145,12 @@ export function createNotify(deps: { queue: Pick<JobQueue, 'enqueue'> }): Notify
       const id = await insertNotification(trx, { recipientId, kind, subjectType, subjectId });
       if (!id || kind === 'item-stale' || recipient !== 'user') return id;
       const email = (await getPreferences(trx, recipientId)).find((p) => p.kind === kind)?.email;
-      if (email === false) return id;
-      await deps.queue.enqueue(trx, 'email.send', { kind: 'notification', subjectId: id });
-      await markEmailQueued(trx, id);
+      if (email !== false) {
+        await deps.queue.enqueue(trx, 'email.send', { kind: 'notification', subjectId: id });
+        await markEmailQueued(trx, id);
+      }
+      if (deps.chat && (await wantsChat(trx, recipientId, kind)))
+        await enqueueDelivery(deps.queue, trx, id);
       return id;
     },
   };

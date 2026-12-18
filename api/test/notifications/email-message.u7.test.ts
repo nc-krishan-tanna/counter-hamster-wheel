@@ -30,7 +30,7 @@ describe('notification email message', () => {
   it('names the item, says it needs review and links to it, and nothing else', async () => {
     const id = (await notice(owner, 'item-stale', `item:${item}`))!;
     const m = await message(id);
-    expect(Object.keys(m!).sort()).toEqual(['subject', 'text', 'to']);
+    expect(Object.keys(m!).sort()).toEqual(['subject', 'text', 'to', 'url']);
     expect(m!.to).toBe(ownerEmail);
     expect(m!.subject).toContain('Refund rule');
     expect(m!.subject).toContain('needs review');

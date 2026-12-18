@@ -1,0 +1,5 @@
+chatbot/**
+api/src/chat/**
+api/src/query/**
+db/src/queues.ts
+test/load/u16*

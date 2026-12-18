@@ -17,6 +17,10 @@ jobs:
     steps:
       - name: Health check
         run: curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/healthz"
+      # U16: the chat assistant answers 200 whether chat is on or off; only the container being
+      # down (or the api unreachable from it) fails this probe.
+      - name: Chat health
+        run: curl --fail --silent --show-error --max-time 10 "https://${{ vars.SERVICE_ADDRESS }}/chat/health"
       - name: MCP search_knowledge on the test organisation
         env:
           TOKEN: ${{ secrets.SEED_E2E_A_AGENT_TOKEN }}
